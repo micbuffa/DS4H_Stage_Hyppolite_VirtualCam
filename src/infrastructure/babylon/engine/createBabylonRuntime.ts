@@ -31,6 +31,8 @@ import { createConcertTravelObstacles } from '../../../domain/concert/travelObst
 import { createGeneralView } from '../rendering/createGeneralView';
 import { createProjectionPreview } from '../ui/createProjectionPreview';
 import { createProjectionClock } from '../../browser/projection/createProjectionClock';
+import { attachProjectionControls } from '../interaction/attachProjectionControls';
+import { attachProjectionButtons } from '../../browser/projection/attachProjectionButtons';
 
 export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: AudienceOptions): RenderRuntime {
   const engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false });
@@ -49,7 +51,10 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
     const general = generalFraming();
     const generalView = createGeneralView(scene, projectionPose(general));
     const projectionPreview = createProjectionPreview(scene, panel.root);
-    const projection = new ProjectionController<BaseTexture>({ view: generalView, destinations: [], clock: createProjectionClock(canvas.ownerDocument.defaultView ?? globalThis), obstacles: createConcertTravelObstacles(), general });
+    const projectionClock = createProjectionClock(canvas.ownerDocument.defaultView ?? globalThis);
+    const projection = new ProjectionController<BaseTexture>({ view: generalView, destinations: [], clock: projectionClock, obstacles: createConcertTravelObstacles(), general });
+    // Motion integrates real elapsed time once per rendered frame; the concert pause does not stop framing.
+    const projectionTick = scene.onBeforeRenderObservable.add(() => projection.tick(projectionClock.now()));
     const showProjection = () => { const state = projection.snapshot(); projectionPreview.show(state.session.preview && state.previewReady ? generalView.texture() : null); };
     const detachProjection = projection.subscribe(showProjection);
     const detachGeneralView = generalView.subscribe(showProjection);
@@ -67,6 +72,8 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
     const goHome = () => { canvas.blur(); resetObserver(scene.activeCamera as ArcRotateCamera); canvas.focus({ preventScroll: true }); };
     const panelCommands = new DirectorPanel(registry, director, editor, { render: (model) => { panel.render(model); monitor.setStatus(model.previewLabel); projectionPreview.setStatus(model.projectionLabel); panelReadout(canvas.ownerDocument, model); } }, goHome, show.clock, preview, projection);
     const detachPanelPicking = attachPanelPicking(canvas, scene.activeCamera!, panel, panelCommands);
+    const detachProjectionControls = attachProjectionControls(canvas, scene.activeCamera!, projectionPreview.surface, projection);
+    const detachProjectionButtons = attachProjectionButtons(canvas.ownerDocument, projection);
     const showHelp = () => { void panelCommands.activate('help'); };
     const helpButton = canvas.ownerDocument.getElementById('show-help');
     helpButton?.addEventListener('click', showHelp);
@@ -98,6 +105,9 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
         engine.stopRenderLoop(render);
         helpButton?.removeEventListener('click', showHelp);
         detachPanelPicking();
+        detachProjectionControls();
+        detachProjectionButtons();
+        scene.onBeforeRenderObservable.remove(projectionTick);
         panelCommands.dispose();
         detachEditingLock();
         detachPreviewLock();

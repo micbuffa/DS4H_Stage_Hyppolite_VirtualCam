@@ -26,6 +26,8 @@ export function createProjectionPreview(scene: Scene, parent: TransformNode, lab
   material.emissiveTexture = blank;
   const surface = CreatePlane('projection-preview-surface', { width, height: width * 9 / 16 }, scene);
   surface.parent = group.root; surface.position.set(x, screenY, -0.24); surface.material = material; tag(surface);
+  // Pickable only for the projection gestures; its category keeps it out of panel picking and of every feed.
+  surface.isPickable = true;
   const caption = (name: string, y: number, height: number) => {
     const mesh = CreatePlane(`projection-preview-${name}`, { width: 3.8, height }, scene);
     mesh.parent = group.root; mesh.position.set(x, y, -0.24); tag(mesh);

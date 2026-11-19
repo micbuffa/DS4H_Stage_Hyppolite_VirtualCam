@@ -12,6 +12,7 @@ import { previewLabel } from './previewPanelModel';
 import { sequencePanelModel } from './sequencePanelModel';
 import type { ProjectionSnapshot } from '../commands/projectionController';
 import { projectionLabel } from './projectionPanelModel';
+import { isProjectionCommand, projectionCommandLabels } from '../../domain/projection/projectionCommands';
 
 export interface PanelButtonState { id: PanelButtonId; label: string; detail: string; enabled: boolean; selected: boolean; onAir: boolean; reason: string; visible: boolean }
 export interface DirectorPanelModel {
@@ -22,18 +23,20 @@ export interface DirectorPanelModel {
   error: boolean;
   helpVisible: boolean;
   transitionPage: boolean;
+  projectionPage: boolean;
   travelPage: boolean;
   sequencePage: boolean;
   transitionLabel: string;
   previewLabel: string;
   projectionLabel: string;
 }
-export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorSnapshot, editing: EditingSnapshot, helpVisible: boolean, commandError: string | null, paused?: boolean, transitionPage = false, parametersPage = false, preview?: PreviewStatus, travelEditor = { point: 0, axis: 0 }, sequencePage = false, projection?: ProjectionSnapshot): DirectorPanelModel {
+export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorSnapshot, editing: EditingSnapshot, helpVisible: boolean, commandError: string | null, paused?: boolean, transitionPage = false, parametersPage = false, preview?: PreviewStatus, travelEditor = { point: 0, axis: 0 }, sequencePage = false, projection?: ProjectionSnapshot, projectionPage = false): DirectorPanelModel {
   const camera = cameras.cameras.find((entry) => entry.id === cameras.selectedId)!;
   const targets = direction.targets.join(', ') || 'aucune';
   const settings = direction.settings ?? transitionSettings();
   const transition = direction.transition;
   const busy = direction.pending !== null;
+  projectionPage = projectionPage && !transitionPage;
   sequencePage = sequencePage && transitionPage;
   const sequence = sequencePanelModel(direction);
   const travel = settings.mode === 'virtual-travel', travelPage = transitionPage && parametersPage && travel && !sequencePage;
@@ -82,6 +85,17 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
     if (sequencePage && transitionControl) visible = false;
     if (sequenceControl) visible = transitionPage && (id === 'sequence-page' || sequencePage);
     if (id === 'sequence-page') { label = sequencePage ? 'EFFETS' : 'SÉQUENCE'; selected = sequencePage; }
+    if (editControl && projectionPage) visible = false;
+    if (id === 'projection-page') { visible = !transitionPage; label = projectionPage ? 'ÉDITION' : 'PROJECTION'; selected = projectionPage; reason = projection ? '' : 'Projection indisponible.'; }
+    const framingCommand = id.startsWith('projection-') ? id.slice(11) : '';
+    if (isProjectionCommand(framingCommand)) {
+      visible = projectionPage; label = projectionCommandLabels[framingCommand];
+      if (framingCommand === 'speed') { detail = projection?.slow ? 'LENTE' : 'NORMALE'; selected = !!projection?.slow; }
+      if (framingCommand === 'general') detail = 'GÉNÉRALE';
+      if (framingCommand === 'target-forward') detail = 'AVANT';
+      if (framingCommand === 'target-back') detail = 'ARRIÈRE';
+      reason = projection ? '' : 'Projection indisponible.';
+    }
     if (id === 'sequence-mode') { label = settings.order === 'staggered' ? 'MODE DÉCALÉ' : 'MODE SIMULTANÉ'; selected = settings.order === 'staggered'; if (travel) reason = 'Les trajets imposent une séquence successive.'; }
     if (id === 'sequence-order') { label = 'ORDRE DES ÉCRANS'; detail = settings.screenOrder.join(' → '); if (settings.order === 'simultaneous') reason = 'Ordre utilisé en mode décalé.'; }
     if (id === 'delay-minus' || id === 'delay-plus') {
@@ -150,11 +164,18 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
     : busy ? `Préparation de C${direction.pending}…` : transition?.phase === 'cancelled' ? 'Transition annulée · Direct restauré.' : editing.dragging ? 'Geste en cours · Échap annule.' : editing.mode ? `${editing.mode === 'move' ? 'Déplacement monde' : 'Rotation locale'} · Échap quitte.` : `Prêt à diffuser C${camera.id}.`;
   return {
     buttons, selected: `Sélection : C${camera.id} · FOV ${camera.fovDegrees}°`,
-    transitionPage, travelPage, sequencePage, transitionLabel: `${transitionNames[settings.mode] ?? settings.mode} · ${settings.durationMs} ms · ${travel ? 'Séquentiel' : sequence.effective}`,
+    transitionPage, projectionPage, travelPage, sequencePage, transitionLabel: `${transitionNames[settings.mode] ?? settings.mode} · ${settings.durationMs} ms · ${travel ? 'Séquentiel' : sequence.effective}`,
     previewLabel: previewLabel(preview),
     projectionLabel: projectionLabel(projection),
     routes: ([1, 2, 3] as const).map((id) => `Écran ${id} ← ${direction.routes[id] === null ? 'Sans signal' : `C${direction.routes[id]}`}`),
-    message: error ?? (sequencePage ? busy ? `${sequence.progress || activity}\nRoutes validées à la fin du passage` : `${transition?.phase === 'cancelled' ? 'Transition annulée · Direct restauré.\n' : ''}${sequence.prepared}`
+    message: error ?? (projectionPage ? projectionMessage(projection, targets) : sequencePage ? busy ? `${sequence.progress || activity}\nRoutes validées à la fin du passage` : `${transition?.phase === 'cancelled' ? 'Transition annulée · Direct restauré.\n' : ''}${sequence.prepared}`
       : `${activity}${travel ? `\nTrajets successifs · ${settings.durationMs} ms${travelPage ? ` · Point ${point ? pointIndex + 1 : 0}/${settings.waypoints.length}` : ''}` : ''}\nCibles : ${targets}${paused ? ' · Concert en pause' : ''}`), error: !!error, helpVisible,
   };
+}
+
+function projectionMessage(projection: ProjectionSnapshot | undefined, targets: string): string {
+  if (!projection) return 'Projection indisponible.';
+  const live = projection.witness === 'En projection' ? ' · mouvements visibles en direct' : '';
+  const first = projection.notice ?? `${projection.witness}${live}${projection.moving ? ' · cadrage en mouvement' : ''}`;
+  return `${first}\nAperçu : glisser gauche = orbite, droit = cible, molette = zoom · Cibles : ${targets}`;
 }

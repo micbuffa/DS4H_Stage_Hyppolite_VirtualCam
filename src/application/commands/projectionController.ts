@@ -9,6 +9,8 @@ import { projectionProfiles } from '../../domain/rendering/projectionBudget';
 import type { ProjectionProfile } from '../../domain/rendering/projectionBudget';
 import type { DestinationEvent, DestinationHandle, DestinationPort, GeneralViewLease, GeneralViewPort, ProjectionClock } from '../ports/projection';
 import { abortable } from './abortable';
+import { createMotion, isMoving, nudgeGoal, startPath, stepMotion, stopMotion } from '../../domain/projection/projectionMotion';
+import type { FramingDelta, ProjectionMotion } from '../../domain/projection/projectionMotion';
 
 export interface ProjectionControllerOptions<T> {
   readonly view: GeneralViewPort<T>;
@@ -28,6 +30,10 @@ export interface ProjectionSnapshot {
   readonly previewReady: boolean;
   /** Last framing refusal or destination notice, in French; null when none. */
   readonly notice: string | null;
+  readonly moving: boolean;
+  readonly slow: boolean;
+  /** A pointer gesture on the dedicated preview is in progress. */
+  readonly gesture: boolean;
 }
 export type ProjectionResult = { readonly ok: true } | { readonly ok: false; readonly reason: string };
 
@@ -45,7 +51,11 @@ const errorMessage = (error: unknown) => error instanceof Error ? error.message 
  */
 export class ProjectionController<T> {
   private session: ProjectionSession = initialProjectionSession;
-  private current: ProjectionFraming;
+  private motion: ProjectionMotion;
+  private slow = false;
+  private gestureStart: ProjectionFraming | null = null;
+  private lastTick: number | null = null;
+  private signature = '';
   private readonly general: ProjectionFraming;
   private readonly limits: ProjectionLimits;
   private readonly timeouts: ProjectionTimeouts;
@@ -66,12 +76,15 @@ export class ProjectionController<T> {
     this.general = validateFraming(options.general ?? generalFraming(undefined, this.limits), this.limits);
     const start = checkFramingPath(this.general, this.general, options.obstacles, this.limits);
     if (!start.ok) throw new Error(`Vue générale invalide : ${start.reason}`);
-    this.current = this.general;
+    this.motion = createMotion(this.general, this.limits);
     options.view.setPose(projectionPose(this.current, this.limits));
   }
 
+  private get current(): ProjectionFraming { return this.motion.current; }
+
   snapshot(): ProjectionSnapshot {
-    return Object.freeze({ session: this.session, witness: projectionWitness(this.session), framing: this.current, previewReady: this.previewReady, notice: this.notice });
+    return Object.freeze({ session: this.session, witness: projectionWitness(this.session), framing: this.current, previewReady: this.previewReady, notice: this.notice,
+      moving: isMoving(this.motion), slow: this.slow, gesture: this.gestureStart !== null });
   }
 
   subscribe(listener: () => void): () => void {
@@ -81,7 +94,7 @@ export class ProjectionController<T> {
 
   /* ---------- Framing commands: only the general camera moves. ---------- */
 
-  /** Moves along the validated path; a blocked move stops at the last safe framing with an explanation. */
+  /** Instant validated move (tests and adapters); a blocked move stops at the last safe framing with an explanation. */
   frame(candidate: ProjectionFraming): FramingCheck {
     this.assertUsable();
     const target = validateFraming(candidate, this.limits);
@@ -90,13 +103,59 @@ export class ProjectionController<T> {
     return check;
   }
 
-  /** VUE GÉNÉRALE: validated return; if the path is blocked, the framing is kept and the refusal explained. */
+  /** Relative, bounded change of the goal; the camera follows with damped, speed-limited motion. */
+  nudge(delta: FramingDelta): void {
+    this.assertUsable();
+    this.motion = nudgeGoal(this.motion, delta, this.limits);
+    this.notice = null;
+    this.emit();
+  }
+
+  setSlow(slow: boolean): void {
+    this.assertUsable();
+    if (this.slow === slow) return;
+    this.slow = slow;
+    this.emit();
+  }
+
+  /** A drag starts on the focused preview: remember its starting framing for Escape. */
+  beginGesture(): void {
+    this.assertUsable();
+    this.gestureStart = this.current;
+    this.emit();
+  }
+
+  /** Release: continuous input stops, the planned damping finishes towards the goal. */
+  endGesture(): void {
+    if (!this.gestureStart) return;
+    this.gestureStart = null;
+    this.emit();
+  }
+
+  /** Escape during a gesture: bounded, validated return to the gesture's initial framing. */
+  cancelGesture(): FramingCheck {
+    this.assertUsable();
+    const start = this.gestureStart;
+    this.gestureStart = null;
+    if (!start) { this.emit(); return { ok: true }; }
+    return this.travelTo(start, 'Retour au cadrage initial du geste refusé');
+  }
+
+  /** Focus loss, pointercancel or hidden tab: stop input and inertia immediately at the last safe framing. */
+  interrupt(reason: string | null = null): void {
+    if (this.disposed) return;
+    const changed = isMoving(this.motion) || this.gestureStart !== null;
+    this.motion = stopMotion(this.motion);
+    this.gestureStart = null;
+    this.lastTick = null;
+    if (changed && reason) this.notice = reason;
+    if (changed) this.emit();
+  }
+
+  /** VUE GÉNÉRALE: smooth return along a validated path; a blocked path keeps the framing and explains the refusal. */
   returnToGeneral(): FramingCheck {
     this.assertUsable();
-    const check = checkFramingPath(this.current, this.general, this.options.obstacles, this.limits);
-    if (check.ok) this.apply(this.general, null);
-    else this.apply(this.current, `Retour à la vue générale refusé : ${check.reason}`);
-    return check;
+    return this.travelTo(this.general, 'Retour à la vue générale refusé');
   }
 
   /** Explicit instant reset, allowed only when nothing is shown to the public. */
@@ -104,6 +163,29 @@ export class ProjectionController<T> {
     this.assertUsable();
     if (isPublic(this.session) || isProjectionPending(this.session)) throw new Error('Arrêter la projection avant une réinitialisation instantanée.');
     this.apply(this.general, null);
+  }
+
+  /** Frame callback with a monotonic time in ms; independent of the frame rate, never catches up hidden time. */
+  tick(nowMs: number): void {
+    if (this.disposed) return;
+    if (!Number.isFinite(nowMs)) throw new Error('Horloge de projection invalide.');
+    const previous = this.lastTick;
+    this.lastTick = nowMs;
+    if (previous === null || nowMs <= previous || !isMoving(this.motion)) return;
+    const step = stepMotion(this.motion, (nowMs - previous) / 1000, { limits: this.limits, obstacles: this.options.obstacles, slow: this.slow });
+    this.motion = step.motion;
+    if (step.moved) this.options.view.setPose(projectionPose(this.current, this.limits));
+    if (step.blocked) this.notice = step.blocked;
+    if (step.blocked || !isMoving(this.motion)) this.emit();
+    else this.emitIfVisibleChange();
+  }
+
+  private travelTo(target: ProjectionFraming, refusal: string): FramingCheck {
+    const started = startPath(this.motion, target, { limits: this.limits, obstacles: this.options.obstacles, slow: this.slow });
+    this.motion = started.motion;
+    this.notice = started.refused ? `${refusal} : ${started.refused}` : null;
+    this.emit();
+    return started.refused ? { ok: false, safe: this.current, progress: 0, reason: started.refused } : { ok: true };
   }
 
   /* ---------- Dedicated preview: a consumer of the same general image. ---------- */
@@ -269,7 +351,7 @@ export class ProjectionController<T> {
   }
 
   private apply(framing: ProjectionFraming, notice: string | null): void {
-    this.current = framing;
+    this.motion = createMotion(framing, this.limits);
     this.notice = notice;
     this.options.view.setPose(projectionPose(framing, this.limits));
     this.emit();
@@ -282,7 +364,13 @@ export class ProjectionController<T> {
     this.emit();
   }
 
+  /** While moving, only re-render subscribers when a displayed value changes (rounded FOV). */
+  private emitIfVisibleChange(): void {
+    if (`${Math.round(this.current.fovDegrees)}` !== this.signature) this.emit();
+  }
+
   private emit(): void {
+    this.signature = `${Math.round(this.current.fovDegrees)}`;
     for (const listener of [...this.listeners]) listener();
   }
 

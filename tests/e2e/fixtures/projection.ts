@@ -37,6 +37,18 @@ const frames = (count: number) => new Promise<void>((resolve) => {
 });
 
 Object.assign(window, {
+  projectionCamera() {
+    const camera = scene.getCameraByName('projection-camera')!;
+    return { position: camera.position.asArray(), fov: camera.fov * 180 / Math.PI };
+  },
+  captureCameras() { return scene.cameras.filter((entry) => entry.name.startsWith('capture-camera-')).map((entry) => [...entry.position.asArray(), ...(entry.absoluteRotation?.asArray() ?? [])]); },
+  previewPoint() {
+    const engine = scene.getEngine(), camera = scene.activeCamera!;
+    const center = mesh('projection-preview-surface').getBoundingInfo().boundingBox.centerWorld;
+    const point = Vector3.Project(center, Matrix.Identity(), camera.getViewMatrix().multiply(camera.getProjectionMatrix()), camera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight()));
+    const scale = canvas.clientWidth / engine.getRenderWidth();
+    return { x: point.x * scale, y: point.y * scale };
+  },
   generalStatus() {
     const texture = general();
     const camera = texture?.activeCamera as Camera | undefined;

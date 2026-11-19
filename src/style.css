@@ -56,3 +56,8 @@ aside[aria-label="État de la régie"] { max-width: 510px; font-size: 11px; bott
 #panel-message[data-state="error"] { color: #ffb5b5; }
 .help-text { position: absolute; top: 155px; left: 32px; max-width: 420px; z-index: 3; padding: 16px; border: 1px solid #527183; border-radius: 10px; background: #101823f5; font-size: 12px; }
 .help-text h2 { margin-top: 0; font-size: 16px; }
+
+.projection-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 6px 0; }
+.projection-controls button { font: inherit; font-size: 0.8rem; padding: 4px 6px; }
+.projection-controls button:focus-visible { outline: 3px solid #ffd16a; outline-offset: 2px; }
+.projection-controls button[aria-pressed="true"] { background: #705324; color: #fff; }

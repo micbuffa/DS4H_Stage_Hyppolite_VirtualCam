@@ -132,7 +132,9 @@ describe('projection controller', () => {
     expect(controller.snapshot().framing).toEqual(general);
     expect(controller.frame(side).ok).toBe(true);
     expect(controller.returnToGeneral().ok).toBe(true);
-    expect(controller.snapshot().framing).toEqual(general);
+    expect(controller.snapshot()).toMatchObject({ moving: true, framing: side });
+    for (let t = 0; t <= 20_000; t += 16) controller.tick(t);
+    expect(controller.snapshot()).toMatchObject({ moving: false, framing: general });
   });
 
   it('shares one general image between preview and destination and releases each lease once', async () => {

@@ -82,3 +82,82 @@ test('produces one clean terminal general image with the three screens, shown on
   await expect(page.locator('#projection-status')).toHaveText('Aperçu général désactivé · Local uniquement');
   expect(errors).toEqual([]);
 });
+
+type Pose = { position: number[]; fov: number };
+const pose = (page: Page) => page.evaluate(() => (window as unknown as { projectionCamera(): Pose }).projectionCamera());
+const settled = async (page: Page) => {
+  let previous = '';
+  await expect.poll(async () => { const now = JSON.stringify(await pose(page)); const same = now === previous; previous = now; return same; }, { timeout: 30_000, intervals: [400] }).toBe(true);
+  return pose(page);
+};
+const distance = (a: number[], b: number[]) => Math.hypot(...a.map((value, i) => value - b[i]));
+
+test('frames the general camera from its preview and the PROJECTION page without touching the observer, C1…C9 or routes', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.goto('/tests/e2e/fixtures/projection.html');
+  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
+  await clickPanel(page, 'projection-preview');
+  await expect.poll(async () => (await status(page)).previewShows, { timeout: 30_000 }).toBe(true);
+  const routes = await page.locator('#feed-status').textContent();
+  const captures = await page.evaluate(() => (window as unknown as { captureCameras(): number[][] }).captureCameras());
+  const observer = (await status(page)).observer;
+  const general = await settled(page);
+  const point = await page.evaluate(() => (window as unknown as { previewPoint(): { x: number; y: number } }).previewPoint());
+
+  // Left drag: orbit to the right; the camera moves towards +X around the target.
+  await page.mouse.move(point.x, point.y); await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(point.x + i * 12, point.y);
+  await page.mouse.up();
+  const orbited = await settled(page);
+  expect(orbited.position[0]).toBeGreaterThan(general.position[0] + 2);
+  expect(orbited.fov).toBeCloseTo(general.fov, 6);
+  expect((await status(page)).observer).toEqual(observer);
+
+  // Right drag: the target moves on its horizontal plane; the camera height is unchanged.
+  await page.mouse.move(point.x, point.y); await page.mouse.down({ button: 'right' });
+  for (let i = 1; i <= 10; i++) await page.mouse.move(point.x, point.y + i * 6);
+  await page.mouse.up({ button: 'right' });
+  const panned = await settled(page);
+  expect(distance(panned.position, orbited.position)).toBeGreaterThan(0.5);
+  expect(panned.position[1]).toBeCloseTo(orbited.position[1], 6);
+
+  // Wheel over the preview: optical zoom only (FOV), the position stays.
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.wheel(0, -400);
+  const zoomed = await settled(page);
+  expect(zoomed.fov).toBeLessThan(panned.fov - 4);
+  expect(distance(zoomed.position, panned.position)).toBeLessThan(1e-6);
+  expect((await status(page)).observer).toEqual(observer);
+
+  // Escape during a drag returns to the framing at the start of the gesture.
+  await page.mouse.move(point.x, point.y); await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(point.x - i * 15, point.y - i * 4);
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  const restored = await settled(page);
+  expect(distance(restored.position, zoomed.position)).toBeLessThan(1e-3);
+
+  // PROJECTION page of the panel: discrete steps, then VUE GÉNÉRALE by a validated smooth return.
+  await clickPanel(page, 'projection-page');
+  await clickPanel(page, 'projection-orbit-left');
+  const stepped = await settled(page);
+  expect(distance(stepped.position, restored.position)).toBeGreaterThan(1);
+  await page.locator('canvas').screenshot({ path: 'test-results/t21-page-projection.png' });
+  await clickPanel(page, 'projection-general');
+  const back = await settled(page);
+  expect(distance(back.position, general.position)).toBeLessThan(1e-3);
+  expect(back.fov).toBeCloseTo(general.fov, 6);
+
+  // Keyboard-accessible button: Enter on a focused native button, no drag or wheel needed.
+  await page.locator('#projection-controls [data-projection-command="zoom-in"]').focus();
+  await page.keyboard.press('Enter');
+  expect((await settled(page)).fov).toBeCloseTo(general.fov - 5, 6);
+
+  expect(await page.evaluate(() => (window as unknown as { captureCameras(): number[][] }).captureCameras())).toEqual(captures);
+  expect(await page.locator('#feed-status').textContent()).toBe(routes);
+  expect((await status(page)).observer).toEqual(observer);
+  expect(errors).toEqual([]);
+});
