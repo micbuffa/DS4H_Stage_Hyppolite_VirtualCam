@@ -13,7 +13,10 @@ import { boundedPose } from '../../domain/cameras/cameraEditing';
 import type { Position3 } from '../../domain/cameras/cameraDefinition';
 import { nextScreenOrder } from '../../domain/direction/screenSequence';
 import type { TransitionOrder } from '../../domain/direction/transitionDefinition';
+import type { ProjectionSnapshot } from './projectionController';
 export interface DirectorPanelView { render(model: DirectorPanelModel): void }
+/** Projection commands reachable from the panel; distinct from DIFFUSER and from the T16 preview. */
+export interface ProjectionPanelActions { snapshot(): ProjectionSnapshot; openPreview(): Promise<void>; closePreview(): void; subscribe(listener: () => void): () => void }
 
 export class DirectorPanel {
   private helpVisible = false;
@@ -26,11 +29,12 @@ export class DirectorPanel {
   private commandError: string | null = null;
   private disposed = false;
   private readonly unsubscribe: Array<() => void>;
-  constructor(private readonly cameras: CameraRegistry, private readonly director: RoutingDirector, private readonly editor: CameraEditor, private readonly view: DirectorPanelView, private readonly goHome: () => void, private readonly show?: ShowClock, private readonly preview?: PreviewActions) {
+  constructor(private readonly cameras: CameraRegistry, private readonly director: RoutingDirector, private readonly editor: CameraEditor, private readonly view: DirectorPanelView, private readonly goHome: () => void, private readonly show?: ShowClock, private readonly preview?: PreviewActions, private readonly projection?: ProjectionPanelActions) {
     this.unsubscribe = [cameras.subscribe(() => this.refresh()), director.subscribe(() => this.refresh()), editor.subscribe(() => this.refresh())];
     if (preview) this.unsubscribe.push(preview.subscribe(() => this.refresh()));
+    if (projection) this.unsubscribe.push(projection.subscribe(() => this.refresh()));
   }
-  model(): DirectorPanelModel { return directorPanelModel(this.cameras.snapshot(), this.director.snapshot(), this.editor.snapshot(), this.helpVisible, this.commandError, this.show?.paused, this.transitionPage, this.parametersPage, this.preview?.snapshot(), { point: this.travelPoint, axis: this.travelAxis }, this.sequencePage); }
+  model(): DirectorPanelModel { return directorPanelModel(this.cameras.snapshot(), this.director.snapshot(), this.editor.snapshot(), this.helpVisible, this.commandError, this.show?.paused, this.transitionPage, this.parametersPage, this.preview?.snapshot(), { point: this.travelPoint, axis: this.travelAxis }, this.sequencePage, this.projection?.snapshot()); }
   async activate(id: PanelButtonId): Promise<void> {
     if (this.disposed) return;
     const button = this.model().buttons.find((entry) => entry.id === id);
@@ -50,6 +54,7 @@ export class DirectorPanel {
         case 'preview-toggle': if (this.preview?.snapshot().enabled) await this.preview.deactivate(); else await this.preview?.activate(); break;
         case 'preview-test': await this.preview?.test(); break;
         case 'preview-cancel': await this.preview?.stopTest(); break;
+        case 'projection-preview': if (this.projection?.snapshot().session.preview) this.projection.closePreview(); else await this.projection?.openPreview(); break;
         case 'all': this.director.selectAllTargets(); break;
         case 'broadcast':
           await this.director.broadcast();

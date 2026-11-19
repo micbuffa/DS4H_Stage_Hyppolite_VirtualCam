@@ -4,6 +4,8 @@ import type { DirectorPanelModel } from '../../../application/presentation/direc
 export function panelReadout(document: Document, model: DirectorPanelModel): void {
   const preview = document.getElementById('preview-status');
   if (preview) preview.textContent = model.previewLabel.replaceAll('\n', ' · ');
+  const projection = document.getElementById('projection-status');
+  if (projection) projection.textContent = model.projectionLabel.replaceAll('\n', ' · ');
   const selected = document.getElementById('selected-camera');
   if (selected) selected.textContent = model.selected;
   model.routes.forEach((route, index) => { const row = document.getElementById(`route-${index + 1}`); if (row) row.textContent = route; });

@@ -24,6 +24,8 @@ export interface ProjectionSnapshot {
   readonly session: ProjectionSession;
   readonly witness: ProjectionWitness;
   readonly framing: ProjectionFraming;
+  /** True once the dedicated preview holds a valid first general image. */
+  readonly previewReady: boolean;
   /** Last framing refusal or destination notice, in French; null when none. */
   readonly notice: string | null;
 }
@@ -50,6 +52,7 @@ export class ProjectionController<T> {
   private readonly profile: ProjectionProfile;
   private notice: string | null = null;
   private preview: GeneralViewLease<T> | null = null;
+  private previewReady = false;
   private active: ActiveDestination<T> | null = null;
   private pending: PendingRequest | null = null;
   private readonly listeners = new Set<() => void>();
@@ -68,7 +71,7 @@ export class ProjectionController<T> {
   }
 
   snapshot(): ProjectionSnapshot {
-    return Object.freeze({ session: this.session, witness: projectionWitness(this.session), framing: this.current, notice: this.notice });
+    return Object.freeze({ session: this.session, witness: projectionWitness(this.session), framing: this.current, previewReady: this.previewReady, notice: this.notice });
   }
 
   subscribe(listener: () => void): () => void {
@@ -116,6 +119,7 @@ export class ProjectionController<T> {
     this.dispatch({ type: 'open-preview' });
     try {
       await this.within(lease.ready, this.timeouts.firstImageMs, 'Première image générale non prête.', abort.signal);
+      if (this.preview === lease) { this.previewReady = true; this.emit(); }
     } catch (error) {
       if (this.preview === lease) this.closePreview();
       throw error;
@@ -127,6 +131,7 @@ export class ProjectionController<T> {
   closePreview(): void {
     const lease = this.preview;
     this.preview = null;
+    this.previewReady = false;
     lease?.dispose();
     if (this.session.preview) this.dispatch({ type: 'close-preview' });
   }

@@ -2,7 +2,9 @@ vi.mock('../../src/infrastructure/babylon/ui/attachFeedQuality', () => ({ attach
 vi.mock('../../src/infrastructure/babylon/engine/attachConcertShow', () => ({ attachConcertShow: () => ({ clock: undefined, dispose: vi.fn() }) }));
 import { beforeEach, expect, it, vi } from 'vitest';
 
-const { engine, scene, detachKeyboard, detachCameraControls, disposeCameras, disposeFeed } = vi.hoisted(() => ({
+const { engine, scene, detachKeyboard, detachCameraControls, disposeCameras, disposeFeed, generalView, projectionPreview } = vi.hoisted(() => ({
+  generalView: { setPose: vi.fn(), retain: vi.fn(), counters: vi.fn(), texture: () => null, subscribe: () => () => undefined, dispose: vi.fn() },
+  projectionPreview: { show: vi.fn(), setStatus: vi.fn(), dispose: vi.fn(), root: {} },
   detachKeyboard: vi.fn(),
   detachCameraControls: vi.fn(),
   disposeCameras: vi.fn(),
@@ -27,6 +29,8 @@ vi.mock('../../src/infrastructure/babylon/interaction/createCameraGizmos', () =>
 vi.mock('../../src/infrastructure/babylon/ui/attachEditingControls', () => ({ attachEditingControls: () => vi.fn() }));
 vi.mock('../../src/infrastructure/babylon/ui/createDirectorPanel', () => ({ createDirectorPanel: () => ({ render: vi.fn(), dispose: vi.fn() }) }));
 vi.mock('../../src/infrastructure/babylon/ui/createPreviewMonitor', () => ({ createPreviewMonitor: () => ({ show: vi.fn(), present: async () => undefined, prepare: vi.fn(), setStatus: vi.fn(), dispose: vi.fn() }) }));
+vi.mock('../../src/infrastructure/babylon/rendering/createGeneralView', () => ({ createGeneralView: () => generalView }));
+vi.mock('../../src/infrastructure/babylon/ui/createProjectionPreview', () => ({ createProjectionPreview: () => projectionPreview }));
 vi.mock('../../src/infrastructure/babylon/ui/panelReadout', () => ({ panelReadout: vi.fn() }));
 vi.mock('../../src/infrastructure/babylon/interaction/attachPanelPicking', () => ({ attachPanelPicking: () => vi.fn() }));
 vi.mock('@babylonjs/core/Engines/engine', () => ({ Engine: class { constructor() { return engine; } } }));
@@ -55,6 +59,9 @@ it('stops the same render callback, detaches controls and disposes owned resourc
   expect(detachCameraControls).toHaveBeenCalledOnce();
   expect(disposeCameras).toHaveBeenCalledOnce();
   expect(disposeFeed).toHaveBeenCalledOnce();
+  expect(generalView.dispose).toHaveBeenCalledOnce();
+  expect(projectionPreview.dispose).toHaveBeenCalledOnce();
+  expect(generalView.setPose).toHaveBeenCalledOnce();
   expect(scene.activeCamera.detachControl).toHaveBeenCalledOnce();
   expect(scene.dispose).toHaveBeenCalledOnce();
   expect(engine.dispose).toHaveBeenCalledOnce();

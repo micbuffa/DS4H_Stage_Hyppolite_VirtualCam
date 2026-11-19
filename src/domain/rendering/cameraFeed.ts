@@ -7,6 +7,11 @@ export function validateFeedSize(size: FeedSize): void {
   }
 }
 
+/** The general projection also films the three video surfaces; never the régie, helpers or monitors. */
+export function isProjectable(metadata: unknown): boolean {
+  return isFilmable(metadata) || (typeof metadata === 'object' && metadata !== null && 'category' in metadata && metadata.category === 'video-surface');
+}
+
 /** Only explicitly tagged concert meshes are allowed into a camera feed. */
 export function isFilmable(metadata: unknown): boolean {
   return typeof metadata === 'object' && metadata !== null && 'category' in metadata && metadata.category === 'concert';

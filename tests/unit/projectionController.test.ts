@@ -138,7 +138,7 @@ describe('projection controller', () => {
   it('shares one general image between preview and destination and releases each lease once', async () => {
     const { controller, view, window } = setup();
     await controller.openPreview();
-    expect(controller.snapshot().session.phase).toBe('local');
+    expect(controller.snapshot()).toMatchObject({ previewReady: true, session: { phase: 'local', preview: true } });
     const projecting = controller.project('local-window');
     await flush();
     window.last.frame.resolve();
@@ -320,6 +320,7 @@ describe('projection controller', () => {
     view.autoReady = false;
     const opening = controller.openPreview();
     await flush();
+    expect(controller.snapshot()).toMatchObject({ previewReady: false, session: { preview: true } });
     await clock.advance(10_000);
     await expect(opening).rejects.toThrow('Première image générale non prête.');
     expect(view.leases.size).toBe(0);

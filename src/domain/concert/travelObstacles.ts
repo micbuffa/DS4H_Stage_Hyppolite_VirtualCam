@@ -3,7 +3,7 @@ import type { TravelObstacle } from '../cameras/travelCollision';
 import { validateConcertLayout, drumRiserLayout, stageLayout, screenLayout } from './concertLayout';
 import type { StageDefinition } from './concertLayout';
 import type { ScreenDefinition } from '../screens/screenDefinition';
-import { panelPlacement, previewPlacement } from '../direction/panelLayout';
+import { panelPlacement, previewPlacement, projectionPreviewPlacement } from '../direction/panelLayout';
 
 function bounds(id: string, label: string, min: number[], max: number[]): TravelObstacle {
   return Object.freeze({ id, label, min: Object.freeze(min) as unknown as Position3, max: Object.freeze(max) as unknown as Position3 });
@@ -54,6 +54,7 @@ export function createConcertTravelObstacles(stage: StageDefinition = stageLayou
     panelBox('panel', 'pupitre', [-panelPlacement.width / 2, -panelPlacement.height / 2, -0.5], [panelPlacement.width / 2, panelPlacement.height / 2, 0.2]),
     panelBox('preview', 'moniteur hors direct', [previewPlacement.x - 2.15, -3.15, -0.5], [previewPlacement.x + 2.15, 3.15, 0.2]),
     panelBox('preview-bridge', 'raccord du pupitre', [previewPlacement.x + 2.15, -3.1, -0.175], [-panelPlacement.width / 2, -2.8, 0.175]),
+    panelBox('projection-preview', 'aperçu de projection', [projectionPreviewPlacement.x - 2.15, -3.15, -0.5], [projectionPreviewPlacement.x + 2.15, 3.15, 0.2]),
   );
   return Object.freeze(obstacles);
 }

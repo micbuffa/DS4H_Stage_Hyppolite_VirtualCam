@@ -1,6 +1,6 @@
 # Caméras virtuelles — spécification et tâches incrémentales
 
-Version 2.3 du 19 novembre 2026. T00 à T18 restent réalisées et validées selon leurs comptes rendus. Les onze passages 2D, le trajet virtuel, la prévisualisation et les séquences multiécrans sont disponibles. T18 consigne 402 tests locaux et 54 parcours navigateur couverts sous Windows/SwiftShader, avec un blocage de démarrage lors de la longue sélection puis réussite du cas rejoué isolément. À la demande de l'utilisateur, la phase projection est engagée : T19 livre ses contrats purs et testés ([rapport T19](docs/validation/T19.md)), sans élément visible. T20 à T24 sont à réaliser ; la recette globale auparavant prévue à T19 est déplacée et étendue à T25, dernière tâche. La stabilité en longue série et les performances sur GPU matériel restent non validées. Documents associés : [instructions IA](AGENTS.md), [architecture](ARCHITECTURE.md), [bonnes pratiques BabylonJS](docs/BABYLONJS_BONNES_PRATIQUES.md), [décision projection](docs/decisions/0007-projection-et-camera-generale.md).
+Version 2.3 du 19 novembre 2026. T00 à T18 restent réalisées et validées selon leurs comptes rendus. Les onze passages 2D, le trajet virtuel, la prévisualisation et les séquences multiécrans sont disponibles. T18 consigne 402 tests locaux et 54 parcours navigateur couverts sous Windows/SwiftShader, avec un blocage de démarrage lors de la longue sélection puis réussite du cas rejoué isolément. À la demande de l'utilisateur, la phase projection est engagée : T19 livre ses contrats purs et testés ([rapport T19](docs/validation/T19.md)) et T20 l'image générale propre avec son aperçu dédié ([rapport T20](docs/validation/T20.md)). T21 à T24 sont à réaliser ; la recette globale auparavant prévue à T19 est déplacée et étendue à T25, dernière tâche. La stabilité en longue série et les performances sur GPU matériel restent non validées. Documents associés : [instructions IA](AGENTS.md), [architecture](ARCHITECTURE.md), [bonnes pratiques BabylonJS](docs/BABYLONJS_BONNES_PRATIQUES.md), [décision projection](docs/decisions/0007-projection-et-camera-generale.md).
 
 ## 1. Objectif pédagogique
 
@@ -206,7 +206,7 @@ Ces exemples sont des exercices manuels, pas une synchronisation musicale automa
 
 ### 5.5 Phase projection — caméra générale et confort de réalisation (cible T19 à T24)
 
-**Fonctions planifiées, non implémentées.** Le réalisateur dispose d'une caméra générale nommée « Caméra de projection », indépendante de l'observateur, de C1…C9 et du trajet temporaire. Elle n'est ni sélectionnable dans la grille 1…9, ni affectable aux écrans 1…3. Aucun boîtier, label, frustum ou gizmo ne matérialise sa présence dans le concert. Son image initiale montre le plateau, les musiciens et les trois écrans, sans prétendre cadrer tous les objets du monde à tout instant.
+**Image générale et aperçu dédié implémentés à T20 ; commandes de cadrage, destinations et profils planifiés à T21…T24.** Le réalisateur dispose d'une caméra générale nommée « Caméra de projection », indépendante de l'observateur, de C1…C9 et du trajet temporaire. Elle n'est ni sélectionnable dans la grille 1…9, ni affectable aux écrans 1…3. Aucun boîtier, label, frustum ou gizmo ne matérialise sa présence dans le concert. Son image initiale montre le plateau, les musiciens et les trois écrans, sans prétendre cadrer tous les objets du monde à tout instant.
 
 #### 5.5.1 Image destinée au public
 
@@ -306,7 +306,7 @@ Ne pas tester des pixels avec `NullEngine`. Les tests unitaires de gestion des f
 
 Les cases ne seront cochées qu'une fois les critères et tests satisfaits. Chaque étape doit laisser une application utilisable ; les fixtures provisoires nécessaires aux étapes initiales sont retirées quand leur remplacement est validé.
 
-Suivi : `[DONE]` indique une tâche terminée et validée ; le marqueur d'étape active désigne la tâche à traiter. T00 à T19 sont terminées. T20 est l'étape active, non commencée ; T21 à T24 sont planifiées, et T25 regroupe la recette finale non commencée.
+Suivi : `[DONE]` indique une tâche terminée et validée ; le marqueur d'étape active désigne la tâche à traiter. T00 à T20 sont terminées. T21 est l'étape active, non commencée ; T22 à T24 sont planifiées, et T25 regroupe la recette finale non commencée.
 
 ### T00 [DONE] — Préparer la documentation pour les assistants
 
@@ -501,18 +501,18 @@ Dépendance : T18. **Contrats terminés et validés selon le [rapport T19](docs/
 - [x] Formaliser les budgets de la section 5.5, le graphe acyclique et les propriétaires, ainsi que la politique d'autorisation d'un récepteur unique. Les capacités navigateur sont rapportées par les adaptateurs, sans dépendance DOM dans le métier.
 - [x] Résultat attendu : contrats et configuration revus dans la décision 0007, compatibles avec les ports existants. Couverture requise : matrice T25, ligne T19.
 
-### T20 [CURRENT] — Produire l'image générale propre et son aperçu
+### T20 [DONE] — Produire l'image générale propre et son aperçu
 
-Dépendance : T19. **Étape active, implémentation non commencée.** Implémente `GeneralViewPort` défini à T19.
+Dépendance : T19. **Terminée et validée selon le [rapport T20](docs/validation/T20.md).** `createGeneralView` implémente `GeneralViewPort` ; l'aperçu APERÇU PROJECTION partage la même RTT. `npm run check` réussit avec 467 tests ; la suite navigateur complète donne 92 réussites et 1 benchmark ignoré.
 
-- [ ] Créer la caméra dédiée sans rig visible et son cadrage général initial ; produire une seule source 16:9 avec les images des trois écrans mais sans régie, aides ni moniteur.
-- [ ] Ordonner les rendus : captations et effets, puis sortie générale ; interdire tout routage inverse vers les écrans. Préserver les exclusions des captations historiques.
-- [ ] Alimenter un aperçu local dédié par la même image, sans deuxième captation ; préparer une première image valide et libérer les acquisitions échouées ou périmées.
-- [ ] Résultat attendu : image générale propre disponible localement sans appareil connecté, sans modification de la sélection ni du direct. Couverture requise : matrice T25, ligne T20.
+- [x] Créer la caméra dédiée sans rig visible et son cadrage général initial ; produire une seule source 16:9 avec les images des trois écrans mais sans régie, aides ni moniteur.
+- [x] Ordonner les rendus : captations et effets, puis sortie générale ; interdire tout routage inverse vers les écrans. Préserver les exclusions des captations historiques.
+- [x] Alimenter un aperçu local dédié par la même image, sans deuxième captation ; préparer une première image valide et libérer les acquisitions échouées ou périmées.
+- [x] Résultat attendu : image générale propre disponible localement sans appareil connecté, sans modification de la sélection ni du direct. Couverture requise : matrice T25, ligne T20.
 
-### T21 — Ajouter le cadrage confortable au pupitre
+### T21 [CURRENT] — Ajouter le cadrage confortable au pupitre
 
-Dépendance : T20. **Non commencée.**
+Dépendance : T20. **Étape active, implémentation non commencée.**
 
 - [ ] Ajouter la page PROJECTION, les gestes et boutons accessibles de la section 5.5.2 ; conserver DIFFUSER, l'annulation de transition et le retour de régie accessibles sans surcharge du panneau.
 - [ ] Implémenter zoom optique, orbite, translation bornée de cible, vitesses lente/normale, accélération et amortissement indépendants de la cadence. Valider continûment les mouvements contre les obstacles configurés et conserver l'horizon.

@@ -10,6 +10,8 @@ import { hasGraphicSettings } from '../../domain/direction/graphicTransitions';
 import type { PreviewStatus } from '../ports/preview';
 import { previewLabel } from './previewPanelModel';
 import { sequencePanelModel } from './sequencePanelModel';
+import type { ProjectionSnapshot } from '../commands/projectionController';
+import { projectionLabel } from './projectionPanelModel';
 
 export interface PanelButtonState { id: PanelButtonId; label: string; detail: string; enabled: boolean; selected: boolean; onAir: boolean; reason: string; visible: boolean }
 export interface DirectorPanelModel {
@@ -24,8 +26,9 @@ export interface DirectorPanelModel {
   sequencePage: boolean;
   transitionLabel: string;
   previewLabel: string;
+  projectionLabel: string;
 }
-export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorSnapshot, editing: EditingSnapshot, helpVisible: boolean, commandError: string | null, paused?: boolean, transitionPage = false, parametersPage = false, preview?: PreviewStatus, travelEditor = { point: 0, axis: 0 }, sequencePage = false): DirectorPanelModel {
+export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorSnapshot, editing: EditingSnapshot, helpVisible: boolean, commandError: string | null, paused?: boolean, transitionPage = false, parametersPage = false, preview?: PreviewStatus, travelEditor = { point: 0, axis: 0 }, sequencePage = false, projection?: ProjectionSnapshot): DirectorPanelModel {
   const camera = cameras.cameras.find((entry) => entry.id === cameras.selectedId)!;
   const targets = direction.targets.join(', ') || 'aucune';
   const settings = direction.settings ?? transitionSettings();
@@ -60,6 +63,11 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
       reason = !preview ? 'Prévisualisation indisponible.' : busy || direction.qualityPending ? 'Aperçu suspendu pendant la diffusion ou le changement de qualité.'
         : id === 'preview-test' ? editing.dragging ? 'Terminer le geste avant de tester.' : !direction.targets.length ? 'Choisir un écran cible pour tester l’effet.' : preview.phase === 'testing' ? 'Un test est déjà en cours.' : preview.phase === 'preparing' ? 'Attendre la préparation de l’aperçu.' : ''
         : id === 'preview-cancel' && preview.phase !== 'testing' ? 'Aucun test en cours.' : '';
+    }
+    if (id === 'projection-preview') {
+      label = projection?.session.preview ? 'MASQUER L’APERÇU PROJECTION' : 'APERÇU PROJECTION';
+      selected = !!projection?.session.preview;
+      reason = projection ? '' : 'Projection indisponible.';
     }
     const effectControl = ['transition-prev', 'transition-next', 'duration-minus', 'duration-plus'].includes(id);
     const parameterControl = ['grid-size', 'grid-strength', 'seed-minus', 'seed-plus'].includes(id);
@@ -144,6 +152,7 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
     buttons, selected: `Sélection : C${camera.id} · FOV ${camera.fovDegrees}°`,
     transitionPage, travelPage, sequencePage, transitionLabel: `${transitionNames[settings.mode] ?? settings.mode} · ${settings.durationMs} ms · ${travel ? 'Séquentiel' : sequence.effective}`,
     previewLabel: previewLabel(preview),
+    projectionLabel: projectionLabel(projection),
     routes: ([1, 2, 3] as const).map((id) => `Écran ${id} ← ${direction.routes[id] === null ? 'Sans signal' : `C${direction.routes[id]}`}`),
     message: error ?? (sequencePage ? busy ? `${sequence.progress || activity}\nRoutes validées à la fin du passage` : `${transition?.phase === 'cancelled' ? 'Transition annulée · Direct restauré.\n' : ''}${sequence.prepared}`
       : `${activity}${travel ? `\nTrajets successifs · ${settings.durationMs} ms${travelPage ? ` · Point ${point ? pointIndex + 1 : 0}/${settings.waypoints.length}` : ''}` : ''}\nCibles : ${targets}${paused ? ' · Concert en pause' : ''}`), error: !!error, helpVisible,

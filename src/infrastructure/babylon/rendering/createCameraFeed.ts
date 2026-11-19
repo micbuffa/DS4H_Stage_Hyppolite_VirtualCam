@@ -7,7 +7,8 @@ import type { Scene } from '@babylonjs/core/scene';
 import { defaultFeedSize, isFilmable, validateFeedSize } from '../../../domain/rendering/cameraFeed';
 import type { FeedSize } from '../../../domain/rendering/cameraFeed';
 
-export function createCameraFeed(scene: Scene, camera: Camera, size: FeedSize = defaultFeedSize) {
+/** `include` defaults to the historical capture exclusions; only the general projection passes another rule. */
+export function createCameraFeed(scene: Scene, camera: Camera, size: FeedSize = defaultFeedSize, include: (metadata: unknown) => boolean = isFilmable) {
   validateFeedSize(size);
   const renderer = new ObjectRenderer(`renderer-${camera.name}`, scene, { doNotChangeAspectRatio: false });
   const texture = new RenderTargetTexture(`feed-${camera.name}`, size, scene, {
@@ -31,7 +32,7 @@ export function createCameraFeed(scene: Scene, camera: Camera, size: FeedSize = 
   texture.renderList = meshes;
   const updateMeshes = () => {
     meshes.length = 0;
-    for (const mesh of scene.meshes) if (isFilmable(mesh.metadata)) meshes.push(mesh);
+    for (const mesh of scene.meshes) if (include(mesh.metadata)) meshes.push(mesh);
   };
   updateMeshes();
   const before = scene.onBeforeRenderObservable.add(updateMeshes);

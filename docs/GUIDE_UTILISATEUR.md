@@ -2,9 +2,9 @@
 
 Ce guide décrit le socle, les onze passages 2D, le trajet virtuel, leur test hors direct et les commandes de séquence multiécran de la [spécification version 2.3](../CAMERAS_VIRTUELLES_SPEC.md). La coupe reste le mode initial. Les mesures de performance sur GPU matériel restent prévues à T25 (ancienne recette T19).
 
-## Projection générale — prévue, pas encore disponible
+## Projection générale — aperçu disponible, projection à venir
 
-La nouvelle phase T19…T24 ajoutera une caméra générale invisible dans le décor et une page PROJECTION. Les commandes décrites dans ce paragraphe sont une cible de développement ; elles ne sont pas présentes dans l'application actuelle. La recette complète sera effectuée en dernière étape T25.
+Disponible depuis T20 : le bouton **APERÇU PROJECTION**, sous le panneau « PROJECTION · IMAGE PUBLIQUE » à gauche du moniteur, affiche l'image propre de la caméra générale. On y voit le plateau, les musiciens et les trois écrans avec leurs images réelles, sans régie ni aides. Cette caméra n'appartient pas à C1…C9 et n'alimente aucun écran. Le témoin « Local uniquement » indique que rien n'est envoyé au public. Les commandes décrites ci-dessous (page PROJECTION, cadrage, destinations) restent une cible de développement des étapes T21…T24. La recette complète sera effectuée en dernière étape T25.
 
 Le parcours prévu consiste à préparer le cadrage dans un aperçu dédié, puis à cliquer sur **PROJETER** et choisir un écran externe ou un appareil récepteur. Le public verra le concert et les images de ses trois écrans, sans la régie ni les aides. **DIFFUSER** conservera son rôle pour les écrans du concert ; **PROJETER** aura sa propre destination.
 

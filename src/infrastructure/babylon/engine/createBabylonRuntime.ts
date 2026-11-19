@@ -25,6 +25,12 @@ import { createConcertScene } from './createObservationScene';
 import { PreviewController } from '../../../application/commands/previewController';
 import { createPreviewMonitor } from '../ui/createPreviewMonitor';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
+import { ProjectionController } from '../../../application/commands/projectionController';
+import { generalFraming, projectionPose } from '../../../domain/projection/projectionFraming';
+import { createConcertTravelObstacles } from '../../../domain/concert/travelObstacles';
+import { createGeneralView } from '../rendering/createGeneralView';
+import { createProjectionPreview } from '../ui/createProjectionPreview';
+import { createProjectionClock } from '../../browser/projection/createProjectionClock';
 
 export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: AudienceOptions): RenderRuntime {
   const engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false });
@@ -39,6 +45,14 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
     const panel = createDirectorPanel(scene);
     const monitor = createPreviewMonitor(scene, panel.root, undefined, undefined, renderer.referenceTexture, renderer.createTravelComposition);
     const driver = renderer.createTransitionDriver(canvas.ownerDocument);
+    // General projection: terminal pass, outside C1…C9 and the routes; no destination before T22.
+    const general = generalFraming();
+    const generalView = createGeneralView(scene, projectionPose(general));
+    const projectionPreview = createProjectionPreview(scene, panel.root);
+    const projection = new ProjectionController<BaseTexture>({ view: generalView, destinations: [], clock: createProjectionClock(canvas.ownerDocument.defaultView ?? globalThis), obstacles: createConcertTravelObstacles(), general });
+    const showProjection = () => { const state = projection.snapshot(); projectionPreview.show(state.session.preview && state.previewReady ? generalView.texture() : null); };
+    const detachProjection = projection.subscribe(showProjection);
+    const detachGeneralView = generalView.subscribe(showProjection);
     const preview: PreviewController<BaseTexture> = new PreviewController(registry, renderer, monitor, driver, () => {
       const state = director.snapshot();
       return { routes: state.routes, targets: state.targets, settings: director.transitionSettings(), blocked: state.pending !== null || !!state.qualityPending };
@@ -51,7 +65,7 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
     const initialization = director.initialize();
     void initialization.catch(() => undefined);
     const goHome = () => { canvas.blur(); resetObserver(scene.activeCamera as ArcRotateCamera); canvas.focus({ preventScroll: true }); };
-    const panelCommands = new DirectorPanel(registry, director, editor, { render: (model) => { panel.render(model); monitor.setStatus(model.previewLabel); panelReadout(canvas.ownerDocument, model); } }, goHome, show.clock, preview);
+    const panelCommands = new DirectorPanel(registry, director, editor, { render: (model) => { panel.render(model); monitor.setStatus(model.previewLabel); projectionPreview.setStatus(model.projectionLabel); panelReadout(canvas.ownerDocument, model); } }, goHome, show.clock, preview, projection);
     const detachPanelPicking = attachPanelPicking(canvas, scene.activeCamera!, panel, panelCommands);
     const showHelp = () => { void panelCommands.activate('help'); };
     const helpButton = canvas.ownerDocument.getElementById('show-help');
@@ -88,6 +102,11 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
         detachEditingLock();
         detachPreviewLock();
         preview.dispose();
+        detachProjection();
+        detachGeneralView();
+        projection.dispose();
+        generalView.dispose();
+        projectionPreview.dispose();
         monitor.dispose();
         panel.dispose();
         detachEditingControls();
