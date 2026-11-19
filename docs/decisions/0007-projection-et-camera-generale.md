@@ -1,6 +1,6 @@
 # 0007 — Caméra générale, projection et connexion locale
 
-Date : 19 novembre 2026. Statut : orientation documentaire retenue pour la cible T19…T24 ; contrats exécutables, faisabilité du chemin de copie et recette non encore validés. Référence : [spécification v2.3, section 5.5 et tâches T19…T25](../../CAMERAS_VIRTUELLES_SPEC.md).
+Date : 19 novembre 2026. Statut : orientation retenue pour T19…T24. Les contrats exécutables sont livrés et testés à T19 ([rapport](../validation/T19.md)) ; la faisabilité du chemin de copie et la recette ne sont pas encore validées. Référence : [spécification v2.3, section 5.5 et tâches T19…T25](../../CAMERAS_VIRTUELLES_SPEC.md).
 
 ## Besoin et évolution du plan
 
@@ -36,6 +36,16 @@ La configuration doit rendre le service joignable depuis le récepteur, avec ori
 Les profils de projection sont explicites, standard 1280 × 720 et réduit 640 × 360, visant 30 images/s. La cadence, les copies et la latence reçue restent à mesurer. Les restrictions de lecture/plein écran côté récepteur sont traitées avec une commande locale. Les navigateurs peuvent ralentir une régie masquée ; aucune continuité en arrière-plan n'est garantie. Le fonctionnement de référence maintient la régie visible, sans récupération de mouvement au retour d'onglet.
 
 Le propriétaire de session invalide toutes les tâches asynchrones à l'arrêt ; il ferme connexions/fenêtres, termine les pistes et nettoie ressources/timers/observateurs. L'image générale est libérée après son dernier consommateur. La perte réseau ou GPU est un état d'interruption explicite, jamais un indicateur de direct conservé sur une image figée. La recette T25 vérifiera la non-régression complète, le confort, les matériels externes, les ressources et la performance ; cette décision n'en constitue pas une preuve.
+
+## Contrats revus à T19
+
+Les contrats sont fixés dans `src/domain/projection/`, `src/domain/rendering/projectionBudget.ts`, `src/application/ports/projection.ts` et `src/application/commands/projectionController.ts`. Ils restent compatibles avec les ports existants : la vue générale réutilise `TravelPose`, le budget s'appuie sur `sourceBudget` sans en changer les plafonds, et les annulations reprennent `abortable`.
+
+- Identifiants : la caméra générale n'a pas d'identifiant numérique, ses leases sont nommés `projection-preview` et `projection-destination-<révision>`, et les destinations sont `external-screen`, `local-window` ou `receiver`. Aucune n'est un `CameraId` ni un `ScreenId`.
+- Cadrage : FOV 20…90° (60°), élévation 10…80° (20°), rayon 4…45 m, hauteur ≥ 0,5 m, marge 0,3 m, cible dans X −22…22, Y 0…12, Z −12…20. La vue générale est calculée avec 8 % de marge en 16:9.
+- Session : révision par demande, une seule préparation, résultat périmé ignoré et handle tardif fermé. Délais 10/15/120/10 s. La destination précédente est conservée pendant un remplacement tant qu'elle est en direct.
+- Récepteur : code à six chiffres valable 120 s, cinq essais, usage unique, accord du réalisateur avant toute vidéo, et révocation de l'ancien récepteur au remplacement comme à l'arrêt.
+- Capacités : `prompt`, `denied`, `unsupported` et `granted` sont distinguées. Un nombre d'écrans n'est accepté qu'après une détection autorisée, et la fenêtre locale reste toujours proposée.
 
 ## Sources officielles consultées le 19 novembre 2026
 

@@ -23,7 +23,14 @@ export function validateTravelObstacle(obstacle: TravelObstacle): void {
 
 /** Continuous slab intersection, including contact and segments reduced to a point. */
 export function segmentHitsObstacle(from: Position3, to: Position3, obstacle: TravelObstacle, radius: number): boolean {
-  validateTravelPosition(from); validateTravelPosition(to); validateTravelObstacle(obstacle);
+  validateTravelPosition(from); validateTravelPosition(to);
+  return segmentHitsBox(from, to, obstacle, radius);
+}
+
+/** Same test without the capture-camera world bounds; callers validate their own positions. */
+export function segmentHitsBox(from: Position3, to: Position3, obstacle: TravelObstacle, radius: number): boolean {
+  if (from.length !== 3 || to.length !== 3 || ![...from, ...to].every(Number.isFinite)) throw new Error('Segment non fini ou incomplet.');
+  validateTravelObstacle(obstacle);
   if (!Number.isFinite(radius) || radius < 0) throw new Error('Marge de trajet invalide.');
   let enter = 0, leave = 1;
   for (let axis = 0; axis < 3; axis++) {
