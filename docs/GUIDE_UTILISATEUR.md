@@ -1,6 +1,22 @@
 # Réaliser le concert virtuel
 
-Ce guide décrit le socle, les onze passages 2D, le trajet virtuel, leur test hors direct et les commandes de séquence multiécran de la [spécification version 2.2](../CAMERAS_VIRTUELLES_SPEC.md). La coupe reste le mode initial. Les mesures de performance sur GPU matériel restent prévues à T19.
+Ce guide décrit le socle, les onze passages 2D, le trajet virtuel, leur test hors direct et les commandes de séquence multiécran de la [spécification version 2.3](../CAMERAS_VIRTUELLES_SPEC.md). La coupe reste le mode initial. Les mesures de performance sur GPU matériel restent prévues à T25 (ancienne recette T19).
+
+## Projection générale — prévue, pas encore disponible
+
+La nouvelle phase T19…T24 ajoutera une caméra générale invisible dans le décor et une page PROJECTION. Les commandes décrites dans ce paragraphe sont une cible de développement ; elles ne sont pas présentes dans l'application actuelle. La recette complète sera effectuée en dernière étape T25.
+
+Le parcours prévu consiste à préparer le cadrage dans un aperçu dédié, puis à cliquer sur **PROJETER** et choisir un écran externe ou un appareil récepteur. Le public verra le concert et les images de ses trois écrans, sans la régie ni les aides. **DIFFUSER** conservera son rôle pour les écrans du concert ; **PROJETER** aura sa propre destination.
+
+Pour cadrer : glisser dans l'aperçu pour tourner autour de la scène, utiliser la molette pour zoomer et le bouton droit pour déplacer le point visé. Des boutons et un mode lent offriront les mêmes actions. Les mouvements seront progressifs et limités pour garder l'horizon et éviter les obstacles déclarés. **VUE GÉNÉRALE** retrouvera le cadrage de départ par un retour sûr. Pendant la projection, les mouvements seront visibles par le public ; préparer d'abord un plan large, puis effectuer les gestes lentement. La perte de focus arrêtera le mouvement.
+
+Pour un écran externe : le connecter et l'activer dans le système, puis choisir la destination proposée. Selon le navigateur, autoriser la gestion des écrans et activer le plein écran dans la fenêtre publique. Si la détection est indisponible, il sera possible de déplacer manuellement cette fenêtre vers l'écran. Sans écran disponible, l'application proposera de brancher un écran, d'ouvrir une fenêtre locale ou de connecter un appareil.
+
+Pour un téléphone ou un autre ordinateur : utiliser un réseau local commun, démarrer volontairement le mode récepteur, ouvrir le QR code ou l'adresse/code et autoriser la connexion depuis la régie. Un seul récepteur sera accepté à la fois. Il pourra devoir toucher **Afficher** pour lire la vidéo ou passer en plein écran. Le Bluetooth seul et un simple câble HDMI entre deux ordinateurs ne constituent pas des connexions de projection prises en charge.
+
+La projection sera sans son. Garder la régie visible : un navigateur peut ralentir une page masquée. **ARRÊTER LA PROJECTION** fermera la session publique et révoquera l'appairage, sans changer les affectations du concert. Les instructions LAN et les résultats de compatibilité seront complétés lors de l'implémentation ; voir les [exigences et étapes](../CAMERAS_VIRTUELLES_SPEC.md) et la [décision de projection](decisions/0007-projection-et-camera-generale.md).
+
+## Prise en main des fonctions disponibles
 
 Démarrer avec `npm ci` puis `npm run dev`. Ouvrir l’adresse affichée par Vite dans un navigateur de bureau doté de WebGL2. Au départ, les trois écrans montrent C1 et l’écran gauche est la seule cible cochée.
 

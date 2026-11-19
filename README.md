@@ -4,13 +4,13 @@ Laboratoire pédagogique BabylonJS : positionner neuf caméras virtuelles et ré
 
 ## État du projet
 
-Au 15 novembre 2026, T00 à T18 sont validées selon leurs comptes rendus. La [spécification version 2.2](CAMERAS_VIRTUELLES_SPEC.md) décrit la phase transitions. **Les onze passages 2D, le trajet virtuel avec trois points éditables, le moniteur, le test hors direct et les séquences multiécrans sont disponibles.** Voir les recettes [T17](docs/validation/T17.md) et [T18](docs/validation/T18.md). T19 est la prochaine étape, non commencée, pour la stabilité en longue série et les performances sur GPU matériel.
+Au 15 novembre 2026, T00 à T18 sont validées selon leurs comptes rendus. La [spécification version 2.3](CAMERAS_VIRTUELLES_SPEC.md) décrit la phase transitions. **Les onze passages 2D, le trajet virtuel avec trois points éditables, le moniteur, le test hors direct et les séquences multiécrans sont disponibles.** Voir les recettes [T17](docs/validation/T17.md) et [T18](docs/validation/T18.md). Mise à jour du 19 novembre 2026 : T19 est désormais la prochaine étape de contrats de caméra générale et projection, non commencée. T20 à T24 planifient le rendu propre, le cadrage confortable, la sortie écran externe, le récepteur réseau local et la robustesse. La recette globale et les mesures matérielles auparavant prévues à T19 sont regroupées en dernière tâche T25. Aucune fonction de projection n’est encore implémentée.
 
-Les contrats T12 conservent la capture des plans, une horloge indépendante et l'annulation. Le [compte rendu T12](docs/validation/T12.md) reste le bilan historique de cette étape. Les nouveaux shaders sont branchés au runtime ; les modes avancés sans adaptateur sont refusés. L'[architecture](ARCHITECTURE.md) distingue ce qui est en place de la cible. Les performances avec GPU matériel restent à confirmer à T19.
+Les contrats T12 conservent la capture des plans, une horloge indépendante et l'annulation. Le [compte rendu T12](docs/validation/T12.md) reste le bilan historique de cette étape. Les nouveaux shaders sont branchés au runtime ; les modes avancés sans adaptateur sont refusés. L'[architecture](ARCHITECTURE.md) distingue ce qui est en place de la cible. Les performances avec GPU matériel restent à confirmer à T25.
 
 La [recette T16](docs/validation/T16.md) consigne 308 tests unitaires/intégration, le build et 46 parcours navigateur sélectionnés réussis. Les douze parcours T16 ont aussi été relancés après les derniers ajustements, avec conservation des identifiants de textures en cas d'affectation identique. Les captures du moniteur et du pupitre ont été inspectées. La suite navigateur complète n'a pas été relancée ; les rapports antérieurs conservent leur périmètre. Le rendu de test utilise SwiftShader ; le benchmark matériel reste à effectuer.
 
-T18 porte les contrôles locaux à **402 tests unitaires/intégration** avec TypeScript, lint et build réussis. Les **54 parcours navigateur distincts** sélectionnés ont une exécution réussie : la longue sélection termine à 53/54, puis le parcours d'aperçu bloqué au démarrage réussit isolément. Le scénario 19 enrichi est aussi rejoué avec succès. Les pixels confirment les six ordres, les restaurations tardives et les relais de trajet ; les plafonds restent quatre sources en 2D et cinq en trajet. La capture SÉQUENCE a été inspectée. Le [rapport T18](docs/validation/T18.md) conserve le blocage de démarrage comme observation à surveiller à T19 ; la suite complète du dépôt et les mesures matérielles restent à effectuer.
+T18 porte les contrôles locaux à **402 tests unitaires/intégration** avec TypeScript, lint et build réussis. Les **54 parcours navigateur distincts** sélectionnés ont une exécution réussie : la longue sélection termine à 53/54, puis le parcours d'aperçu bloqué au démarrage réussit isolément. Le scénario 19 enrichi est aussi rejoué avec succès. Les pixels confirment les six ordres, les restaurations tardives et les relais de trajet ; les plafonds restent quatre sources en 2D et cinq en trajet. La capture SÉQUENCE a été inspectée. Le [rapport T18](docs/validation/T18.md) conserve le blocage de démarrage comme observation à surveiller à T25 (ancien T19 de recette) ; la suite complète du dépôt et les mesures matérielles restent à effectuer.
 
 ## Fonctions disponibles
 
@@ -68,7 +68,7 @@ Pour utiliser Chrome installé, définir `PLAYWRIGHT_CHROMIUM_CHANNEL=chrome`. L
 
 Ces exemples d'affectation de variables utilisent la syntaxe d'un shell POSIX. Dans PowerShell, définir par exemple `$env:PLAYWRIGHT_CHROMIUM_CHANNEL = 'chrome'` puis lancer la commande npm. Le chemin `/private/tmp/...` ci-dessus est propre à l'environnement macOS de la recette historique ; il n'est pas requis sous Windows.
 
-La configuration Playwright actuelle force SwiftShader, y compris avec le canal Chrome : cette commande mesure donc le rendu logiciel. La recette matérielle T19 devra vérifier le backend réellement utilisé avec une configuration adaptée. Les futurs effets nécessitent leurs propres tests et captures ; les comptes rendus actuels ne les couvrent pas.
+La configuration Playwright actuelle force SwiftShader, y compris avec le canal Chrome : cette commande mesure donc le rendu logiciel. La recette matérielle T25 devra vérifier le backend réellement utilisé avec une configuration adaptée. Les futurs effets nécessitent leurs propres tests et captures ; les comptes rendus actuels ne les couvrent pas.
 
 Pour reproduire la recette Windows T12 avec Chrome installé, utiliser un seul worker : `npm run test:e2e -- --workers=1 --timeout=90000` après définition de la variable de canal. Les deux parcours d'édition longs possèdent un délai spécifique de 180 secondes pour leurs gestes et lectures GPU ; leurs assertions restent identiques.
 
@@ -79,6 +79,7 @@ Pour reproduire la recette Windows T12 avec Chrome installé, utiliser un seul w
 - [Architecture cible](ARCHITECTURE.md)
 - [Bonnes pratiques BabylonJS](docs/BABYLONJS_BONNES_PRATIQUES.md)
 - [Décision 0006 — contrats des transitions, prévisualisation et budgets](docs/decisions/0006-transitions-previsualisation-et-budgets.md)
+- [Décision 0007 — caméra générale et projection, cible T19 à T24 et recette finale T25](docs/decisions/0007-projection-et-camera-generale.md)
 - [Validation et limites de T01](docs/validation/T01.md)
 - [Validation de T02 et des déplacements](docs/validation/T02.md)
 - [Validation de T03 : musiciens et instruments](docs/validation/T03.md)

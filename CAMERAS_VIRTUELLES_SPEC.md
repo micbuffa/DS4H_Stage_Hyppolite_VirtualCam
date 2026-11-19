@@ -1,6 +1,6 @@
 # Caméras virtuelles — spécification et tâches incrémentales
 
-Version 2.2 du 15 novembre 2026. T00 à T18 sont réalisées et validées selon leurs comptes rendus. Les onze passages 2D, le trajet virtuel avec points éditables, la prévisualisation, leur test hors direct et les séquences multiécrans sont disponibles au pupitre. T18 consigne 402 tests locaux et 54 parcours navigateur couverts sous Windows/SwiftShader, avec un blocage de démarrage lors de la longue sélection puis réussite du cas rejoué isolément. T19 est la prochaine étape et n'a pas commencé ; la stabilité en longue série et les performances sur GPU matériel restent à confirmer. Documents associés : [instructions IA](AGENTS.md), [architecture](ARCHITECTURE.md), [bonnes pratiques BabylonJS](docs/BABYLONJS_BONNES_PRATIQUES.md).
+Version 2.3 du 19 novembre 2026. T00 à T18 restent réalisées et validées selon leurs comptes rendus. Les onze passages 2D, le trajet virtuel, la prévisualisation et les séquences multiécrans sont disponibles. T18 consigne 402 tests locaux et 54 parcours navigateur couverts sous Windows/SwiftShader, avec un blocage de démarrage lors de la longue sélection puis réussite du cas rejoué isolément. À la demande de l'utilisateur, T19 commence désormais la planification de la caméra générale et de la projection ; son implémentation n'a pas commencé. T19 à T24 sont à réaliser ; la recette globale auparavant prévue à T19 est déplacée et étendue à T25, dernière tâche. La stabilité en longue série et les performances sur GPU matériel restent non validées. Documents associés : [instructions IA](AGENTS.md), [architecture](ARCHITECTURE.md), [bonnes pratiques BabylonJS](docs/BABYLONJS_BONNES_PRATIQUES.md), [décision projection](docs/decisions/0007-projection-et-camera-generale.md).
 
 ## 1. Objectif pédagogique
 
@@ -12,13 +12,13 @@ Le décor évoque un festival rock en plein air, avec structures métalliques, i
 
 ## 2. Hypothèses retenues et périmètre
 
-- Application locale dans un navigateur de bureau compatible WebGL2, clavier et souris, interface française. Aucun backend requis.
-- Neuf caméras de captation disponibles dès le démarrage, numérotées de 1 à 9, toutes éditables. Une caméra d'observation supplémentaire n'appartient pas à cette liste.
+- Application locale dans un navigateur de bureau compatible WebGL2, clavier et souris, interface française. Le socle et la projection sur écran du même ordinateur ne requièrent aucun backend. La réception sur un autre appareil ajoute à T23 un service local explicite de session et de signalisation, sans service distant ni télémétrie.
+- Neuf caméras de captation disponibles dès le démarrage, numérotées de 1 à 9, toutes éditables. Une caméra d'observation supplémentaire n'appartient pas à cette liste. T19 à T24 prévoient une caméra générale de projection distincte, hors numérotation, sans boîtier ni aide visible dans le concert.
 - Trois écrans physiques dans le monde 3D : écran 1 gauche, écran 2 droite, écran 3 central au-dessus du fond de scène. Gauche et droite sont définies du point de vue du public face à la scène.
 - Sélectionner une caméra ne change pas la diffusion. L'utilisateur choisit les écrans cibles et le passage, puis appuie sur « DIFFUSER ». La coupe reste le mode initial ; T13 à T15 ajoutent les dix effets 2D du catalogue décrit en section 5.4 et T17 le trajet virtuel, ses points éditables et son test hors direct.
 - Une affectation validée associe au maximum une caméra à chaque écran ; une caméra peut alimenter un, deux ou trois écrans. Pendant une transition, l'image présentée peut combiner les deux sources de départ et d'arrivée. Les trois écrans peuvent recevoir des sources distinctes.
 - Socle avec modèles procéduraux, quatre musiciens et un public stylisé. Les assets détaillés sont facultatifs et ne doivent pas bloquer l'expérimentation.
-- Aucun son, enregistrement vidéo, streaming réseau, webcam réelle, VR, multijoueur ou montage temporel requis. Les fondus, effets et trajets de transition deviennent des exigences de la nouvelle phase, sans modifier rétroactivement la recette du socle.
+- Aucun son, enregistrement vidéo, webcam réelle, VR, multijoueur ou montage temporel requis. Le streaming réseau reste hors socle ; seule la réception vidéo locale explicitement appairée devient requise à T23. Les nouvelles exigences ne modifient pas rétroactivement les recettes du socle et des transitions.
 - Sauvegarde des réglages, travelling permanent et suivi automatique : extensions futures. Le trajet temporaire entre deux cadrages appartient à la phase transitions.
 
 Ces choix résolvent les ambiguïtés initiales et peuvent être ajustés avant l'implémentation sans changer l'objectif.
@@ -117,7 +117,7 @@ Le socle T00 à T11 n'avait pas de moniteur de prévisualisation. Depuis T16, le
 
 ### 5.4 Nouvelle phase — Transitions et préparation du plan suivant
 
-**Statut : contrats T12, effets 2D T13 à T15, prévisualisation T16, trajets T17 et chorégraphie T18 validés selon leurs rapports.** Les douze passages sont disponibles, avec aperçu et test sur le moniteur hors direct, ordre et délai au pupitre. La recette finale de stabilité et de performance matérielle reste à T19. Les limites à trois passes figurant dans les décisions historiques concernent la coupe du socle ; les effets 2D, les coupes décalées et l'aperçu autorisent quatre sources actives, les trajets cinq. L'architecture et les bonnes pratiques distinguent l'implémentation de la cible ; la [décision 0006](docs/decisions/0006-transitions-previsualisation-et-budgets.md) consigne les contrats, budgets, politique de couleurs et propriété des effets.
+**Statut : contrats T12, effets 2D T13 à T15, prévisualisation T16, trajets T17 et chorégraphie T18 validés selon leurs rapports.** Les douze passages sont disponibles, avec aperçu et test sur le moniteur hors direct, ordre et délai au pupitre. La recette finale de stabilité et de performance matérielle est déplacée à T25. Les limites à trois passes figurant dans les décisions historiques concernent la coupe du socle ; les effets 2D, les coupes décalées et l'aperçu autorisent quatre sources actives, les trajets cinq. L'architecture et les bonnes pratiques distinguent l'implémentation de la cible ; la [décision 0006](docs/decisions/0006-transitions-previsualisation-et-budgets.md) consigne les contrats, budgets, politique de couleurs et propriété des effets.
 
 #### 5.4.1 Intention et catalogue
 
@@ -204,6 +204,57 @@ Pour les effets 2D, le mode simultané lance toutes les cibles sur la même horl
 
 Ces exemples sont des exercices manuels, pas une synchronisation musicale automatique. Le projet n'a pas de son ni d'analyse de rythme. Les raccords dans le mouvement, par obstacle et par panoramique rapide sont documentés comme pratiques ; leur détection ou génération automatique n'est pas requise.
 
+### 5.5 Phase projection — caméra générale et confort de réalisation (cible T19 à T24)
+
+**Fonctions planifiées, non implémentées.** Le réalisateur dispose d'une caméra générale nommée « Caméra de projection », indépendante de l'observateur, de C1…C9 et du trajet temporaire. Elle n'est ni sélectionnable dans la grille 1…9, ni affectable aux écrans 1…3. Aucun boîtier, label, frustum ou gizmo ne matérialise sa présence dans le concert. Son image initiale montre le plateau, les musiciens et les trois écrans, sans prétendre cadrer tous les objets du monde à tout instant.
+
+#### 5.5.1 Image destinée au public
+
+- La sortie montre le concert animé **avec les images réellement présentées sur les trois écrans**, y compris leurs transitions. Elle exclut régie, boutons, aides, rigs, moniteur hors direct et diagnostics. Les commandes et états restent sur l'ordinateur du réalisateur.
+- Cette sortie possède une liste de rendu distincte de celle des captations : les exclusions de la section 5.3 restent inchangées pour C1…C9 et la caméra temporaire. La projection ne devient jamais une source des écrans du concert ; le graphe est captations → écrans → projection, sans boucle.
+- Une seule image générale 16:9 est partagée entre aperçu local et destination. Les formats différents conservent le cadrage complet avec bandes, sans étirement. La sortie est publiée après une première image valide ; une préparation en échec ne remplace pas le direct existant.
+- Au premier lot, une seule destination active à la fois : écran externe ou appareil récepteur. Un changement de destination est explicite et conserve la précédente jusqu'à disponibilité de la nouvelle lorsque possible. La projection locale seule et l'aperçu de cadrage restent possibles sans périphérique externe.
+
+#### 5.5.2 Commandes confortables et indépendantes
+
+Une page « PROJECTION », accessible depuis la régie, comporte un aperçu propre dédié et les commandes « PROJETER », « ARRÊTER LA PROJECTION », « VUE GÉNÉRALE », zoom −/+, rotation gauche/droite/haut/bas, déplacement de la cible et vitesse lente/normale. La page reste utilisable quand la destination est en plein écran. Le bouton de projection est distinct de « DIFFUSER » ; aucune de ces commandes ne modifie les routes des trois écrans.
+
+- Dans l'aperçu dédié : glisser à gauche pour orbiter autour de la cible, glisser à droite pour déplacer cette cible sur un plan horizontal borné, molette/trackpad pour zoomer. Des boutons accessibles au clavier offrent les mêmes actions avec labels et focus visible. Les gestes sur cet aperçu ne pilotent jamais la caméra d'observation ni les gizmos de C1…C9 ; aucune capture globale de touches.
+- Le zoom optique agit uniquement sur le FOV vertical de projection, de 20° à 90° (60° par défaut), sans modifier la distance ni confondre ce réglage avec l'effet 2D Zoom. La rotation déplace la caméra autour de sa cible ; le concert lui-même ne tourne pas. Pas de roulis ; horizon stable. L'azimut est continu, avec interpolation par le chemin court ; l'élévation reste entre 10° et 80° au-dessus du plan horizontal.
+- Le domaine possède les paramètres de la pose générale, les bornes de cible/distance et les volumes d'obstacles explicites adaptés au décor. La distance de la vue générale est calculée pour cadrer l'enveloppe du plateau et des trois écrans au format 16:9 avec marge. La hauteur minimale est 0,5 m ; la cible reste dans l'enveloppe configurable du concert. Aucun passage sous le sol ou à travers un obstacle déclaré : valider continûment le déplacement et arrêter au dernier état sûr avec explication. Ces limites ne promettent pas une visibilité permanente de tous les sujets.
+- Les commandes produisent des mouvements amortis, avec vitesses et accélérations bornées, indépendants du nombre d'images/s. Réglages initiaux proposés : rotation maximale 30°/s, déplacement de cible 2 m/s, zoom 15°/s ; mode lent à 25 %. Ces valeurs devront être ajustées par la recette de confort T25, sans masquer les réglages adoptés.
+- Un aperçu affiche toujours le cadrage courant envoyé au public ; un témoin textuel distingue « Local uniquement », « Connexion en cours » et « En projection ». Avant projection, le réalisateur règle librement son plan. Pendant projection, tout mouvement validé est visible en direct : le témoin doit le rappeler, sans confirmation répétée à chaque geste.
+- Relâcher arrête l'entrée continue et termine l'amortissement prévu. Échap pendant un geste restaure sa pose initiale, par un retour borné et validé ; perte de focus, `pointercancel` et onglet masqué arrêtent immédiatement l'entrée et l'inertie à la dernière pose sûre. Hors geste, Échap ne ferme pas la projection ; dans la fenêtre publique, il peut quitter le plein écran selon le navigateur. Le retour d'onglet ne rattrape aucun mouvement caché.
+- « VUE GÉNÉRALE » restaure le cadrage initial par un mouvement doux dont le chemin est validé. Si le retour traverse un obstacle, conserver la pose et expliquer le refus ; une réinitialisation instantanée explicite reste possible après arrêt de la projection. La pause du spectacle n'empêche pas de cadrer.
+
+#### 5.5.3 Écran externe du même ordinateur
+
+Après clic sur « PROJETER », proposer le mode écran externe et demander l'autorisation du navigateur lorsqu'elle est nécessaire. Sur navigateur compatible, énumérer les écrans exposés par le système avec Window Management, permettre le choix, puis ouvrir une fenêtre de sortie propre. Une action « Afficher en plein écran » peut être nécessaire dans cette fenêtre : ne pas promettre qu'un seul clic contourne les permissions, bloqueurs de fenêtres ou contraintes d'activation utilisateur.
+
+Sans écran externe exposé, afficher « Aucun écran externe disponible » et proposer « Brancher un écran puis réessayer », « Connecter un téléphone ou un ordinateur » ou « Ouvrir une fenêtre locale ». Si l'API est absente ou la permission refusée, indiquer « Détection automatique indisponible » et proposer de déplacer manuellement la fenêtre sur l'écran souhaité. Une absence de permission ne prouve pas une absence d'écran. Distinguer les cas : déconnexion, fenêtre fermée, sortie du plein écran, refus et erreur technique. Ne jamais laisser la régie basculer automatiquement vers la sortie publique.
+
+Seuls les affichages reconnus par le système sont détectables ; le navigateur ne peut pas déduire leur câble ni promettre une liste universelle d'appareils voisins. HDMI/DisplayPort/USB-C conviennent si le matériel fournit une liaison d'affichage compatible. Un autre ordinateur relié par HDMI n'est pas présumé avoir une entrée vidéo. Une liaison sans fil déjà configurée comme écran dans le système peut apparaître comme affichage ; son établissement dépend du système.
+
+#### 5.5.4 Téléphone ou autre ordinateur récepteur
+
+Le mode « Connecter un appareil » crée une session locale à appairage explicite : QR code **et** adresse saisissable avec code temporaire, ouverture d'une page réceptrice, puis autorisation du récepteur par le réalisateur. Le QR facilite l'ouverture ; il ne scanne ni ne connecte silencieusement les appareils voisins. Un seul récepteur peut être autorisé ; remplacer celui-ci révoque son accès précédent.
+
+Le récepteur est relié par un réseau IP commun (Wi-Fi ou Ethernet ; partage réseau USB seulement si le système le fournit). La vidéo propre est transportée par WebRTC ; la signalisation est assurée par un petit service local, démarré volontairement pour ce mode, sans service distant, STUN/TURN public ni télémétrie ajoutés par défaut. L'implémentation devra fournir une configuration LAN et une origine sécurisée adaptées : le serveur de développement lié actuellement à 127.0.0.1 n'est pas accessible depuis un téléphone, et `localhost` sur ce téléphone ne désigne pas l'ordinateur. Documenter les certificats, permissions réseau et pare-feu réellement nécessaires, sans désactivation globale des protections. Un réseau isolant ses clients peut empêcher la liaison ; afficher un délai d'échec borné et une aide de reconnexion, sans garantir la portée Internet.
+
+La page réceptrice n'affiche que la vidéo et ses commandes locales de lecture/plein écran/reconnexion ; elle ne commande ni le cadrage ni la régie. Le flux est produit par l'application, sans capture du bureau, demande de webcam ou microphone. L'utilisateur du récepteur peut devoir toucher « Afficher » pour lancer lecture ou plein écran. Pas de son dans ce lot.
+
+Le Bluetooth générique n'est pas un transport de projection vidéo dans cette application ; aucun bouton ne promet une diffusion par Bluetooth. Proposer les alternatives écran reconnu par le système ou réseau local. Le code et la session expirent, ne sont pas journalisés avec leurs secrets et sont invalidés à l'arrêt ; aucun flux n'est envoyé avant autorisation. Une déconnexion ne déclenche pas de nouvel appairage silencieux.
+
+#### 5.5.5 Budgets, visibilité et arrêt
+
+La projection générale ajoute au plus **une passe de captation propre**, active uniquement pour son aperçu ou sa destination. Avec projection active, les plafonds de captations deviennent 4 au repos sans aperçu C1…C9, 5 avec cet aperçu ou effet 2D et 6 pendant un trajet ; sans projection les plafonds 3/4/5 restent ceux de la section 5.4. Compter séparément composition, copie vers la sortie, capture du canvas, encodage WebRTC, mémoire et vue principale. L'aperçu dédié ne redessine pas une deuxième fois la scène. Le propriétaire de sortie possède et libère cette ressource sans modifier les leases historiques des captations.
+
+Profils explicites de sortie : standard 1280 × 720 à 30 images/s visées, réduit 640 × 360 à 30 images/s visées, sans garantie avant T25. Toute copie GPU/CPU doit être mesurée ; ne pas présumer qu'une RTT devient directement un `MediaStream` ni capturer le canvas de régie. Un changement de profil prépare l'image avant bascule, conserve le cadrage, annonce le profil effectif et reste annulable. Aucune réduction silencieuse de qualité ni gel d'une source visible pour respecter un budget.
+
+Une régie masquée ou minimisée peut être ralentie par le navigateur, même si un récepteur est visible. Afficher cette limite avant lancement ; ne pas promettre la continuité en arrière-plan. Le fonctionnement de référence garde la régie et la sortie visibles. Une perte de contexte GPU signale l'interruption au récepteur (écran d'attente plutôt qu'image figée prétendue en direct) ; une reprise demande une image valide. Fermer la sortie ou arrêter la projection retire ses consommateurs, connexions, pistes média, timers et abonnements ; la source reste seulement si l'aperçu dédié la consomme encore. « Arrêter » invalide aussi les préparations et appairages en attente. Le direct du concert reste indépendant.
+
+Les limites des API et les sources officielles sont consignées dans la [décision 0007](docs/decisions/0007-projection-et-camera-generale.md). La matrice complète de vérification est regroupée en dernière tâche T25.
+
 ## 6. Scénarios d'acceptation globaux
 
 1. À l'ouverture, voir le concert, quatre musiciens et leurs instruments, le public, les lumières, trois écrans actifs sur C1 et le panneau lisible.
@@ -228,7 +279,17 @@ Ces exemples sont des exercices manuels, pas une synchronisation musicale automa
 17. Mettre le concert en pause pendant un fondu ; le fondu continue. Masquer puis réafficher l'onglet ; la transition reprend sans saut de progression.
 18. Réaliser un trajet autorisé, constater la continuité à l'arrivée et l'absence de modification des neuf poses ; refuser un trajet passant dans un obstacle déclaré.
 19. Tester l'écran partagé puis la séquence Centre → Gauche → Droite ; annuler après le premier écran et retrouver toutes les routes antérieures.
-20. Répéter au moins 100 transitions variées et 20 cycles de montage/démontage avec aperçu ; contrôler libération et mesures sur GPU matériel selon T19.
+20. Répéter au moins 100 transitions variées et 20 cycles de montage/démontage avec aperçu ; contrôler libération et mesures sur GPU matériel selon T25 (recette finale déplacée depuis l'ancien T19).
+
+### Scénarios complémentaires de projection (recette T25)
+
+21. Ouvrir PROJECTION : voir le plateau et les trois écrans animés dans l'aperçu propre, sans régie ni aides ; confirmer l'absence de dixième boîtier et le maintien de C1…C9 et des routes.
+22. Zoomer, orbiter et déplacer la cible par souris, trackpad et clavier ; constater un horizon stable, l'amortissement, les limites et l'indépendance de l'observateur. Tester Échap, perte de focus, interruption du pointeur et VUE GÉNÉRALE, y compris un chemin bloqué.
+23. Projeter sur un écran externe Windows : choix de destination, autorisation et plein écran ; conserver la régie sur l'ordinateur. Vérifier format, absence d'interface publique et animation pendant une transition/trajet sur les écrans filmés.
+24. Sans écran externe, avec API absente, permission refusée ou fenêtre bloquée, obtenir le message exact et la solution manuelle ou réseau adaptée, sans fausse détection Bluetooth.
+25. Appairer un téléphone puis un autre ordinateur, un à la fois, par QR ou adresse/code : autorisation, lecture et plein écran côté récepteur ; aucun flux avant accord, code incorrect/expiré refusé, ancien récepteur révoqué au remplacement.
+26. Débrancher l'écran, fermer la fenêtre, interrompre le réseau ou perdre le contexte GPU : états exacts, fin de flux explicite, reconnexion contrôlée et aucune régression des routes. Tester l'onglet masqué sans promettre de cadence en arrière-plan.
+27. Alterner profils et destinations, répéter les démarrages/arrêts et mesurer les budgets 4/5/6 avec projection, puis le retour 3/4/5 sans consommateur de projection ; relever cadence et latence de bout en bout sur le matériel identifié.
 
 ## 7. Stratégie de tests
 
@@ -245,7 +306,7 @@ Ne pas tester des pixels avec `NullEngine`. Les tests unitaires de gestion des f
 
 Les cases ne seront cochées qu'une fois les critères et tests satisfaits. Chaque étape doit laisser une application utilisable ; les fixtures provisoires nécessaires aux étapes initiales sont retirées quand leur remplacement est validé.
 
-Suivi : `[DONE]` indique une tâche terminée et validée ; le marqueur d'étape active désigne la tâche à traiter. T00 à T18 sont terminées. T19 est la prochaine étape ; son implémentation et sa recette n'ont pas commencé.
+Suivi : `[DONE]` indique une tâche terminée et validée ; le marqueur d'étape active désigne la tâche à traiter. T00 à T18 sont terminées. T19 est la prochaine étape de contrats de projection, non commencée ; T20 à T24 sont planifiées, et T25 regroupe la recette finale non commencée.
 
 ### T00 [DONE] — Préparer la documentation pour les assistants
 
@@ -413,7 +474,7 @@ Dépendance : T15. **Implémentation et validation réalisées le 14 novembre 20
 
 ### T17 [DONE] — Ajouter le trajet virtuel entre cadrages
 
-Dépendance : T16. **Implémentation terminée et validée.** Le domaine interpole les poses capturées et valide continûment les segments ; les obstacles fixes et la marge sont déclarés. Le directeur effectue cette validation avant suspension de l'aperçu. La source temporaire dans le pool, la composition séquentielle, les relais présentés vers B, les commandes des trois points de passage et le test hors direct sont implémentés, avec attentes de rendu annulables et restauration globale. Le pupitre propose les douze passages, dont le trajet. Validation : `npm run check`, 389 tests dans 47 fichiers, puis 49 parcours navigateur sélectionnés réussis sur Windows/Chrome/SwiftShader ; captures inspectées. Voir le [compte rendu T17](docs/validation/T17.md). Les performances matérielles restent à T19.
+Dépendance : T16. **Implémentation terminée et validée.** Le domaine interpole les poses capturées et valide continûment les segments ; les obstacles fixes et la marge sont déclarés. Le directeur effectue cette validation avant suspension de l'aperçu. La source temporaire dans le pool, la composition séquentielle, les relais présentés vers B, les commandes des trois points de passage et le test hors direct sont implémentés, avec attentes de rendu annulables et restauration globale. Le pupitre propose les douze passages, dont le trajet. Validation : `npm run check`, 389 tests dans 47 fichiers, puis 49 parcours navigateur sélectionnés réussis sur Windows/Chrome/SwiftShader ; captures inspectées. Voir le [compte rendu T17](docs/validation/T17.md). Les performances matérielles restent à T25 (ancien T19 de recette).
 
 Choix du premier lot : au plus trois points de passage, soumis aux bornes spatiales des caméras. Géométrie en segments droits, temps proportionnel à leurs longueurs et progression cubique douce sur chaque segment, sans dépassement ; arrêt progressif de la position aux points. Orientation par SLERP court, FOV et clipping interpolés avec progression douce globale. L'enveloppe est une sphère conservatrice englobant le plan proche 16:9, augmentée de 0,25 m ; intersection continue avec les boîtes d'obstacles dilatées. Le sol, le plateau, le toit, les treillis, l'estrade, les escaliers, la barrière, les enceintes, les écrans/supports et le pupitre/moniteur sont déclarés. Les coins des boîtes et les ensembles de treillis peuvent produire des refus conservateurs ; musiciens, public, instruments et projecteurs ne sont pas des obstacles de ce premier lot et peuvent occulter l'image.
 
@@ -424,21 +485,86 @@ Choix du premier lot : au plus trois points de passage, soumis aux bornes spatia
 
 ### T18 [DONE] — Orchestrer les passages entre plusieurs écrans et documenter les exercices
 
-Dépendance : T17. **Implémentation terminée et validée selon le [rapport T18](docs/validation/T18.md).** La page SÉQUENCE expose les six ordres, le délai de 0 à 1 000 ms et le mode simultané/décalé ; le trajet conserve sa séquence obligatoire. Le résumé filtre les cibles déjà sur B et affiche le total ; l'annulation reste globale. Le guide complète les situations de la section 5.4.6, dont les raccords manuels, sans synchronisation audio automatique. `npm run check` réussit avec 402 tests dans 49 fichiers. Les cinq nouveaux parcours navigateur réussissent ; la sélection de non-régression termine à 53/54, puis le parcours d'aperçu bloqué au démarrage réussit isolément. Le scénario 19 enrichi est également rejoué avec succès. Le rapport conserve cette limite de stabilité pour T19.
+Dépendance : T17. **Implémentation terminée et validée selon le [rapport T18](docs/validation/T18.md).** La page SÉQUENCE expose les six ordres, le délai de 0 à 1 000 ms et le mode simultané/décalé ; le trajet conserve sa séquence obligatoire. Le résumé filtre les cibles déjà sur B et affiche le total ; l'annulation reste globale. Le guide complète les situations de la section 5.4.6, dont les raccords manuels, sans synchronisation audio automatique. `npm run check` réussit avec 402 tests dans 49 fichiers. Les cinq nouveaux parcours navigateur réussissent ; la sélection de non-régression termine à 53/54, puis le parcours d'aperçu bloqué au démarrage réussit isolément. Le scénario 19 enrichi est également rejoué avec succès. Le rapport conserve cette limite de stabilité, à traiter désormais à T25 (ancien T19 de recette).
 
 - [x] Critères : ordre filtré selon les cibles, sources de départ distinctes conservées, commande globale unique, rollback complet même après le passage du premier écran, indication claire du mode effectif avant lancement.
 - **U** : permutations, cibles partielles, délai borné, durée totale, sources identiques, annulation après une étape et panne tardive.
 - **I** : réutilisation des flux et de la caméra temporaire, aucune accumulation d'allocations au fil de la séquence.
 - **B/M** : scénario 19 complet, trois sources initiales vers une destination commune, exercices plan général → chanteur → solo → public, sans outils de développement.
 
-### T19 [CURRENT] — Valider la nouvelle phase sur la machine d'expérimentation
+### T19 [CURRENT] — Définir les contrats de caméra générale et de projection
 
-Dépendance : T18. **Implémentation et recette T19 non commencées.** Relancer les scénarios du socle et de la phase transitions, effectuer une recette Windows et mesurer avec accélération GPU réelle. Cette tâche couvre les limites matérielles déjà indiquées dans T11, sans réécrire ses résultats historiques. Surveiller aussi le blocage de démarrage non reproduit en relance isolée, consigné dans T18 ; une sélection longue entièrement réussie reste à obtenir.
+Dépendance : T18. **Implémentation non commencée.** L'ancien T19 de recette est reporté intégralement à T25 ; aucun résultat antérieur n'est requalifié. La présente mise à jour documentaire planifie le travail, sans valider les futurs contrats exécutables.
 
-- [ ] Critères : scénarios 1 à 20 validés ; guide à jour ; captures et mesures séparées par effet/profil ; machine et backend graphique identifiés ; aucune réussite GPU déduite de SwiftShader ou de NullEngine.
-- **U/I** : 100 opérations variées incluant annulations et échecs, 20 cycles de montage/démontage ; compteurs de ressources revenus au niveau attendu, sans fuite de matériaux, textures ou observateurs.
-- **B/M** : Windows/Chromium WebGL2, picking et lisibilité, départs/arrivées des effets, rendu animé, profils standard/réduit, qualité des raccords et confort des trajets. Préparer et inspecter les références Windows avant de les adopter ; ne pas écraser les captures macOS pour faire passer les tests.
-- **Performance** : protocole de la section 9, comparaison coupe/fondu/effets complexes/trajet/aperçu, pic de passes et allocations, temps de préparation et d'image. Une cible non atteinte reste explicitement indiquée et déclenche une proposition d'optimisation fondée sur les mesures.
+- [ ] Livrer le modèle pur de cadrage orbital et ses contraintes, les commandes distinctes de cadrage/projection, les états de session et les ports de sortie, affichages, capture propre et signalisation locale.
+- [ ] Fixer la séparation des identifiants : C1…C9 inchangés, observation et projection hors registre, destination publique hors écrans 1…3. Décrire les états inactif, local, préparation, attente d'appairage, connexion, projection, interruption et erreur, avec annulation et délais bornés.
+- [ ] Formaliser les budgets de la section 5.5, le graphe acyclique et les propriétaires, ainsi que la politique d'autorisation d'un récepteur unique. Les capacités navigateur sont rapportées par les adaptateurs, sans dépendance DOM dans le métier.
+- [ ] Résultat attendu : contrats et configuration revus dans la décision 0007, compatibles avec les ports existants. Couverture requise : matrice T25, ligne T19.
+
+### T20 — Produire l'image générale propre et son aperçu
+
+Dépendance : T19. **Non commencée.**
+
+- [ ] Créer la caméra dédiée sans rig visible et son cadrage général initial ; produire une seule source 16:9 avec les images des trois écrans mais sans régie, aides ni moniteur.
+- [ ] Ordonner les rendus : captations et effets, puis sortie générale ; interdire tout routage inverse vers les écrans. Préserver les exclusions des captations historiques.
+- [ ] Alimenter un aperçu local dédié par la même image, sans deuxième captation ; préparer une première image valide et libérer les acquisitions échouées ou périmées.
+- [ ] Résultat attendu : image générale propre disponible localement sans appareil connecté, sans modification de la sélection ni du direct. Couverture requise : matrice T25, ligne T20.
+
+### T21 — Ajouter le cadrage confortable au pupitre
+
+Dépendance : T20. **Non commencée.**
+
+- [ ] Ajouter la page PROJECTION, les gestes et boutons accessibles de la section 5.5.2 ; conserver DIFFUSER, l'annulation de transition et le retour de régie accessibles sans surcharge du panneau.
+- [ ] Implémenter zoom optique, orbite, translation bornée de cible, vitesses lente/normale, accélération et amortissement indépendants de la cadence. Valider continûment les mouvements contre les obstacles configurés et conserver l'horizon.
+- [ ] Implémenter l'arbitrage du focus, les interruptions, Échap et VUE GÉNÉRALE, avec arrêt sûr et retour validé. Les boutons restent utilisables sans drag ni molette ; aucun raccourci ne détourne un champ de saisie.
+- [ ] Résultat attendu : cadrage préparé hors projection et modifiable en direct avec témoin explicite, sans agir sur l'observateur ou C1…C9. Couverture requise : matrice T25, ligne T21.
+
+### T22 — Projeter vers un écran externe avec repli manuel
+
+Dépendance : T21. **Non commencée.**
+
+- [ ] Ajouter PROJETER/ARRÊTER, choix d'écran et fenêtre publique propre, avec autorisations demandées au geste approprié et contrôle de plein écran dans la sortie si nécessaire.
+- [ ] Détecter les affichages exposés par le système lorsque l'API est disponible ; différencier aucun écran externe, permission refusée, fonctionnalité absente et erreur. Fournir une fenêtre déplaçable manuellement et une aide de connexion physique.
+- [ ] Prendre en charge fermeture, retrait d'écran et sortie du plein écran ; garder les commandes sur l'ordinateur de régie. Ne pas promettre la détection des câbles ni de périphériques Bluetooth voisins.
+- [ ] Résultat attendu : écran externe exploitable avec choix et statuts exacts, alternative locale utilisable sans détection automatique. Couverture requise : matrice T25, ligne T22.
+
+### T23 — Connecter un téléphone ou un ordinateur récepteur sur le réseau local
+
+Dépendance : T22. **Non commencée.**
+
+- [ ] Ajouter le mode récepteur de la section 5.5.4 : service local de signalisation activé explicitement, configuration LAN/origine sécurisée, page réceptrice, QR et adresse/code expirant, accord du réalisateur et révocation.
+- [ ] Produire un flux média depuis l'image propre et l'envoyer par WebRTC à un récepteur autorisé, sans capture du bureau ni serveur distant. Définir le chemin RTT → image capturable sans supposer une API BabylonJS inexistante ; mesurer ses copies.
+- [ ] Afficher attente, lecture, reconnexion et échecs bornés ; gérer lecture/plein écran par geste du récepteur, perte réseau, réseau isolé et refus de connexion. Ne pas présenter Bluetooth ou un simple câble HDMI entre ordinateurs comme une liaison vidéo fonctionnelle.
+- [ ] Résultat attendu : un téléphone ou ordinateur sur réseau compatible reçoit uniquement la vidéo autorisée ; mode écran externe utilisable sans démarrer le service réseau. Couverture requise : matrice T25, ligne T23.
+
+### T24 — Consolider les sessions, les profils et l'aide de réalisation
+
+Dépendance : T23. **Non commencée.**
+
+- [ ] Unifier arrêt idempotent, remplacement de destination, annulation des opérations en attente, révocation de session et nettoyage des ressources/pistes/connexions. Reprendre après panne uniquement avec image valide et état explicite.
+- [ ] Implémenter les profils standard/réduit de projection, indépendants des profils des écrans du concert, les compteurs de passes/allocations/copies/encodage et les mesures de préparation/cadence/latence nécessaires à T25. Préserver le profil précédent en cas d'échec.
+- [ ] Exposer clairement limitations d'arrière-plan, absence de son, connexion locale et erreurs ; compléter le guide avec la préparation du cadrage, les mouvements doux, la projection câblée et l'appairage QR/adresse/code.
+- [ ] Résultat attendu : cycle complet exploitable et documenté, sans réduction silencieuse de qualité ni perturbation du direct. Couverture requise : matrice T25, ligne T24.
+
+### T25 — Vérifier l'ensemble et effectuer la recette finale sur matériel
+
+Dépendance : T24. **Non commencée ; dernière tâche obligatoire.** Cette étape regroupe toute la matrice de vérification de la projection et reprend intégralement l'ancienne recette T19 du socle/transitions. Les tests associés à chaque fonctionnalité sont écrits et exécutés lors de son implémentation, avant de la marquer terminée ; leur définition est centralisée ici. T25 exécute la non-régression complète et la recette croisée sur les appareils réels, sans repousser la détection des erreurs jusqu'à la fin.
+
+| Étape couverte | U — métier et ports simulés | I — adaptateurs et cycle de vie | B/M — navigateur, rendu et appareils réels |
+| --- | --- | --- | --- |
+| T19 — contrats | États, commandes distinctes, IDs invalides, nombres non finis, budgets et droits du récepteur | Capacités absentes, refus, délais, annulations et résultats périmés | Aucune capacité indisponible présentée comme détectée |
+| T20 — image | Comptage des consommateurs et indépendance des routes | Caméra hors registre, propriétaire unique, liste de rendu propre, acquisition/échec/libération ; NullEngine pour assemblage uniquement | Mire asymétrique, ratio/couleurs, image générale avec écrans animés et effets à jour, sans régie/aides/retard d'une image systématique ni boucle |
+| T21 — confort | Bornes FOV/cible/élévation, chemin court, continuité contre obstacles, amortissement et vitesses à différentes cadences | Focus exclusif, relâchement, Échap, blur, pointercancel et masquage, restauration des entrées | Souris/trackpad/clavier ; mouvements doux, horizon, arrêt sûr, retour général bloqué/autorisé ; poses/routes et observation inchangées |
+| T22 — écran externe | États sans écran, inconnu, refus et erreur distincts | Ouverture/fermeture, autorisation, fenêtre bloquée, écran retiré et plein écran quitté | Windows/Chromium avec écran réel ; repli manuel/API absente ; régie visible séparément ; cadrage conservé après resize |
+| T23 — récepteur | Expiration, code incorrect, autorisation, révocation et remplacement unique | Signalisation, ICE, délais, piste média interrompue, réseau perdu et résultat périmé | Un téléphone et un autre ordinateur réels, alternativement ; QR/adresse/code, lecture et plein écran, refus avant accord, Wi-Fi et Ethernet selon équipement ; réseau isolé en erreur explicite |
+| T24 — robustesse | Profil capturé, rollback et arrêt idempotent | Nettoyage des pistes, connexions, fenêtres, textures, observateurs et timers ; échec pendant changement de profil | Passage entre destinations/profils, onglet masqué, perte de contexte GPU et retour ; aucune reconnexion non autorisée |
+
+- [ ] **Non-régression complète** : `npm run check` et suite navigateur complète ; scénarios 1 à 27 validés avec résultats détaillés. Rechercher le blocage de démarrage T18 lors d'une longue sélection entièrement réussie ; la seule relance isolée ne ferme pas cette observation. Conserver les rapports et décisions historiques sans en modifier les conclusions.
+- [ ] **Longue série** : au moins 100 transitions variées incluant annulations et échecs, avec aperçu, projection active/inactive et destinations alternées ; au moins 20 cycles de montage/démontage du runtime et 20 cycles projection/arrêt. Compteurs revenus au niveau attendu après retrait du dernier consommateur, sans fuite de matériaux, textures, caméras, observateurs, pistes média ou sessions.
+- [ ] **Rendu et ergonomie** : recette Windows/Chromium WebGL2, picking et lisibilité, effets à 0/25/50/75/100 %, trajet et relais vers B, caméra générale pendant les passages, absence de boucle, profils du concert et de projection. Inspecter les captures Windows avant adoption, sans écraser les références macOS. Faire réaliser un parcours général → zoom → rotation lente → retour général → projection par une personne et consigner les réglages de confort retenus.
+- [ ] **Matériel et réseau** : identifier OS, versions de navigateurs, CPU/GPU, backend effectif, écran/câble/adaptateur, téléphone/ordinateur récepteur et réseau. Distinguer résultats simulés, SwiftShader, GPU réel et appareils non disponibles ; aucun test simulé ne remplace la recette multiappareil. Tester l'invalidation des codes et l'absence de diffusion à un récepteur révoqué.
+- [ ] **Performance** : appliquer la section 9 à coupe, fondu, effet complexe, trajet, aperçu, projection écran externe et WebRTC, avec trois sources initiales distinctes. Relever pics de captations (3/4/5 sans projection, 4/5/6 avec), allocations, copies, encodage, préparation, temps d'image moyenne/P95, images reçues/perdues et latence de bout en bout. Ne déduire aucune performance matérielle de SwiftShader ou de NullEngine.
+- [ ] **Livrable final** : rapport `docs/validation/T25.md`, captures inspectées, mesures par profil/destination et guide à jour. Toute cible manquée, instabilité ou combinaison non testée reste explicitement ouverte avec proposition fondée sur les mesures ; ne pas déclarer T25 terminée tant que les critères obligatoires ne sont pas satisfaits.
 
 ## 9. Objectifs de performance et définition de terminé
 
@@ -448,12 +574,16 @@ Consigner OS, navigateur/version, CPU/GPU, ratio de pixels, résolution réelle 
 
 Le socle est terminé quand T01 à T11 sont validées, que les dix scénarios fonctionnent, que chaque feature possède ses tests unitaires et ses validations complémentaires, que l'architecture est respectée et que le guide permet à un nouvel utilisateur de manipuler une caméra et de diffuser son image sur plusieurs écrans. Toute vérification non exécutée reste indiquée comme telle.
 
-La phase transitions est terminée lorsque T12 à T19 sont validées, que le catalogue complet et la prévisualisation fonctionnent, que les scénarios 11 à 20 passent avec non-régression du socle et que le guide distingue effets, trajets et raccords manuels. Les plafonds de la section 5.4 sont vérifiés en préparation, pendant le passage, après annulation et après retour au repos.
+La phase transitions est implémentée à T12…T18 ; sa recette finale est désormais intégrée à T25. Elle est entièrement validée lorsque ces étapes et la partie transitions de T25 satisfont les scénarios 11 à 20 avec non-régression du socle, et que le guide distingue effets, trajets et raccords manuels. Les plafonds de la section 5.4 sont vérifiés en préparation, pendant le passage, après annulation et après retour au repos.
 
 Mesurer également des séquences répétées de transitions sur 60 secondes après chauffe, avec trois sources initiales distinctes, ainsi que le cas d'aperçu au repos. Conserver la cible indicative de 30 images/s et publier moyenne/P95, pics de ressources et temps de préparation pour chaque profil. La cible reste à confirmer sur la machine matérielle choisie ; les résultats logiciels historiques de T11 ne constituent pas une validation matérielle de cette nouvelle phase. Aucune baisse automatique et silencieuse de qualité n'est admise pour masquer un dépassement.
 
+Pour la projection, appliquer le même protocole de 10 secondes de chauffe et 60 secondes de mesure, avec et sans projection, puis séparément pour écran externe et WebRTC. Identifier la résolution et la cadence réellement reçues, le profil de sortie, le coût d'encodage et les copies, ainsi que les caractéristiques du réseau. Viser 30 images/s pour la régie et la sortie, sans les confondre ; relever la latence de bout en bout avec un événement visuel commun et une méthode documentée (pas une soustraction d'horloges non synchronisées). Consigner moyenne/P95 et interruptions ; fixer le seuil de latence jugé confortable et les valeurs de mouvement à partir des essais T25, avant de conclure la recette. Le profil réduit doit être proposé explicitement si le profil standard manque sa cible.
+
+La phase projection est terminée quand T19…T24 et la recette T25 sont validées, que les scénarios 21 à 27 passent avec la non-régression 1 à 20, que l'écran externe et au moins un téléphone et un autre ordinateur ont été essayés comme récepteurs alternatifs, et que le guide décrit les connexions et limites réellement constatées. Un équipement indisponible ou un parcours non exécuté reste une limite ouverte ; la planification documentaire seule ne termine aucune de ces étapes.
+
 ## 10. Extensions possibles après le socle
 
-Les transitions, le moniteur de prévisualisation et les trajets entre cadrages sont désormais planifiés dans T12 à T19. Ils ne figurent plus parmi les idées sans tâche.
+Les transitions, le moniteur de prévisualisation et les trajets entre cadrages sont implémentés à T12…T18. La caméra générale et la projection sont planifiées à T19…T24 ; leur recette et celle des transitions terminent le plan à T25. Ces fonctions ne figurent plus parmi les idées sans tâche.
 
 Restent facultatifs : sauvegarder/restaurer les poses et affectations dans un format versionné ; travelling permanent et suivi d'un musicien ; assets GLB détaillés ; son et synchronisation musicale ; enregistrement ; profils de qualité supplémentaires ; détection automatique de raccords ou recherche générale de chemins. Chacune de ces extensions nécessitera sa propre tâche, ses critères et ses tests avant implémentation.

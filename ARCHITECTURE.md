@@ -1,6 +1,6 @@
 # Architecture du laboratoire de caméras virtuelles
 
-Statut au 15 novembre 2026 : T00 à T18 en place selon la [spécification version 2.2](CAMERAS_VIRTUELLES_SPEC.md). Les effets 2D sont validés dans les rapports [T13](docs/validation/T13.md), [T14](docs/validation/T14.md) et [T15](docs/validation/T15.md), le moniteur et les tests hors direct [à T16](docs/validation/T16.md), les trajets, points de passage et leur test sur moniteur [à T17](docs/validation/T17.md), les commandes multiécrans et exercices [à T18](docs/validation/T18.md). Le rapport T18 consigne aussi le blocage de démarrage de la longue sélection et la réussite du cas rejoué isolément. La stabilité en longue série et les mesures matérielles restent à T19.
+Statut au 19 novembre 2026 : T00 à T18 en place selon la [spécification version 2.3](CAMERAS_VIRTUELLES_SPEC.md). Les effets 2D sont validés dans les rapports [T13](docs/validation/T13.md), [T14](docs/validation/T14.md) et [T15](docs/validation/T15.md), le moniteur et les tests hors direct [à T16](docs/validation/T16.md), les trajets, points de passage et leur test sur moniteur [à T17](docs/validation/T17.md), les commandes multiécrans et exercices [à T18](docs/validation/T18.md). Le rapport T18 consigne aussi le blocage de démarrage de la longue sélection et la réussite du cas rejoué isolément. T19 ouvre désormais les contrats de projection, sans implémentation commencée ; T20 à T24 planifient la caméra, ses commandes et ses sorties. L'ancienne recette T19, dont la stabilité en longue série et les mesures matérielles, est conservée dans la recette finale T25. Cette réorganisation documentaire ne valide aucune fonctionnalité nouvelle.
 
 ## Principes obligatoires
 
@@ -93,7 +93,7 @@ Une scène de concert et une caméra d'observation contrôlent la vue principale
 
 Dans le socle, le gestionnaire de flux possède au maximum une `RenderTargetTexture` par caméra actuellement diffusée. Plusieurs écrans réutilisent cette texture. Avec trois écrans, au plus trois flux distincts sont rendus simultanément. La sélection seule ne crée pas de flux lorsque l'aperçu est désactivé. Les consommateurs de transition et d'aperçu sont implémentés à T13/T16, avec quatre captations actives au plus selon les budgets décrits plus bas.
 
-Les listes de rendu des flux contiennent uniquement le concert filmable. Elles excluent les surfaces vidéo des trois écrans, le panneau de régie, les représentations des caméras, les frustums et les gizmos. Les couches utilitaires sont configurées pour la vue d'observation ; leur exclusion est également vérifiée dans le navigateur. Cette règle évite les boucles de rendu et les accessoires visibles à l'antenne.
+Les listes de rendu des flux C1…C9 et de la caméra temporaire contiennent uniquement le concert filmable. Elles excluent les surfaces vidéo des trois écrans, le panneau de régie, les représentations des caméras, les frustums et les gizmos. Les couches utilitaires sont configurées pour la vue d'observation ; leur exclusion est également vérifiée dans le navigateur. Cette règle évite les boucles de rendu et les accessoires visibles à l'antenne. La future sortie de projection possède une liste distincte incluant les écrans ; elle reste terminale, comme précisé plus bas, et ne modifie pas les exclusions des flux existants.
 
 ## Propriété et destruction
 
@@ -103,13 +103,13 @@ Une réaffectation met à jour l'état et les consommateurs ; une RTT sans conso
 
 ## Évolution et décisions
 
-Conserver le socle sans backend. Les transitions, l'aperçu et les trajets temporaires sont planifiés dans T12 à T19 ; la sauvegarde locale, le travelling permanent et le suivi automatique restent facultatifs. Une modification des frontières, du pipeline de rendu ou du format de pose nécessite une décision courte dans `docs/decisions/`, accompagnée des conséquences pour les tests. La [décision 0006](docs/decisions/0006-transitions-previsualisation-et-budgets.md), adoptée pour les contrats à T12, encadre cette évolution et distingue conception et rendu GPU restant à vérifier.
+Conserver le socle et la projection sur écran local sans backend. Les transitions, l'aperçu et les trajets temporaires sont implémentés à T12…T18 ; T19…T24 planifient la projection et T25 rassemble la recette finale. La réception réseau nécessite une signalisation explicitement locale, démarrée par l'utilisateur, sans service distant implicite. La sauvegarde locale, le travelling permanent et le suivi automatique restent facultatifs. Une modification des frontières, du pipeline de rendu ou du format de pose nécessite une décision courte dans `docs/decisions/`, accompagnée des conséquences pour les tests. La [décision 0006](docs/decisions/0006-transitions-previsualisation-et-budgets.md) conserve le périmètre historique des transitions ; la [décision 0007](docs/decisions/0007-projection-et-camera-generale.md) documente la cible de projection, encore non implémentée.
 
-## Architecture cible des transitions — T12 à T19
+## Architecture des transitions — T12 à T18, recette finale T25
 
 ### Répartition des responsabilités
 
-Le tableau situe les responsabilités de l'extension. Les contrats implémentés à T12 sont détaillés en fin de document ; les adaptateurs et fonctions visuelles restent à créer. Aucun dossier vide n'est requis pour représenter la cible.
+Le tableau situe les responsabilités de l'extension, implémentée à T12…T18 et détaillée dans les sections de mise en place. La recette matérielle finale reste à T25. Aucun dossier vide n'est requis pour représenter la cible.
 
 | Couche / emplacement cible | Responsabilités à ajouter |
 | --- | --- |
@@ -155,7 +155,69 @@ La caméra temporaire réutilise les exclusions de captation et ne modifie aucun
 
 Le gestionnaire de flux possède les textures et leurs abonnements ; l'orchestrateur possède les réservations temporaires et l'horloge ; les écrans et le moniteur possèdent leurs matériaux sans détruire les textures partagées ; l'adaptateur de trajet possède sa caméra temporaire. Chaque préparation asynchrone doit pouvoir être abandonnée : un résultat devenu périmé est libéré et ne remplace jamais une sélection plus récente ou un runtime démonté.
 
-Les tests purs couvrent les commandes, erreurs, horloges, trajectoires et budgets. NullEngine vérifie assemblages et destruction compatibles. Les tests WebGL2 vérifient shaders, images intermédiaires, absence de saut aux extrémités, exclusions et rollback visible. T19 ajoute la recette Windows, les 100 transitions/20 cycles et les mesures matérielles. Les rapports T01 à T11 restent des validations historiques du socle.
+Les tests purs couvrent les commandes, erreurs, horloges, trajectoires et budgets. NullEngine vérifie assemblages et destruction compatibles. Les tests WebGL2 vérifient shaders, images intermédiaires, absence de saut aux extrémités, exclusions et rollback visible. T25 rassemble la recette Windows, les 100 opérations variées/20 cycles et les mesures matérielles avec la projection. Les rapports T01 à T18 restent des validations historiques de leur périmètre ; les tests nécessaires à chaque implémentation demeurent obligatoires avant de déclarer son étape validée.
+
+## Architecture cible de la projection — T19 à T24, recette finale T25
+
+Cette section décrit une cible documentaire, sans caméra, commande ou connexion nouvelle déjà disponible. Les contrats sont à préciser à T19 avant les adaptateurs T20…T24. La projection est distincte de la diffusion vers les trois écrans du concert et de l'aperçu d'une caméra numérotée.
+
+### Responsabilités et contrats
+
+| Couche / emplacement cible | Responsabilités |
+| --- | --- |
+| `domain/projection/` | Pose de la caméra générale, cible, angles orbitaux, rayon, FOV, limites, mouvements et état de session sérialisables |
+| `domain/rendering/` | Budget global incluant la sortie générale, profils de résolution et compteurs séparés de rendu et d'encodage |
+| `application/commands/` | `ProjectionController` : préparer le cadrage, projeter, choisir la destination, arrêter et reprendre après une erreur explicite |
+| `application/ports/` | Ports de vue générale, présentation propre, capacités d'affichage, destination locale et transport vidéo, sans type DOM ou BabylonJS dans le domaine |
+| `application/presentation/` | État de la page PROJECTION, cadrage réellement présenté, état de connexion et raisons d'indisponibilité |
+| `infrastructure/babylon/cameras/` | Caméra générale hors registre 1…9, sans boîtier ni label ni frustum dans le décor |
+| `infrastructure/babylon/rendering/` | Passe générale terminale, liste de rendu dédiée, ordre après les flux des écrans et export de son image seule |
+| `infrastructure/babylon/interaction/` et `ui/` | Prévisualisation générale dédiée, gestes focalisés, commandes de cadrage et page de projection du pupitre |
+| `infrastructure/browser/projection/` | Détection de capacités, autorisation, fenêtres, plein écran, pont de présentation et événements d'écran |
+| `infrastructure/network/projection/` | Capture vidéo propre, WebRTC, appairage, signalisation locale et nettoyage de session |
+| `app/` | Assemblage explicite et destruction des propriétaires ; aucune scène métier reconstruite dans la fenêtre ou le récepteur |
+
+Ces noms sont des contrats cibles, pas des signatures supposées disponibles. Le contrôleur de projection ne possède ni les routes des écrans ni les sources du `FeedRouter`. Les commandes de zoom, orbite, déplacement de cible et retour à la vue générale portent uniquement sur cette caméra. Sélectionner C1…C9 ou diffuser ne change pas le cadrage général.
+
+### Graphe de rendu et budget
+
+Les flux C1…C9 ou temporaire alimentent les matériaux des écrans ; la caméra générale filme ensuite le concert et ces écrans, y compris leur composition pendant un passage. L'image générale alimente uniquement l'aperçu dédié et la destination externe. Elle ne peut être sélectionnée comme source d'un écran, d'un effet ou du moniteur T16. Ce graphe acyclique permet de montrer les trois images du concert dans la projection, sans récursion ni régie à l'image.
+
+Le propriétaire de sortie générale possède au plus une RTT de projection, sa caméra et les ressources de présentation. Il réutilise cette image pour l'aperçu, la fenêtre locale et le récepteur ; aucune nouvelle passe de scène par destination. Il n'existe pas de partage implicite de texture GPU entre fenêtres : le pont de présentation doit choisir un mécanisme compatible, vérifier sa première image et mesurer ses copies. Ne pas capturer le canvas de régie. Le canvas ou la surface exportée contient exclusivement l'image générale, jamais les aides ou contrôles.
+
+| Situation avec aperçu général ou projection actif | Flux du pool existant | Passe générale | Total maximal de passes de scène hors vue d'observation |
+| --- | ---: | ---: | ---: |
+| Repos sans aperçu T16 | 3 | 1 | 4 |
+| Aperçu T16 ou effet 2D | 4 | 1 | 5 |
+| Trajet séquentiel, en test ou en direct | 5 | 1 | 6 |
+
+Sans aperçu général ni destination active, la passe générale s'arrête et ses ressources inutilisées sont libérées. Les plafonds historiques 3/4/5 restent ceux du pool de captation ; ils ne doivent pas masquer le coût supplémentaire de la projection. Compter séparément textures allouées, copies et dessins de présentation, mémoire, pistes vidéo et encodeurs. La première version accepte une seule destination de projection à la fois, en plus de l'aperçu local ; toute extension multi-récepteur exige un budget explicite.
+
+### Manipulation confortable et arbitrage des entrées
+
+La caméra reste indépendante de l'observateur et des neuf caméras. Son état décrit une cible bornée, des angles orbitaux sans roulis, un rayon borné et un FOV vertical borné ; le zoom optique change le FOV, tandis que l'orbite conserve le rayon. Un éventuel réglage de distance porte un libellé distinct. La navigation ne transforme jamais la racine du concert.
+
+Les mouvements utilisent un temps monotone injectable, des vitesses plafonnées et un amortissement indépendant de la cadence. Vérifier continûment les segments parcourus et l'enveloppe du plan proche contre les obstacles fixes déclarés ; arrêter avant l'obstacle, sans saut de l'autre côté. La collision ne promet pas la visibilité permanente des artistes. Le cadrage initial et le retour VUE GÉNÉRALE incluent plateau et trois écrans, avec marge au format 16:9. Un retour animé suit un chemin validé ; une impossibilité garde le dernier cadrage sûr avec explication.
+
+Les gestes n'agissent que depuis la prévisualisation générale focalisée ou ses boutons. Ils n'activent ni picking de rig, ni gizmo, ni navigation de l'observateur. Les champs de saisie conservent leurs touches. Échap pendant le geste demande un retour borné et validé au cadrage antérieur ; la perte de focus, `pointercancel` et le masquage arrêtent entrée et inertie à la dernière pose sûre, selon la section 5.5.2. Le transfert de focus vers la fenêtre de projection ne doit pas laisser un mouvement actif.
+
+### Écran externe et récepteur réseau
+
+T22 utilise l'API Window Management uniquement si disponible et autorisée. Elle énumère les écrans reconnus par le système, pas tous les appareils proches ni leur câble. L'ouverture de fenêtre et le plein écran respectent les activations et permissions exigées par le navigateur ; l'interface peut demander un second clic explicite si nécessaire. En cas d'API absente, de refus ou de popup bloquée, proposer une fenêtre déplaçable manuellement. La fermeture, la sortie du plein écran et le débranchement produisent des états distincts ; rien ne déclenche une nouvelle permission en boucle. Voir la [documentation officielle de Window Management](https://developer.chrome.com/docs/capabilities/web-apis/window-management).
+
+T23 propose une page de réception ouverte volontairement sur un téléphone ou un ordinateur du même réseau Wi-Fi/Ethernet, reliée par QR code ou adresse et code de session. Le récepteur rejoint la session et le réalisateur autorise son appairage avant envoi de vidéo ; aucun balayage général d'appareils proches n'est supposé possible. Les codes expirent, la destination est explicite et le réalisateur peut révoquer la session. La vidéo passe par WebRTC ; l'échange de descriptions et de candidats ICE reste une responsabilité de signalisation séparée, comme l'indique la [documentation WebRTC](https://webrtc.org/getting-started/peer-connections). Sans connexion directe disponible, afficher l'échec et la solution écran local, sans ajout automatique de relais distant.
+
+Le serveur de développement actuel sur `127.0.0.1` ne suffit pas à recevoir depuis un téléphone. L'accès au réseau local, l'origine sécurisée requise par les API retenues, le service local de signalisation et les règles de pare-feu doivent être décrits et activés explicitement. Aucun service distant, STUN/TURN public, publication ou télémétrie n'est introduit implicitement. Bluetooth seul et un simple câble HDMI entre deux sorties d'ordinateurs ne constituent pas des transports pris en charge.
+
+### Session, visibilité et destruction
+
+Les états applicatifs distinguent inactif, préparation, choix de destination, connexion, projection, interruption et erreur. Une destination n'est annoncée comme active qu'après réception et présentation de sa première image. Préparation, reconnexion et changement de profil ont un identifiant de révision et une annulation ; une promesse périmée ne publie ni image ni nouvelle session. Une erreur ne modifie pas le routage des trois écrans.
+
+Le contrôleur possède la session et les demandes ; le renderer possède caméra, RTT et attentes ; l'adaptateur de fenêtre possède sa fenêtre et ses écouteurs ; le transport possède pistes, connexions WebRTC, signalisation et abonnements. Arrêter, fermer ou démonter retire chacun de ces éléments une seule fois, y compris les allocations partielles et les résultats tardifs. Le récepteur ne reçoit aucun contrôle de caméra et ne construit pas une deuxième scène BabylonJS.
+
+T24 doit rendre explicite l'état lorsque la page de rendu est masquée, minimisée ou suspendue. Un navigateur peut ralentir ou arrêter ses callbacks de rendu en arrière-plan : ni une fenêtre externe ni WebRTC ne garantissent une animation continue de la page source. Ne pas remplacer silencieusement les règles de visibilité des transitions. Signaler une image interrompue et reprendre sans saut de mouvement selon le contrat ; la continuité réelle sur plusieurs fenêtres et appareils reste une condition de recette T25, avec configuration de visibilité documentée.
+
+La matrice finale de T25 rassemble les vérifications métier, adaptateurs, rendu GPU, permissions, matériel externe, réseau réel, confort et stabilité. Les tests propres à chaque implémentation sont écrits et exécutés à son étape ; la dernière tâche consolide leurs preuves et les recettes transversales, sans faire passer un test simulé pour une détection d'écran ou une transmission réelle.
 
 ## Mise en place à T02
 

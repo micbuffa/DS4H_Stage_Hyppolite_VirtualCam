@@ -4,7 +4,7 @@
 
 Ce dépôt prépare un laboratoire pédagogique BabylonJS de réalisation de concert avec caméras virtuelles. L'implémentation incrémentale est autorisée depuis la demande du 6 novembre 2026, en commençant par T01. Les tests décrits dans la spécification sont obligatoires pour chaque étape implémentée.
 
-Au 15 novembre 2026, T00 à T18 sont terminées selon leurs comptes rendus. Les effets 2D sont validés dans `docs/validation/T13.md` à `T15.md` ; la prévisualisation dans `docs/validation/T16.md` ; les trajets dans `docs/validation/T17.md` ; les séquences, leurs commandes et exercices dans `docs/validation/T18.md`. T18 consigne 402 tests locaux et 54 parcours navigateur couverts sous Windows/Chrome/SwiftShader : 53/54 lors de la longue sélection, puis réussite du parcours d'aperçu rejoué isolément. Les cinq nouveaux parcours et le scénario 19 enrichi passent ; la capture est inspectée. T19 est la prochaine étape, non commencée, pour la stabilité en longue série et les mesures sur GPU matériel. Consulter la spécification version 2.2 pour l'état courant après cette date.
+Au 15 novembre 2026, T00 à T18 sont terminées selon leurs comptes rendus. Les effets 2D sont validés dans `docs/validation/T13.md` à `T15.md` ; la prévisualisation dans `docs/validation/T16.md` ; les trajets dans `docs/validation/T17.md` ; les séquences, leurs commandes et exercices dans `docs/validation/T18.md`. T18 consigne 402 tests locaux et 54 parcours navigateur couverts sous Windows/Chrome/SwiftShader : 53/54 lors de la longue sélection, puis réussite du parcours d'aperçu rejoué isolément. Les cinq nouveaux parcours et le scénario 19 enrichi passent ; la capture est inspectée. Mise à jour du 19 novembre 2026 : T19 est désormais l’étape courante de contrats de caméra générale et projection, non commencée ; T20 à T24 planifient leur implémentation. L’ancienne recette T19 est déplacée et étendue à T25, dernière tâche de vérification globale, stabilité et mesures sur GPU matériel. Consulter la spécification version 2.3 ; aucune nouvelle fonction n’est validée par cette mise à jour documentaire.
 
 ## Documents à lire avant toute intervention
 
@@ -16,7 +16,7 @@ Au 15 novembre 2026, T00 à T18 sont terminées selon leurs comptes rendus. Les 
 ## Méthode de travail
 
 - Respecter les instructions explicites de l'utilisateur et signaler les contradictions documentaires.
-- Distinguer le comportement actuel du socle, des contrats T12, des effets 2D T13 à T15, de la prévisualisation T16, des trajets T17 et des commandes multiécrans T18 de la recette finale T19. La décision 0006 encadre les contrats, budgets et propriétaires des effets ; les rapports précisent les validations réellement exécutées. Les décisions et rapports historiques conservent leur périmètre. Une mise à jour documentaire seule ne valide aucune fonctionnalité.
+- Distinguer le comportement actuel du socle, des contrats T12, des effets 2D T13 à T15, de la prévisualisation T16, des trajets T17 et des commandes multiécrans T18 des fonctions de projection planifiées T19…T24 et de la recette finale T25. La décision 0006 encadre les contrats, budgets et propriétaires des effets ; les rapports précisent les validations réellement exécutées. Les décisions et rapports historiques conservent leur périmètre. Une mise à jour documentaire seule ne valide aucune fonctionnalité.
 - Dans la spécification, marquer les tâches terminées et validées `[DONE]` et conserver un seul marqueur `[CURRENT]` sur l’étape active ; préciser si son implémentation n’a pas encore commencé.
 - Implémenter une tâche incrémentale à la fois, dans l'ordre des dépendances ; annoncer les hypothèses et mettre à jour son statut après validation.
 - Pour chaque fonctionnalité implémentée, créer ses tests unitaires métier et les tests d'adaptateurs prévus ; compléter avec intégration ou navigateur lorsque le comportement dépend de BabylonJS ou du GPU.
@@ -33,12 +33,13 @@ Au 15 novembre 2026, T00 à T18 sont terminées selon leurs comptes rendus. Les 
 
 - Documentation et interface en français ; identifiants du code en anglais.
 - TypeScript strict, modules ES, logique métier testable sans DOM ni moteur 3D.
-- Identifiants stables : caméras `1..9`, écrans `1..3` ; caméra d'observation hors de cette numérotation.
+- Identifiants stables : caméras `1..9`, écrans `1..3` ; caméras d’observation et de projection hors de cette numérotation ; la projection n’est pas une source affectable aux écrans 1…3.
 - Les changements de sélection, d'édition et de diffusion sont des commandes distinctes.
 - Chaque ressource BabylonJS a un propriétaire et un cycle de libération explicites.
 - Pour la phase transitions, compter les consommateurs d'aperçu et les ressources de rollback ; vérifier les plafonds prévus par la spécification (3 sources au repos sans aperçu, 4 pour aperçu/effet 2D, 5 pour trajet séquentiel). Aucun gel caché d'une source visible pendant un mélange.
+- Pour la projection planifiée, compter séparément sa passe terminale (+1 : plafonds combinés 4/5/6), les copies et l'encodage. Elle peut filmer les surfaces vidéo du concert mais ne les alimente jamais ; ne pas modifier les exclusions des captations. La décision 0007 et la section 5.5 précisent permissions, repli manuel et appairage réseau local, sans transport vidéo Bluetooth générique ni service distant implicite.
 - Séparer horloge du spectacle et horloge de transition. Les caméras temporaires restent hors numérotation 1..9 ; les restrictions de commande et les annulations suivent la spécification.
-- Ne pas assimiler les mesures macOS/SwiftShader du socle à une recette Windows ou à une mesure sur GPU matériel ; ces vérifications restent prévues à T19.
+- Ne pas assimiler les mesures macOS/SwiftShader du socle à une recette Windows ou à une mesure sur GPU matériel ; ces vérifications restent prévues à T25.
 - En fin d'intervention : résumer les changements, les validations réalisées et les limites restantes ; référencer les fichiers concernés.
 
 ## Utilisation selon l'assistant
