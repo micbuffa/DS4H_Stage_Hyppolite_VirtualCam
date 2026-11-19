@@ -11,6 +11,11 @@ import { validateProjectionCounters } from '../../../domain/rendering/projection
 import type { ProjectionProfile } from '../../../domain/rendering/projectionBudget';
 import { concertLayer } from '../cameras/createCaptureCameras';
 import { createCameraFeed } from './createCameraFeed';
+import '@babylonjs/core/Engines/Extensions/engine.readTexture';
+
+/** One CPU copy of the general image, bottom-up RGBA rows as read from the GPU. Valid during the callback only. */
+export interface GeneralFrame { readonly data: Uint8Array; readonly width: number; readonly height: number; readonly sequence: number }
+export interface PresentationStats { readonly readers: number; readonly framesCopied: number; readonly lastCopyMs: number; readonly maxCopyMs: number }
 
 export interface GeneralView extends GeneralViewPort<BaseTexture> {
   readonly camera: FreeCamera;
@@ -18,6 +23,12 @@ export interface GeneralView extends GeneralViewPort<BaseTexture> {
   texture(): BaseTexture | null;
   /** Notified when the shared image appears, is replaced or is released. */
   subscribe(listener: (texture: BaseTexture | null) => void): () => void;
+  /**
+   * Presentation bridge for another window: a single GPU→CPU copy per presented frame, shared by every
+   * reader and throttled to the highest requested rate. No second scene pass, no régie canvas capture.
+   */
+  readFrames(listener: (frame: GeneralFrame) => void, framesPerSecond: number): () => void;
+  presentationStats(): PresentationStats;
   dispose(): void;
 }
 
@@ -38,6 +49,35 @@ export function createGeneralView(scene: Scene, initial: TravelPose, createFeed 
   const leases = new Set<string>();
   const listeners = new Set<(texture: BaseTexture | null) => void>();
   const notify = () => { for (const listener of [...listeners]) listener(feed?.texture ?? null); };
+  const readers = new Map<(frame: GeneralFrame) => void, number>();
+  let buffer: Uint8Array | null = null, lastCopy = -Infinity, sequence = 0, framesCopied = 0, lastCopyMs = 0, maxCopyMs = 0, copying = false;
+  const now = () => (globalThis.performance ?? Date).now();
+  const copy = () => {
+    const texture = feed?.texture;
+    if (!texture || copying || !readers.size || !texture.isReadyForRendering()) return;
+    const interval = 1000 / Math.max(...readers.values()), start = now();
+    // Small tolerance so a 60 Hz loop reliably yields 30 copies per second.
+    if (start - lastCopy < interval - 4) return;
+    const { width, height } = texture.getSize();
+    if (buffer?.length !== width * height * 4) buffer = new Uint8Array(width * height * 4);
+    const pending = texture.readPixels(0, 0, buffer, true);
+    if (!pending) return;
+    copying = true; lastCopy = start;
+    lastCopyMs = now() - start; maxCopyMs = Math.max(maxCopyMs, lastCopyMs);
+    const target = buffer;
+    void pending.then(() => {
+      copying = false;
+      if (feed?.texture !== texture) return;
+      framesCopied++;
+      const frame = Object.freeze({ data: target, width, height, sequence: ++sequence });
+      for (const listener of [...readers.keys()]) listener(frame);
+    }, () => { copying = false; });
+  };
+  let copier: ReturnType<typeof scene.onAfterRenderObservable.add> = null;
+  const updateCopier = () => {
+    if (readers.size && !copier) copier = scene.onAfterRenderObservable.add(copy);
+    if (!readers.size && copier) { scene.onAfterRenderObservable.remove(copier); copier = null; buffer = null; }
+  };
 
   const setPose = (pose: TravelPose) => {
     if (disposed) throw new Error('Vue générale arrêtée.');
@@ -95,8 +135,16 @@ export function createGeneralView(scene: Scene, initial: TravelPose, createFeed 
       void ready.catch(() => undefined);
       return { owner, ready, texture: current.texture, dispose };
     },
+    readFrames(listener, framesPerSecond) {
+      if (disposed) throw new Error('Vue générale arrêtée.');
+      if (!Number.isFinite(framesPerSecond) || framesPerSecond <= 0 || framesPerSecond > 60) throw new Error('Cadence de présentation invalide.');
+      readers.set(listener, framesPerSecond);
+      updateCopier();
+      return () => { readers.delete(listener); updateCopier(); };
+    },
+    presentationStats: () => Object.freeze({ readers: readers.size, framesCopied, lastCopyMs, maxCopyMs }),
     counters() {
-      const counters = { scenePasses: feed && scene.customRenderTargets.includes(feed.texture) ? 1 : 0, copies: 0, presentationDraws: 0, captures: 0, encoders: 0, tracks: 0 };
+      const counters = { scenePasses: feed && scene.customRenderTargets.includes(feed.texture) ? 1 : 0, copies: readers.size && feed ? 1 : 0, presentationDraws: feed ? readers.size : 0, captures: 0, encoders: 0, tracks: 0 };
       validateProjectionCounters(counters);
       return counters;
     },
@@ -104,6 +152,7 @@ export function createGeneralView(scene: Scene, initial: TravelPose, createFeed 
       if (disposed) return;
       disposed = true;
       scene.onBeforeRenderTargetsRenderObservable.remove(order);
+      readers.clear(); updateCopier();
       scene.onDisposeObservable.remove(stopped);
       leases.clear();
       const current = feed;

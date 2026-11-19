@@ -1,4 +1,4 @@
-export type PanelButtonId = SequenceButtonId | `camera-${number}` | `screen-${number}` | 'all' | 'broadcast' | 'move' | 'rotate' | 'fov-minus' | 'fov-plus' | 'aim' | 'reset' | 'aids' | 'pause' | 'home' | 'help' | 'transition-page' | 'transition-prev' | 'transition-next' | 'duration-minus' | 'duration-plus' | 'wipe-direction' | 'cancel-transition' | 'grid-size' | 'grid-strength' | 'seed-minus' | 'seed-plus' | 'preview-toggle' | 'preview-test' | 'preview-cancel' | 'travel-point' | 'travel-add' | 'travel-remove' | 'travel-axis' | 'travel-minus' | 'travel-plus' | 'travel-back' | 'travel-cancel' | 'projection-preview' | 'projection-page' | ProjectionButtonId;
+export type PanelButtonId = SequenceButtonId | `camera-${number}` | `screen-${number}` | 'all' | 'broadcast' | 'move' | 'rotate' | 'fov-minus' | 'fov-plus' | 'aim' | 'reset' | 'aids' | 'pause' | 'home' | 'help' | 'transition-page' | 'transition-prev' | 'transition-next' | 'duration-minus' | 'duration-plus' | 'wipe-direction' | 'cancel-transition' | 'grid-size' | 'grid-strength' | 'seed-minus' | 'seed-plus' | 'preview-toggle' | 'preview-test' | 'preview-cancel' | 'travel-point' | 'travel-add' | 'travel-remove' | 'travel-axis' | 'travel-minus' | 'travel-plus' | 'travel-back' | 'travel-cancel' | 'projection-preview' | 'projection-page' | 'projection-output' | 'projection-start' | ProjectionButtonId;
 export type ProjectionButtonId = `projection-${ProjectionCommand}`;
 import { projectionCommands } from '../projection/projectionCommands';
 import type { ProjectionCommand } from '../projection/projectionCommands';
@@ -22,6 +22,8 @@ export const panelButtons: readonly PanelButtonDefinition[] = [
   ...(['travel-point', 'travel-add', 'travel-remove', 'travel-axis', 'travel-minus', 'travel-plus', 'travel-back', 'travel-cancel'] as const).map((id, index) => ({ id, x: 1.05 + index % 2 * 3.15, y: 0.41 - Math.floor(index / 2) * 0.84, width: 2.95, height: 0.65 })),
   ...(['preview-toggle', 'preview-test', 'preview-cancel'] as const).map((id, index) => ({ id, x: previewPlacement.x, y: -0.9 - index * 0.85, width: previewPlacement.width, height: 0.65 })),
   { id: 'projection-preview', x: projectionPreviewPlacement.x, y: -0.9, width: projectionPreviewPlacement.width, height: 0.65 },
+  { id: 'projection-output', x: projectionPreviewPlacement.x, y: -1.75, width: projectionPreviewPlacement.width, height: 0.65 },
+  { id: 'projection-start', x: projectionPreviewPlacement.x, y: -2.6, width: projectionPreviewPlacement.width, height: 0.65 },
   // PROJECTION page: shares the tab slot of SÉQUENCE (never visible together) and a 3 × 4 grid replacing the edit controls.
   { id: 'projection-page', x: 1.05, y: 3.65, width: 2.95, height: 0.5 },
   ...projectionCommands.map((command, index) => ({ id: `projection-${command}` as PanelButtonId, x: 0.6 + index % 3 * 2.05, y: 0.41 - Math.floor(index / 3) * 0.84, width: 1.9, height: 0.65 })),

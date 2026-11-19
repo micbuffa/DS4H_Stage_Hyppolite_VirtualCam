@@ -16,6 +16,9 @@ import type { TransitionOrder } from '../../domain/direction/transitionDefinitio
 import type { ProjectionSnapshot } from './projectionController';
 import { isProjectionCommand, runProjectionCommand } from '../../domain/projection/projectionCommands';
 import type { ProjectionFramingActions } from '../../domain/projection/projectionCommands';
+import type { ProjectionOutputsSnapshot } from './projectionOutputs';
+/** PROJETER / SORTIE commands; distinct from DIFFUSER and never touching the routes. */
+export interface ProjectionOutputActions { snapshot(): ProjectionOutputsSnapshot; next(): Promise<void>; toggle(): Promise<{ ok: boolean }>; subscribe(listener: () => void): () => void }
 export interface DirectorPanelView { render(model: DirectorPanelModel): void }
 /** Projection commands reachable from the panel; distinct from DIFFUSER and from the T16 preview. */
 export interface ProjectionPanelActions extends ProjectionFramingActions { snapshot(): ProjectionSnapshot; openPreview(): Promise<void>; closePreview(): void; subscribe(listener: () => void): () => void }
@@ -32,12 +35,13 @@ export class DirectorPanel {
   private commandError: string | null = null;
   private disposed = false;
   private readonly unsubscribe: Array<() => void>;
-  constructor(private readonly cameras: CameraRegistry, private readonly director: RoutingDirector, private readonly editor: CameraEditor, private readonly view: DirectorPanelView, private readonly goHome: () => void, private readonly show?: ShowClock, private readonly preview?: PreviewActions, private readonly projection?: ProjectionPanelActions) {
+  constructor(private readonly cameras: CameraRegistry, private readonly director: RoutingDirector, private readonly editor: CameraEditor, private readonly view: DirectorPanelView, private readonly goHome: () => void, private readonly show?: ShowClock, private readonly preview?: PreviewActions, private readonly projection?: ProjectionPanelActions, private readonly outputs?: ProjectionOutputActions) {
     this.unsubscribe = [cameras.subscribe(() => this.refresh()), director.subscribe(() => this.refresh()), editor.subscribe(() => this.refresh())];
     if (preview) this.unsubscribe.push(preview.subscribe(() => this.refresh()));
     if (projection) this.unsubscribe.push(projection.subscribe(() => this.refresh()));
+    if (outputs) this.unsubscribe.push(outputs.subscribe(() => this.refresh()));
   }
-  model(): DirectorPanelModel { return directorPanelModel(this.cameras.snapshot(), this.director.snapshot(), this.editor.snapshot(), this.helpVisible, this.commandError, this.show?.paused, this.transitionPage, this.parametersPage, this.preview?.snapshot(), { point: this.travelPoint, axis: this.travelAxis }, this.sequencePage, this.projection?.snapshot(), this.projectionPage); }
+  model(): DirectorPanelModel { return directorPanelModel(this.cameras.snapshot(), this.director.snapshot(), this.editor.snapshot(), this.helpVisible, this.commandError, this.show?.paused, this.transitionPage, this.parametersPage, this.preview?.snapshot(), { point: this.travelPoint, axis: this.travelAxis }, this.sequencePage, this.projection?.snapshot(), this.projectionPage, this.outputs?.snapshot()); }
   async activate(id: PanelButtonId): Promise<void> {
     if (this.disposed) return;
     const button = this.model().buttons.find((entry) => entry.id === id);
@@ -53,6 +57,9 @@ export class DirectorPanel {
     try {
       if (id.startsWith('camera-')) this.cameras.select(Number(id.slice(7)));
       else if (id.startsWith('screen-')) this.director.toggleTarget(Number(id.slice(7)));
+      else if (id === 'projection-output') await this.outputs?.next();
+      // A failed projection reports its reason through the session; DIFFUSER and routes are untouched.
+      else if (id === 'projection-start') await this.outputs?.toggle();
       else if (id === 'projection-page') { this.projectionPage = !this.projectionPage; this.transitionPage = false; this.parametersPage = false; this.sequencePage = false; }
       else if (id.startsWith('projection-') && isProjectionCommand(id.slice(11))) { if (this.projection) runProjectionCommand(this.projection, id.slice(11) as Parameters<typeof runProjectionCommand>[1]); }
       else switch (id) {

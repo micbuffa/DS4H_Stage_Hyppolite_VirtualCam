@@ -232,11 +232,15 @@ export class ProjectionController<T> {
     this.pending = request;
     this.notice = null;
     let lease: GeneralViewLease<T> | null = null, handle: DestinationHandle | null = null, unsubscribe: (() => void) | null = null;
+    let early: DestinationHandle | null = null;
     try {
       lease = this.options.view.retain(`projection-destination-${revision}`, this.profile, abort.signal);
+      // Opened synchronously, within the user's activation (window.open, permissions), before any wait.
+      const opening = port.open({ source: lease, profile: this.profile, ...(screen === undefined ? {} : { screen }) }, abort.signal);
+      void opening.then((opened) => { early = opened; if (abort.signal.aborted) opened.close(); }, () => undefined);
       await this.within(lease.ready, this.timeouts.firstImageMs, 'Première image générale non prête.', abort.signal);
-      handle = await this.within(port.open({ source: lease, profile: this.profile, ...(screen === undefined ? {} : { screen }) }, abort.signal),
-        this.timeouts.openDestinationMs, 'Ouverture de la destination trop longue.', abort.signal, (late) => late.close());
+      // A handle resolving after a failure or cancellation is closed by the `opening` observer above.
+      handle = await this.within(opening, this.timeouts.openDestinationMs, 'Ouverture de la destination trop longue.', abort.signal);
       request.handle = handle;
       const opened = handle;
       unsubscribe = handle.subscribe((event) => this.onDestinationEvent(opened, event));
@@ -254,7 +258,8 @@ export class ProjectionController<T> {
       this.active = { handle, lease, unsubscribe };
       return { ok: true };
     } catch (error) {
-      unsubscribe?.(); handle?.close(); lease?.dispose();
+      const opened = early as DestinationHandle | null;
+      unsubscribe?.(); handle?.close(); if (opened !== handle) opened?.close(); lease?.dispose();
       abort.abort();
       if (this.pending === request) this.pending = null;
       if (this.session.revision !== revision || !isProjectionPending(this.session)) return { ok: false, reason: 'Projection annulée.' };
@@ -307,7 +312,7 @@ export class ProjectionController<T> {
         if (active) this.onActiveLost(event.reason, false);
         return;
       case 'resumed':
-        if (active && this.session.phase === 'interrupted') this.dispatch({ type: 'resumed', revision: this.session.revision });
+        if (active && this.session.phase === 'interrupted') { this.notice = null; this.dispatch({ type: 'resumed', revision: this.session.revision }); }
         return;
       case 'closed':
         if (pending) pending.onClosed?.(event.reason);
@@ -317,6 +322,8 @@ export class ProjectionController<T> {
   }
 
   private onActiveLost(reason: string, closed: boolean): void {
+    // The real state of the destination prevails over any older notice (e.g. fullscreen exited).
+    this.notice = null;
     if (isProjectionPending(this.session)) {
       // The destination kept during a replacement is lost: release it rather than claim it live.
       this.releaseActive();

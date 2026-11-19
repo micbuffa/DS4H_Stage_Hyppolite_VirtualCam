@@ -201,7 +201,7 @@ describe('PROJECTION page of the panel', () => {
   });
 
   it('places the grid inside the panel without overlapping the camera keys', () => {
-    const grid = panelButtons.filter((button) => button.id.startsWith('projection-') && button.id !== 'projection-preview' && button.id !== 'projection-page');
+    const grid = panelButtons.filter((button) => button.id.startsWith('projection-') && !['projection-preview', 'projection-page', 'projection-output', 'projection-start'].includes(button.id));
     expect(grid).toHaveLength(12);
     for (const button of grid) {
       expect(button.x - button.width / 2).toBeGreaterThan(-0.59);

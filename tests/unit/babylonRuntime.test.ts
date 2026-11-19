@@ -2,8 +2,9 @@ vi.mock('../../src/infrastructure/babylon/ui/attachFeedQuality', () => ({ attach
 vi.mock('../../src/infrastructure/babylon/engine/attachConcertShow', () => ({ attachConcertShow: () => ({ clock: undefined, dispose: vi.fn() }) }));
 import { beforeEach, expect, it, vi } from 'vitest';
 
-const { engine, scene, detachProjectionControls, detachKeyboard, detachCameraControls, disposeCameras, disposeFeed, generalView, projectionPreview } = vi.hoisted(() => ({
+const { engine, scene, detachProjectionControls, detachScreens, detachKeyboard, detachCameraControls, disposeCameras, disposeFeed, generalView, projectionPreview } = vi.hoisted(() => ({
   detachProjectionControls: vi.fn(),
+  detachScreens: vi.fn(),
   generalView: { setPose: vi.fn(), retain: vi.fn(), counters: vi.fn(), texture: () => null, subscribe: () => () => undefined, dispose: vi.fn() },
   projectionPreview: { show: vi.fn(), setStatus: vi.fn(), dispose: vi.fn(), root: {} },
   detachKeyboard: vi.fn(),
@@ -35,6 +36,8 @@ vi.mock('../../src/infrastructure/babylon/rendering/createGeneralView', () => ({
 vi.mock('../../src/infrastructure/babylon/ui/createProjectionPreview', () => ({ createProjectionPreview: () => projectionPreview }));
 vi.mock('../../src/infrastructure/babylon/interaction/attachProjectionControls', () => ({ attachProjectionControls: () => detachProjectionControls }));
 vi.mock('../../src/infrastructure/browser/projection/attachProjectionButtons', () => ({ attachProjectionButtons: () => vi.fn() }));
+vi.mock('../../src/infrastructure/browser/projection/createDisplayPort', () => ({ createDisplayPort: () => ({ capabilities: async () => ({ windowManagement: 'unsupported', externalScreens: null, fullscreen: false }), requestPermission: vi.fn(), screens: async () => [], placement: () => null, screenIds: () => [], onScreensChange: () => detachScreens }) }));
+vi.mock('../../src/infrastructure/browser/projection/createWindowDestination', () => ({ createWindowDestination: (kind: string) => ({ kind, open: vi.fn() }) }));
 vi.mock('../../src/infrastructure/babylon/ui/panelReadout', () => ({ panelReadout: vi.fn() }));
 vi.mock('../../src/infrastructure/babylon/interaction/attachPanelPicking', () => ({ attachPanelPicking: () => vi.fn() }));
 vi.mock('@babylonjs/core/Engines/engine', () => ({ Engine: class { constructor() { return engine; } } }));
@@ -65,6 +68,7 @@ it('stops the same render callback, detaches controls and disposes owned resourc
   expect(disposeFeed).toHaveBeenCalledOnce();
   expect(generalView.dispose).toHaveBeenCalledOnce();
   expect(detachProjectionControls).toHaveBeenCalledOnce();
+  expect(detachScreens).toHaveBeenCalledOnce();
   expect(scene.onBeforeRenderObservable.remove).toHaveBeenCalledOnce();
   expect(projectionPreview.dispose).toHaveBeenCalledOnce();
   expect(generalView.setPose).toHaveBeenCalledOnce();

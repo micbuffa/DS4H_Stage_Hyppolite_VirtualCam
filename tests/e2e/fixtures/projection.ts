@@ -10,6 +10,30 @@ import type { Camera } from '@babylonjs/core/Cameras/camera';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { createBabylonRuntime } from '../../../src/infrastructure/babylon/engine/createBabylonRuntime';
 
+// Test-only simulation of the Window Management API (?wm=prompt|granted|denied|none|absent) and of a
+// blocked window (?blocked). It replaces browser capabilities, never the application code paths.
+const params = new URLSearchParams(location.search);
+const wm = params.get('wm');
+const managed = window as unknown as Record<string, unknown>;
+type Screen = { label: string; isPrimary: boolean; availLeft: number; availTop: number; availWidth: number; availHeight: number };
+const current: Screen = { label: 'Intégré', isPrimary: true, availLeft: 0, availTop: 0, availWidth: 1280, availHeight: 720 };
+const external: Screen = { label: 'Écran test', isPrimary: false, availLeft: 1280, availTop: 0, availWidth: 1920, availHeight: 1080 };
+const details = Object.assign(new EventTarget(), { screens: wm === 'none' ? [current] : [current, external], currentScreen: current });
+if (wm === 'absent') delete managed.getScreenDetails;
+else if (wm) {
+  let state = wm === 'none' ? 'granted' : wm;
+  managed.getScreenDetails = async () => {
+    if (state === 'denied') throw new DOMException('Refus simulé.', 'NotAllowedError');
+    state = 'granted';
+    return details;
+  };
+  const query = navigator.permissions.query.bind(navigator.permissions);
+  navigator.permissions.query = (async (descriptor: PermissionDescriptor) => descriptor.name === ('window-management' as PermissionName) ? { state } : query(descriptor)) as typeof navigator.permissions.query;
+}
+const opened: string[] = [];
+const nativeOpen = window.open.bind(window);
+window.open = (url?: string | URL, target?: string, features?: string) => { opened.push(features ?? ''); return params.has('blocked') ? null : nativeOpen(url, target, features); };
+
 const canvas = document.querySelector('canvas')!;
 const runtime = createBabylonRuntime(canvas, { count: 100, seed: 2026 });
 runtime.resize(Math.min(devicePixelRatio, 1.5));
@@ -37,6 +61,9 @@ const frames = (count: number) => new Promise<void>((resolve) => {
 });
 
 Object.assign(window, {
+  openedFeatures: () => [...opened],
+  removeExternalScreen() { details.screens = [current]; details.dispatchEvent(new Event('screenschange')); },
+  restoreExternalScreen() { details.screens = [current, external]; details.dispatchEvent(new Event('screenschange')); },
   projectionCamera() {
     const camera = scene.getCameraByName('projection-camera')!;
     return { position: camera.position.asArray(), fov: camera.fov * 180 / Math.PI };

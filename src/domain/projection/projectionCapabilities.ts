@@ -20,7 +20,7 @@ export interface ReceiverCapabilities {
 
 export type ProjectionAction = 'choose-screen' | 'request-permission' | 'retry' | 'connect-device' | 'open-local-window' | 'move-window-manually';
 export interface DisplayAvailability {
-  readonly status: 'screens-available' | 'permission-needed' | 'no-external-screen' | 'detection-unavailable';
+  readonly status: 'screens-available' | 'permission-needed' | 'no-external-screen' | 'detection-unavailable' | 'error';
   readonly message: string;
   readonly actions: readonly ProjectionAction[];
 }
@@ -72,3 +72,11 @@ export function receiverAvailability(capabilities: ReceiverCapabilities): Receiv
   if (capabilities.signaling === 'unreachable') return Object.freeze({ available: false, message: 'Service local de réception injoignable : vérifier le réseau et le pare-feu.' });
   return Object.freeze({ available: true, message: 'Connexion d’un appareil possible sur le réseau local.' });
 }
+
+/** A technical failure of detection is reported as such, never as an absence of screen. */
+export function displayDetectionError(reason: string): DisplayAvailability {
+  return freeze({ status: 'error', message: `Détection des écrans impossible : ${reason}`, actions: ['open-local-window', 'connect-device'] });
+}
+
+/** Physical connection help: the system provides the display link, the browser only sees exposed screens. */
+export const physicalConnectionHelp = 'Brancher l’écran (HDMI, DisplayPort ou USB-C) et choisir « Étendre » dans les paramètres d’affichage du système (Windows : Win + P), puis réessayer. Le navigateur ne détecte pas les câbles ; un autre ordinateur relié en HDMI n’est pas un écran, et le Bluetooth seul ne transporte pas la vidéo.';

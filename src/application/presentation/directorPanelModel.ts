@@ -11,6 +11,8 @@ import type { PreviewStatus } from '../ports/preview';
 import { previewLabel } from './previewPanelModel';
 import { sequencePanelModel } from './sequencePanelModel';
 import type { ProjectionSnapshot } from '../commands/projectionController';
+import type { ProjectionOutputsSnapshot } from '../commands/projectionOutputs';
+import { isProjectionPending, isPublic } from '../../domain/projection/projectionSession';
 import { projectionLabel } from './projectionPanelModel';
 import { isProjectionCommand, projectionCommandLabels } from '../../domain/projection/projectionCommands';
 
@@ -30,7 +32,7 @@ export interface DirectorPanelModel {
   previewLabel: string;
   projectionLabel: string;
 }
-export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorSnapshot, editing: EditingSnapshot, helpVisible: boolean, commandError: string | null, paused?: boolean, transitionPage = false, parametersPage = false, preview?: PreviewStatus, travelEditor = { point: 0, axis: 0 }, sequencePage = false, projection?: ProjectionSnapshot, projectionPage = false): DirectorPanelModel {
+export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorSnapshot, editing: EditingSnapshot, helpVisible: boolean, commandError: string | null, paused?: boolean, transitionPage = false, parametersPage = false, preview?: PreviewStatus, travelEditor = { point: 0, axis: 0 }, sequencePage = false, projection?: ProjectionSnapshot, projectionPage = false, outputs?: ProjectionOutputsSnapshot): DirectorPanelModel {
   const camera = cameras.cameras.find((entry) => entry.id === cameras.selectedId)!;
   const targets = direction.targets.join(', ') || 'aucune';
   const settings = direction.settings ?? transitionSettings();
@@ -86,6 +88,16 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
     if (sequenceControl) visible = transitionPage && (id === 'sequence-page' || sequencePage);
     if (id === 'sequence-page') { label = sequencePage ? 'EFFETS' : 'SÉQUENCE'; selected = sequencePage; }
     if (editControl && projectionPage) visible = false;
+    if (id === 'projection-output') {
+      label = 'SORTIE';
+      detail = !outputs ? '' : outputs.detecting ? 'DÉTECTION…' : outputs.availability?.status === 'permission-needed' || outputs.availability === null ? `${outputs.selected.label} · DÉTECTER` : outputs.selected.label;
+      reason = !outputs || !projection ? 'Projection indisponible.' : outputs.detecting ? 'Détection des écrans en cours.' : '';
+    }
+    if (id === 'projection-start') {
+      const session = projection?.session, active = !!session && (isPublic(session) || isProjectionPending(session) || session.phase === 'interrupted');
+      label = active ? 'ARRÊTER' : 'PROJETER'; detail = active ? 'LA PROJECTION' : ''; onAir = !!session && isPublic(session); selected = active;
+      reason = !outputs || !projection ? 'Projection indisponible.' : '';
+    }
     if (id === 'projection-page') { visible = !transitionPage; label = projectionPage ? 'ÉDITION' : 'PROJECTION'; selected = projectionPage; reason = projection ? '' : 'Projection indisponible.'; }
     const framingCommand = id.startsWith('projection-') ? id.slice(11) : '';
     if (isProjectionCommand(framingCommand)) {
@@ -168,14 +180,15 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
     previewLabel: previewLabel(preview),
     projectionLabel: projectionLabel(projection),
     routes: ([1, 2, 3] as const).map((id) => `Écran ${id} ← ${direction.routes[id] === null ? 'Sans signal' : `C${direction.routes[id]}`}`),
-    message: error ?? (projectionPage ? projectionMessage(projection, targets) : sequencePage ? busy ? `${sequence.progress || activity}\nRoutes validées à la fin du passage` : `${transition?.phase === 'cancelled' ? 'Transition annulée · Direct restauré.\n' : ''}${sequence.prepared}`
+    message: error ?? (projectionPage ? projectionMessage(projection, targets, outputs) : sequencePage ? busy ? `${sequence.progress || activity}\nRoutes validées à la fin du passage` : `${transition?.phase === 'cancelled' ? 'Transition annulée · Direct restauré.\n' : ''}${sequence.prepared}`
       : `${activity}${travel ? `\nTrajets successifs · ${settings.durationMs} ms${travelPage ? ` · Point ${point ? pointIndex + 1 : 0}/${settings.waypoints.length}` : ''}` : ''}\nCibles : ${targets}${paused ? ' · Concert en pause' : ''}`), error: !!error, helpVisible,
   };
 }
 
-function projectionMessage(projection: ProjectionSnapshot | undefined, targets: string): string {
+function projectionMessage(projection: ProjectionSnapshot | undefined, targets: string, outputs?: ProjectionOutputsSnapshot): string {
   if (!projection) return 'Projection indisponible.';
   const live = projection.witness === 'En projection' ? ' · mouvements visibles en direct' : '';
-  const first = projection.notice ?? `${projection.witness}${live}${projection.moving ? ' · cadrage en mouvement' : ''}`;
+  const idle = !isPublic(projection.session) && !isProjectionPending(projection.session) && outputs?.availability && outputs.availability.status !== 'screens-available' ? ` · ${outputs.availability.message}` : '';
+  const first = projection.notice ?? projection.session.reason ?? `${projection.witness}${live}${projection.moving ? ' · cadrage en mouvement' : ''}${idle}`;
   return `${first}\nAperçu : glisser gauche = orbite, droit = cible, molette = zoom · Cibles : ${targets}`;
 }

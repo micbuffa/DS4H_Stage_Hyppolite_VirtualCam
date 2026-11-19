@@ -180,7 +180,9 @@ describe('projection controller', () => {
     expect(await result).toEqual({ ok: false, reason: 'Première image générale non prête.' });
     expect(controller.snapshot().session).toMatchObject({ phase: 'error', reason: 'Première image générale non prête.' });
     expect(view.leases.size).toBe(0);
-    expect(window.requests).toHaveLength(0);
+    // The window opens at once, within the user's activation, and is closed on failure.
+    expect(window.requests).toHaveLength(1);
+    expect(window.last.closed).toBe(1);
     expect(clock.pending).toBe(0);
   });
 
@@ -248,7 +250,8 @@ describe('projection controller', () => {
     screen.last.emit({ type: 'fullscreen-exited' });
     expect(controller.snapshot()).toMatchObject({ witness: 'En projection', notice: 'Plein écran quitté : la projection continue dans sa fenêtre.' });
     screen.last.emit({ type: 'interrupted', reason: 'Écran retiré.' });
-    expect(controller.snapshot()).toMatchObject({ witness: 'Projection interrompue', session: { phase: 'interrupted', reason: 'Écran retiré.' } });
+    // The interruption replaces the older fullscreen notice: the real state is always shown.
+    expect(controller.snapshot()).toMatchObject({ witness: 'Projection interrompue', notice: null, session: { phase: 'interrupted', reason: 'Écran retiré.' } });
     screen.last.emit({ type: 'resumed' });
     expect(controller.snapshot().session.phase).toBe('projecting');
     screen.last.emit({ type: 'closed', reason: 'Fenêtre de projection fermée.' });

@@ -158,6 +158,40 @@ describe('general projection view (NullEngine: assembly and lifecycle only, no p
   });
 });
 
+describe('presentation frames of the general view', () => {
+  it('shares one throttled GPU copy between readers, counts it and stops with the last reader', async () => {
+    const { scene, close } = setup();
+    try {
+      let now = 0;
+      const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+      const view = createGeneralView(scene, pose);
+      const lease = view.retain('projection-destination-1', projectionProfiles.reduced, signal());
+      const texture = scene.customRenderTargets[0];
+      vi.spyOn(texture, 'isReadyForRendering').mockReturnValue(true);
+      const read = vi.spyOn(texture, 'readPixels').mockImplementation(() => Promise.resolve(new Uint8Array(4)));
+      const a = vi.fn(), b = vi.fn();
+      const stopA = view.readFrames(a, 30), stopB = view.readFrames(b, 30);
+      expect(view.counters()).toMatchObject({ scenePasses: 1, copies: 1, presentationDraws: 2 });
+      const frame = async (ms: number) => { now = ms; scene.onAfterRenderObservable.notifyObservers(scene); await Promise.resolve(); await Promise.resolve(); };
+      for (let i = 0; i <= 60; i++) await frame(i * 1000 / 60);
+      // One second at 60 Hz with a 30 Hz profile: one copy every other frame, shared by both readers.
+      expect(read.mock.calls.length).toBeGreaterThanOrEqual(30);
+      expect(read.mock.calls.length).toBeLessThanOrEqual(31);
+      expect(a.mock.calls.length).toBe(read.mock.calls.length);
+      expect(b.mock.calls[0][0]).toMatchObject({ width: 640, height: 360, sequence: 1 });
+      expect(read.mock.calls[0][2]).toBeInstanceOf(Uint8Array);
+      expect(view.presentationStats()).toMatchObject({ readers: 2, framesCopied: read.mock.calls.length });
+      expect(() => view.readFrames(vi.fn(), 0)).toThrow('Cadence');
+      stopA(); stopB();
+      const calls = read.mock.calls.length;
+      await frame(2000);
+      expect(read.mock.calls.length).toBe(calls);
+      expect(view.counters()).toMatchObject({ copies: 0, presentationDraws: 0 });
+      lease.dispose(); view.dispose(); clock.mockRestore();
+    } finally { close(); }
+  });
+});
+
 describe('dedicated projection preview', () => {
   it('stays out of every feed, shows only the given texture and cleans once', () => {
     const { scene, close } = setup();

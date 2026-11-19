@@ -1,6 +1,6 @@
 # Caméras virtuelles — spécification et tâches incrémentales
 
-Version 2.3 du 19 novembre 2026. T00 à T18 restent réalisées et validées selon leurs comptes rendus. Les onze passages 2D, le trajet virtuel, la prévisualisation et les séquences multiécrans sont disponibles. T18 consigne 402 tests locaux et 54 parcours navigateur couverts sous Windows/SwiftShader, avec un blocage de démarrage lors de la longue sélection puis réussite du cas rejoué isolément. À la demande de l'utilisateur, la phase projection est engagée : T19 livre ses contrats purs et testés ([rapport T19](docs/validation/T19.md)) T20 l'image générale propre avec son aperçu dédié ([rapport T20](docs/validation/T20.md)) et T21 son cadrage confortable ([rapport T21](docs/validation/T21.md)). T22 à T24 sont à réaliser ; la recette globale auparavant prévue à T19 est déplacée et étendue à T25, dernière tâche. La stabilité en longue série et les performances sur GPU matériel restent non validées. Documents associés : [instructions IA](AGENTS.md), [architecture](ARCHITECTURE.md), [bonnes pratiques BabylonJS](docs/BABYLONJS_BONNES_PRATIQUES.md), [décision projection](docs/decisions/0007-projection-et-camera-generale.md).
+Version 2.3 du 19 novembre 2026. T00 à T18 restent réalisées et validées selon leurs comptes rendus. Les onze passages 2D, le trajet virtuel, la prévisualisation et les séquences multiécrans sont disponibles. T18 consigne 402 tests locaux et 54 parcours navigateur couverts sous Windows/SwiftShader, avec un blocage de démarrage lors de la longue sélection puis réussite du cas rejoué isolément. À la demande de l'utilisateur, la phase projection est engagée : T19 livre ses contrats purs et testés ([rapport T19](docs/validation/T19.md)) T20 l'image générale propre avec son aperçu dédié ([rapport T20](docs/validation/T20.md)) T21 son cadrage confortable ([rapport T21](docs/validation/T21.md)) et T22 la sortie vers un écran externe ou une fenêtre locale ([rapport T22](docs/validation/T22.md)). T23 et T24 sont à réaliser ; la recette globale auparavant prévue à T19 est déplacée et étendue à T25, dernière tâche. La stabilité en longue série et les performances sur GPU matériel restent non validées. Documents associés : [instructions IA](AGENTS.md), [architecture](ARCHITECTURE.md), [bonnes pratiques BabylonJS](docs/BABYLONJS_BONNES_PRATIQUES.md), [décision projection](docs/decisions/0007-projection-et-camera-generale.md).
 
 ## 1. Objectif pédagogique
 
@@ -206,7 +206,7 @@ Ces exemples sont des exercices manuels, pas une synchronisation musicale automa
 
 ### 5.5 Phase projection — caméra générale et confort de réalisation (cible T19 à T24)
 
-**Image générale et aperçu dédié implémentés à T20, cadrage confortable à T21 ; destinations et profils planifiés à T22…T24.** Le réalisateur dispose d'une caméra générale nommée « Caméra de projection », indépendante de l'observateur, de C1…C9 et du trajet temporaire. Elle n'est ni sélectionnable dans la grille 1…9, ni affectable aux écrans 1…3. Aucun boîtier, label, frustum ou gizmo ne matérialise sa présence dans le concert. Son image initiale montre le plateau, les musiciens et les trois écrans, sans prétendre cadrer tous les objets du monde à tout instant.
+**Image générale et aperçu dédié implémentés à T20, cadrage confortable à T21, écran externe et fenêtre locale à T22 ; récepteur réseau et profils planifiés à T23 et T24.** Le réalisateur dispose d'une caméra générale nommée « Caméra de projection », indépendante de l'observateur, de C1…C9 et du trajet temporaire. Elle n'est ni sélectionnable dans la grille 1…9, ni affectable aux écrans 1…3. Aucun boîtier, label, frustum ou gizmo ne matérialise sa présence dans le concert. Son image initiale montre le plateau, les musiciens et les trois écrans, sans prétendre cadrer tous les objets du monde à tout instant.
 
 #### 5.5.1 Image destinée au public
 
@@ -306,7 +306,7 @@ Ne pas tester des pixels avec `NullEngine`. Les tests unitaires de gestion des f
 
 Les cases ne seront cochées qu'une fois les critères et tests satisfaits. Chaque étape doit laisser une application utilisable ; les fixtures provisoires nécessaires aux étapes initiales sont retirées quand leur remplacement est validé.
 
-Suivi : `[DONE]` indique une tâche terminée et validée ; le marqueur d'étape active désigne la tâche à traiter. T00 à T21 sont terminées. T22 est l'étape active, non commencée ; T23 et T24 sont planifiées, et T25 regroupe la recette finale non commencée.
+Suivi : `[DONE]` indique une tâche terminée et validée ; le marqueur d'étape active désigne la tâche à traiter. T00 à T22 sont terminées (T22 sans écran externe réel, à essayer en T25). T23 est l'étape active, non commencée ; T24 est planifiée, et T25 regroupe la recette finale non commencée.
 
 ### T00 [DONE] — Préparer la documentation pour les assistants
 
@@ -519,18 +519,18 @@ Dépendance : T20. **Terminée et validée selon le [rapport T21](docs/validatio
 - [x] Implémenter l'arbitrage du focus, les interruptions, Échap et VUE GÉNÉRALE, avec arrêt sûr et retour validé. Les boutons restent utilisables sans drag ni molette ; aucun raccourci ne détourne un champ de saisie.
 - [x] Résultat attendu : cadrage préparé hors projection et modifiable en direct avec témoin explicite, sans agir sur l'observateur ou C1…C9. Couverture requise : matrice T25, ligne T21.
 
-### T22 [CURRENT] — Projeter vers un écran externe avec repli manuel
+### T22 [DONE] — Projeter vers un écran externe avec repli manuel
 
-Dépendance : T21. **Étape active, implémentation non commencée.**
+Dépendance : T21. **Terminée et validée pour le périmètre logiciel selon le [rapport T22](docs/validation/T22.md)** : fenêtre publique propre alimentée par une copie GPU → CPU unique et mesurée, Window Management avec permission au geste, repli en fenêtre locale, états distincts (aucun écran, permission, API absente, erreur, fenêtre bloquée, fermée, écran retiré, plein écran quitté). Window Management simulé en recette ; **l'essai sur un écran externe réel reste ouvert pour T25**.
 
-- [ ] Ajouter PROJETER/ARRÊTER, choix d'écran et fenêtre publique propre, avec autorisations demandées au geste approprié et contrôle de plein écran dans la sortie si nécessaire.
-- [ ] Détecter les affichages exposés par le système lorsque l'API est disponible ; différencier aucun écran externe, permission refusée, fonctionnalité absente et erreur. Fournir une fenêtre déplaçable manuellement et une aide de connexion physique.
-- [ ] Prendre en charge fermeture, retrait d'écran et sortie du plein écran ; garder les commandes sur l'ordinateur de régie. Ne pas promettre la détection des câbles ni de périphériques Bluetooth voisins.
-- [ ] Résultat attendu : écran externe exploitable avec choix et statuts exacts, alternative locale utilisable sans détection automatique. Couverture requise : matrice T25, ligne T22.
+- [x] Ajouter PROJETER/ARRÊTER, choix d'écran et fenêtre publique propre, avec autorisations demandées au geste approprié et contrôle de plein écran dans la sortie si nécessaire.
+- [x] Détecter les affichages exposés par le système lorsque l'API est disponible ; différencier aucun écran externe, permission refusée, fonctionnalité absente et erreur. Fournir une fenêtre déplaçable manuellement et une aide de connexion physique.
+- [x] Prendre en charge fermeture, retrait d'écran et sortie du plein écran ; garder les commandes sur l'ordinateur de régie. Ne pas promettre la détection des câbles ni de périphériques Bluetooth voisins.
+- [x] Résultat attendu : écran externe exploitable avec choix et statuts exacts, alternative locale utilisable sans détection automatique. Couverture requise : matrice T25, ligne T22.
 
-### T23 — Connecter un téléphone ou un ordinateur récepteur sur le réseau local
+### T23 [CURRENT] — Connecter un téléphone ou un ordinateur récepteur sur le réseau local
 
-Dépendance : T22. **Non commencée.**
+Dépendance : T22. **Étape active, implémentation non commencée.**
 
 - [ ] Ajouter le mode récepteur de la section 5.5.4 : service local de signalisation activé explicitement, configuration LAN/origine sécurisée, page réceptrice, QR et adresse/code expirant, accord du réalisateur et révocation.
 - [ ] Produire un flux média depuis l'image propre et l'envoyer par WebRTC à un récepteur autorisé, sans capture du bureau ni serveur distant. Définir le chemin RTT → image capturable sans supposer une API BabylonJS inexistante ; mesurer ses copies.
