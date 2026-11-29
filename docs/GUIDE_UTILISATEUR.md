@@ -2,19 +2,48 @@
 
 Ce guide décrit le socle, les onze passages 2D, le trajet virtuel, leur test hors direct et les commandes de séquence multiécran de la [spécification version 2.3](../CAMERAS_VIRTUELLES_SPEC.md). La coupe reste le mode initial. Les mesures de performance sur GPU matériel restent prévues à T25 (ancienne recette T19).
 
-## Projection générale — aperçu, cadrage et écran externe disponibles
+## Projection générale — aperçu, cadrage, écran externe et appareil récepteur
 
-Disponible depuis T20 : le bouton **APERÇU PROJECTION**, sous le panneau « PROJECTION · IMAGE PUBLIQUE » à gauche du moniteur, affiche l'image propre de la caméra générale. On y voit le plateau, les musiciens et les trois écrans avec leurs images réelles, sans régie ni aides. Cette caméra n'appartient pas à C1…C9 et n'alimente aucun écran. Le témoin « Local uniquement » indique que rien n'est envoyé au public. Depuis T21, l'onglet **PROJECTION** du pupitre et les gestes dans l'aperçu permettent de cadrer, comme décrit ci-dessous. Les boutons du panneau latéral (Orbite, Zoom, Cible, Vue générale, Vitesse) offrent les mêmes actions au clavier. Depuis T22, **SORTIE** et **PROJETER** (sous l'aperçu de projection, ou dans le panneau latéral) envoient l'image vers un écran externe ou une fenêtre locale, comme décrit ci-dessous. La connexion d'un téléphone ou d'un autre ordinateur arrive à T23. La recette complète sera effectuée en dernière étape T25.
+Disponible depuis T20 : le bouton **APERÇU PROJECTION**, sous le panneau « PROJECTION · IMAGE PUBLIQUE » à gauche du moniteur, affiche l'image propre de la caméra générale. On y voit le plateau, les musiciens et les trois écrans avec leurs images réelles, sans régie ni aides. Cette caméra n'appartient pas à C1…C9 et n'alimente aucun écran. Le témoin « Local uniquement » indique que rien n'est envoyé au public. Depuis T21, l'onglet **PROJECTION** du pupitre et les gestes dans l'aperçu permettent de cadrer, comme décrit ci-dessous. Les boutons du panneau latéral (Orbite, Zoom, Cible, Vue générale, Vitesse) offrent les mêmes actions au clavier. Depuis T22, **SORTIE** et **PROJETER** (sous l'aperçu de projection, ou dans le panneau latéral) envoient l'image vers un écran externe ou une fenêtre locale, comme décrit ci-dessous. Depuis T23, la sortie **APPAREIL RÉSEAU** envoie l'image à un téléphone ou à un autre ordinateur du réseau local. Depuis T24, le **profil** de projection se choisit, et les interruptions (onglet masqué, perte du contexte graphique) sont signalées puis reprises proprement. La recette complète, avec des appareils réels, sera effectuée en dernière étape T25.
 
 Le parcours prévu consiste à préparer le cadrage dans un aperçu dédié, puis à cliquer sur **PROJETER** et choisir un écran externe ou un appareil récepteur. Le public verra le concert et les images de ses trois écrans, sans la régie ni les aides. **DIFFUSER** conservera son rôle pour les écrans du concert ; **PROJETER** aura sa propre destination.
 
 Pour cadrer : glisser avec le bouton gauche dans l'aperçu pour tourner autour de la scène, avec le bouton droit pour déplacer le point visé, et utiliser la molette pour zoomer (le FOV va de 20° à 90°). Sur la page PROJECTION, chaque appui sur ORBITE, PLUS HAUT/BAS, ZOOM ou CIBLE avance d'un pas ; **VITESSE** passe en mode lent (25 %). Les mouvements sont progressifs et limités : l'horizon reste droit et un obstacle déclaré arrête le mouvement avec une explication. **Échap** pendant un glisser revient au cadrage du début du geste. **VUE GÉNÉRALE** retrouve le cadrage de départ par un chemin vérifié, ou explique pourquoi c'est impossible. Pendant la projection, les mouvements seront visibles par le public ; préparer d'abord un plan large, puis effectuer les gestes lentement. Perdre le focus ou masquer l'onglet arrête le mouvement.
 
-Pour un écran externe : le brancher (HDMI, DisplayPort ou USB-C) et choisir « Étendre » dans les paramètres d'affichage du système (Windows : Win + P). Appuyer ensuite sur **SORTIE** : le navigateur peut demander l'autorisation de gérer les fenêtres sur tous les écrans. L'écran détecté est alors proposé, et un nouvel appui sur SORTIE passe à **FENÊTRE LOCALE**. Appuyer sur **PROJETER** : une fenêtre publique s'ouvre sur l'écran choisi ; y cliquer sur « Afficher en plein écran » si nécessaire. Les commandes restent dans la régie, dont l'aperçu montre l'image envoyée au public. Si la détection est indisponible (API absente ou autorisation refusée), choisir FENÊTRE LOCALE puis déplacer la fenêtre vers l'écran voulu. Sans écran détecté, le message « Aucun écran externe disponible » propose de brancher un écran puis de réessayer, d'ouvrir une fenêtre locale ou de connecter un appareil. Fermer la fenêtre, débrancher l'écran ou quitter le plein écran est signalé dans la régie ; **ARRÊTER LA PROJECTION** ferme la fenêtre. Garder la régie visible : un onglet masqué peut ralentir l'image publique.
+Pour un écran externe : le brancher (HDMI, DisplayPort ou USB-C) et choisir « Étendre » dans les paramètres d'affichage du système (Windows : Win + P). Appuyer ensuite sur **SORTIE** : le navigateur peut demander l'autorisation de gérer les fenêtres sur tous les écrans. L'écran détecté est alors proposé, et un nouvel appui sur SORTIE passe à **FENÊTRE LOCALE**. Appuyer sur **PROJETER** : une fenêtre publique s'ouvre sur l'écran choisi ; y cliquer sur « Afficher en plein écran » si nécessaire. Les commandes restent dans la régie, dont l'aperçu montre l'image envoyée au public. Si la détection est indisponible (API absente ou autorisation refusée), choisir FENÊTRE LOCALE puis déplacer la fenêtre vers l'écran voulu. Sans écran détecté, le message « Aucun écran externe disponible » propose de brancher un écran puis de réessayer, d'ouvrir une fenêtre locale ou de connecter un appareil. Fermer la fenêtre, débrancher l'écran ou quitter le plein écran est signalé dans la régie ; **ARRÊTER LA PROJECTION** ferme la fenêtre. Garder la régie visible (voir « Interruptions et limites » ci-dessous).
 
-Pour un téléphone ou un autre ordinateur : utiliser un réseau local commun, démarrer volontairement le mode récepteur, ouvrir le QR code ou l'adresse/code et autoriser la connexion depuis la régie. Un seul récepteur sera accepté à la fois. Il pourra devoir toucher **Afficher** pour lire la vidéo ou passer en plein écran. Le Bluetooth seul et un simple câble HDMI entre deux ordinateurs ne constituent pas des connexions de projection prises en charge.
+Pour un téléphone ou un autre ordinateur, disponible depuis T23 :
 
-La projection sera sans son. Garder la régie visible : un navigateur peut ralentir une page masquée. **ARRÊTER LA PROJECTION** fermera la session publique et révoquera l'appairage, sans changer les affectations du concert. Les instructions LAN et les résultats de compatibilité seront complétés lors de l'implémentation ; voir les [exigences et étapes](../CAMERAS_VIRTUELLES_SPEC.md) et la [décision de projection](decisions/0007-projection-et-camera-generale.md).
+1. Relier l'ordinateur de régie et l'appareil au même réseau Wi-Fi ou Ethernet. Un réseau invité ou public peut isoler les appareils les uns des autres ; dans ce cas, aucune image ne passe.
+2. Sur l'ordinateur de régie, démarrer volontairement le service local dans un second terminal : `npm run receiver`. Le terminal affiche les adresses du réseau local (par exemple `http://192.168.1.20:8787/`). Windows peut demander d'autoriser Node.js : n'accepter que pour les **réseaux privés**. Le service n'est utile qu'à ce mode ; l'écran externe et la fenêtre locale fonctionnent sans lui.
+3. Dans la régie, appuyer sur **SORTIE** jusqu'à **APPAREIL RÉSEAU**, puis sur **PROJETER**. Le panneau latéral affiche le QR code, l'adresse et un code à six chiffres valable 120 s ; le pupitre en rappelle l'adresse et le code.
+4. Sur l'appareil, scanner le QR code (le code est alors prérempli) ou saisir l'adresse, puis toucher **Se connecter**. Le message « en attente de l'autorisation du réalisateur » s'affiche.
+5. Dans la régie, appuyer sur **AUTORISER** (ou **REFUSER**). Aucune image n'est envoyée avant l'autorisation. L'appareil peut demander de toucher **Afficher** pour lancer la vidéo ; **Plein écran** est proposé sur l'image.
+
+Un seul appareil reçoit l'image. Pour en changer, appuyer sur **NOUVEAU CODE**, saisir ce code sur le nouvel appareil puis l'autoriser. L'ancien appareil garde l'image jusqu'à cette autorisation, puis affiche « Accès retiré ». Après cinq codes erronés, ou à l'expiration du code, demander un **NOUVEAU CODE**. Si le réseau est coupé, la régie indique « Projection interrompue » et l'appareil propose **Reconnecter** (trois essais au plus) ; au-delà de 30 s, la projection est arrêtée et un nouvel appairage est nécessaire. Si le service n'est pas démarré, la régie affiche « Service local de réception injoignable ».
+
+**ARRÊTER LA PROJECTION** ferme la session, révoque l'appareil et ne change pas les affectations du concert. L'appareil ne reçoit aucune commande de cadrage ou de régie. Le Bluetooth seul et un simple câble HDMI entre deux ordinateurs ne sont pas des liaisons de projection prises en charge.
+
+### Profil de projection
+
+Depuis T24, le bouton **Profil** du panneau latéral (« Profil : 720p » ou « 360p », à droite de PROJETER) choisit l'image envoyée au public : **standard 1280 × 720** (par défaut) ou **réduit 640 × 360**, à 30 images/s au plus dans les deux cas. Ce réglage est indépendant de la « Qualité vidéo » des écrans du concert. Le profil réduit allège la copie et l'encodage sur une machine lente ; il est toujours signalé sur l'aperçu de projection (« réduit 640×360 ») et n'est jamais choisi automatiquement. Pendant le changement, la sortie affiche « Projection interrompue » pendant un court instant (moins d’une seconde mesurée en rendu logiciel), puis reprend dès qu'une image valide existe ; en cas d'échec, l'ancien profil est conservé et la régie l'explique. Le changement est refusé pendant une préparation de projection ou un appairage en cours.
+
+### Préparer et mener une projection
+
+1. **Avant le concert.** Brancher et étendre l'écran externe, ou démarrer `npm run receiver` pour un appareil. Ouvrir **APERÇU PROJECTION** et composer un plan large avec la page PROJECTION, sans le public : tant que le témoin indique « Local uniquement », rien n'est envoyé.
+2. **Lancer.** Choisir la **SORTIE**, puis **PROJETER**. Attendre « En projection » (ou autoriser l'appareil). L'aperçu montre toujours exactement ce que voit le public.
+3. **Pendant le concert.** Chaque mouvement est visible en direct : utiliser **VITESSE** lente, des pas de bouton plutôt que de grands glissers, et revenir par **VUE GÉNÉRALE**, dont le chemin est vérifié. **DIFFUSER** continue de piloter les écrans du concert, indépendamment de la projection.
+4. **Terminer.** **ARRÊTER LA PROJECTION** ferme la fenêtre publique ou la session réseau et libère l'image générale, sans toucher aux écrans du concert.
+
+### Interruptions et limites
+
+- **Onglet de régie masqué ou réduit.** Le navigateur suspend alors le rendu. La régie et la sortie affichent « Projection interrompue » (l'appareil récepteur : « Image momentanément interrompue par la régie »), au lieu d'une image figée présentée comme en direct. Au retour sur l'onglet, la projection reprend sur une nouvelle image valide, sans rattraper le temps passé ni demander un nouvel appairage. Une régie recouverte par la fenêtre publique en plein écran sur le **même** écran peut aussi être considérée comme masquée : placer la sortie sur un autre écran.
+- **Perte du contexte graphique** (pilote réinitialisé, carte graphique sollicitée par une autre application) : même interruption explicite jusqu'à la restauration par le navigateur. Sans nouvelle image valide dans les 10 s, la projection s'arrête avec le message « Image de projection non rétablie dans le délai : projection arrêtée. » ; la relancer avec PROJETER.
+- **Son.** La projection est muette : ni la fenêtre publique ni l'appareil ne reçoivent de son.
+- **Réseau local seulement.** L'appareil reçoit la vidéo directement de l'ordinateur de régie, sans service Internet ni serveur relais. Il faut donc un réseau qui laisse les appareils communiquer entre eux.
+- **Erreurs.** Chaque refus ou échec est expliqué dans le message du pupitre et sous l'aperçu : fenêtre bloquée, écran retiré, service injoignable, code expiré, connexion directe impossible, image non rétablie. Une préparation qui échoue ne remplace jamais une projection déjà en cours.
+
+Voir les [exigences et étapes](../CAMERAS_VIRTUELLES_SPEC.md), la [décision de projection](decisions/0007-projection-et-camera-generale.md) et les rapports [T23](validation/T23.md) et [T24](validation/T24.md).
 
 ## Prise en main des fonctions disponibles
 
@@ -30,10 +59,23 @@ ZQSD et les flèches déplacent l’observateur. Glisser avec le bouton gauche p
 
 Dans **AIDE**, le profil **Réduite** utilise des textures 512 × 288 au lieu de 1024 × 576. Le changement conserve les affectations et remplace les images ensemble lorsque le nouveau profil est prêt. Si une source ne se prépare pas, le panneau affiche une erreur et conserve les images précédentes. Au démarrage, un écran sans source affiche **SANS SIGNAL**.
 
+## Choisir un effet dans la galerie
+
+Toutes les commandes des passages sont réunies dans la galerie **Effets de transition** ; le pupitre 3D n'a plus de page TRANSITIONS. Le bouton, sous le titre en haut à gauche, affiche l'effet préparé et ouvre la galerie en haut à droite. Elle ne bloque pas la régie : les caméras, les écrans cibles et **DIFFUSER** restent utilisables sur le pupitre pendant qu'elle est ouverte.
+
+- **Voir les effets avec les vraies images** : galerie ouverte, cliquer une caméra (sur le pupitre ou son boîtier). Toutes les vignettes rejouent alors chaque effet avec deux images fixes réelles : **A**, la source actuelle du premier écran coché, et **B**, la caméra sélectionnée (étiquettes C1, C4…). Les images sont prises au moment du choix ; elles ne suivent pas le mouvement du concert et ne ralentissent pas la régie. Les cartes sont classées en Essentiels, Grilles, Graphiques et Trajet ; survoler une carte affiche sa phrase d'explication.
+- **Attacher un effet à une caméra** : sélectionner la caméra, puis cliquer l'effet. La ligne sous le titre confirme « C4 · effet attaché : Glitch », et « Effets attachés » résume toutes les caméras. Chaque caméra garde son effet et ses réglages (durée, direction, grille) : en la sélectionnant de nouveau, son effet est préparé, et **DIFFUSER** le joue. Une caméra sans effet est rejointe par une **coupe**. Rien ne part à l'antenne tant que DIFFUSER n'est pas pressé.
+- **Retirer l'effet** : **double-clic** sur l'effet choisi de la caméra sélectionnée. Elle revient à la coupe ; les effets des autres caméras sont conservés.
+- **Régler** : en haut de la galerie, sous le nom de l'effet préparé, se trouvent **DURÉE − / +**, **DIRECTION** (volet), **RÉGLAGES GRILLE** ou **RÉGLAGES EFFET**, **POINTS DU TRAJET** et **SÉQUENCE**. Ils fonctionnent comme décrit dans les sections suivantes. Un réglage grisé reste cliquable et explique pourquoi il ne s'applique pas.
+- **Annuler** : **ANNULER TRANSITION** reste dans la galerie pendant le passage.
+- **Fermer** : **Échap** (dans la galerie), le bouton × ou un nouvel appui sur **Effets de transition**. L'effet et ses réglages restent préparés.
+
+Si le système demande moins d'animations, les vignettes montrent A et B côte à côte, sans mouvement.
+
 ## Passer par un fondu ou un volet
 
-1. Ouvrir **TRANSITIONS**, en haut à droite du pupitre. Les caméras et les écrans cibles restent accessibles ; les commandes de cadrage sont remplacées par celles des effets.
-2. Utiliser **EFFET PRÉCÉDENT / SUIVANT** pour choisir **Coupe**, **Fondu enchaîné**, **Fondu au noir** ou **Volet**. Le fondu enchaîné superpose progressivement les deux images ; le fondu au noir marque un noir au milieu du passage ; le volet révèle le nouveau plan depuis un bord.
+1. Ouvrir la galerie **Effets de transition**. Les caméras, les écrans cibles et les commandes de cadrage restent sur le pupitre.
+2. Cliquer la carte **Coupe**, **Fondu enchaîné**, **Fondu au noir** ou **Volet**. Le fondu enchaîné superpose progressivement les deux images ; le fondu au noir marque un noir au milieu du passage ; le volet révèle le nouveau plan depuis un bord.
 3. Régler **DURÉE − / +**, par pas de 100 ms entre 100 et 3 000 ms. La durée initiale d'un effet est de 600 ms. La coupe reste instantanée. Pour le volet, **DIRECTION** parcourt gauche, droite, haut et bas.
 4. Choisir la caméra suivante, cocher les écrans et appuyer sur **DIFFUSER**. La sélection et les réglages seuls ne changent pas les images. Pendant le passage, les participants portent **EN TRANSITION** et l'état indique la progression. Les anciennes affectations restent affichées jusqu'à la présentation finale.
 5. **ANNULER TRANSITION** restaure les sources précédentes de toutes les cibles. Une erreur conserve également le direct antérieur avec une explication. **ÉDITION** retrouve les commandes de cadrage.
@@ -44,7 +86,7 @@ Les deux sources continuent à filmer pendant le mélange. Les caméras particip
 
 ## Rolling Cubes, Mosaïque et Grid Morph
 
-Les trois passages de grille sont accessibles après Volet dans **EFFET SUIVANT**. **Rolling Cubes** simule des blocs tournants qui remplacent chaque portion de A par B. **Mosaïque** révèle les cases par petits fondus successifs. **Grid Morph** déforme les deux images dans chaque case pendant leur remplacement. Ces effets rendent le changement visible et conviennent à une intention graphique.
+Les trois passages de grille sont dans la famille **Grilles** de la galerie. **Rolling Cubes** simule des blocs tournants qui remplacent chaque portion de A par B. **Mosaïque** révèle les cases par petits fondus successifs. **Grid Morph** déforme les deux images dans chaque case pendant leur remplacement. Ces effets rendent le changement visible et conviennent à une intention graphique.
 
 Les valeurs initiales suffisent : grille **8 × 4**, graine **0**, amplitude ou relief **30 %**, durée **600 ms**. Pour un passage plus lisible, commencer par une durée de 1 500 ms et une grille 4 × 2.
 
@@ -54,7 +96,7 @@ Ces réglages préparent la prochaine commande. Le direct ne change qu'après **
 
 ## Glitch, Zoom, volet de luminance et écran partagé
 
-Après Grid Morph, **EFFET SUIVANT** propose **Glitch**, **Zoom**, **Volet de luminance** et **Écran partagé**, puis **Trajet virtuel**. Depuis Coupe, deux pressions sur **EFFET PRÉCÉDENT** arrivent sur Écran partagé. Les quatre effets graphiques utilisent la même durée de 100 à 3 000 ms, la même commande DIFFUSER et la même annulation.
+La famille **Graphiques** de la galerie propose **Glitch**, **Zoom**, **Volet de luminance** et **Écran partagé** ; **Trajet virtuel** a sa propre famille. Les quatre effets graphiques utilisent la même durée de 100 à 3 000 ms, la même commande DIFFUSER et la même annulation.
 
 | Effet | Résultat et réglages |
 | --- | --- |
@@ -85,7 +127,7 @@ Une coupe peut paraître naturelle si elle correspond à une action ou si les de
 
 Le **Trajet virtuel** déplace un point de vue temporaire entre le cadrage actuellement diffusé et celui de la caméra sélectionnée. Les neuf caméras restent en place. Le mode rejoint les onze passages 2D dans le catalogue du pupitre.
 
-1. Choisir la caméra d'arrivée, cocher les écrans cibles et ouvrir **TRANSITIONS**. Depuis Coupe, **EFFET PRÉCÉDENT** choisit directement Trajet virtuel.
+1. Choisir la caméra d'arrivée, cocher les écrans cibles, ouvrir **Effets de transition** et cliquer la carte **Trajet virtuel**.
 2. Régler la durée par écran avec **DURÉE − / +** : 2 secondes par défaut, de 500 à 10 000 ms, par pas de 500 ms. **Séquentiel** indique que les cibles seront parcourues successivement. **SÉQUENCE** choisit l'ordre et le délai, Centre → Gauche → Droite et 0 ms par défaut, filtrés selon la sélection et les écrans déjà sur B. La table des routes ne sera validée qu'à la fin de toute la commande.
 3. Sans point intermédiaire, le trajet est direct. **POINTS DU TRAJET** ouvre une page dédiée. **AJOUTER UN POINT** crée d'abord le milieu entre départ et arrivée ; les ajouts suivants copient le dernier point. **POINT SUIVANT** choisit le point à modifier, **AXE X/Y/Z** choisit sa coordonnée et les touches **−/+ 0,5 m** la modifient. **SUPPRIMER POINT** le retire. Trois points au maximum, soumis aux mêmes bornes spatiales que les caméras. **RETOUR EFFETS** retrouve les commandes de durée et de mode.
 4. **TESTER L'EFFET** parcourt seulement le moniteur depuis l'écran ciblé de plus petit numéro. Le texte **Trajet Cn → Cm · Vue temporaire** distingue cette vue de l'aperçu simple de B. Le direct reste inchangé. À la fin ou avec **ARRÊTER LE TEST**, l'aperçu de B revient. Modifier la sélection ou lancer une diffusion interrompt ce test.
@@ -97,7 +139,7 @@ Les positions ralentissent au départ, à l'arrivée et aux points intermédiair
 
 ## Orchestrer plusieurs écrans
 
-Dans **TRANSITIONS**, ouvrir **SÉQUENCE**. Le bouton **MODE SIMULTANÉ / MODE DÉCALÉ** bascule entre un départ commun et des passages successifs. **ORDRE DES ÉCRANS** parcourt les six permutations : 3 → 1 → 2, 1 → 2 → 3, 2 → 3 → 1, 3 → 2 → 1, 2 → 1 → 3 et 1 → 3 → 2. **1 = gauche, 2 = droite, 3 = centre**. **DÉLAI − / + 100 ms** règle l'attente entre la fin d'un écran et le début du suivant, de 0 à 1 000 ms. L'ordre et le délai sont grisés en simultané. **RETOUR EFFETS** retrouve le catalogue et sa durée par écran.
+Dans la galerie **Effets de transition**, ouvrir **SÉQUENCE**. Le bouton **MODE SIMULTANÉ / MODE DÉCALÉ** bascule entre un départ commun et des passages successifs. **ORDRE DES ÉCRANS** parcourt les six permutations : 3 → 1 → 2, 1 → 2 → 3, 2 → 3 → 1, 3 → 2 → 1, 2 → 1 → 3 et 1 → 3 → 2. **1 = gauche, 2 = droite, 3 = centre**. **DÉLAI − / + 100 ms** règle l'attente entre la fin d'un écran et le début du suivant, de 0 à 1 000 ms. L'ordre et le délai sont grisés en simultané. **RETOUR EFFETS** retrouve le catalogue et sa durée par écran.
 
 Le résumé affiche l'ordre effectif et la durée totale avant **DIFFUSER**. Les écrans décochés et ceux déjà sur la destination sont ignorés. Exemple : un fondu de 600 ms, trois écrans à changer et un délai de 200 ms donnent **2 200 ms** en décalé, contre **600 ms** en simultané. Avec seulement deux écrans à changer, le total devient **1 400 ms**. Une coupe a une durée par écran nulle : trois coupes séparées de 200 ms durent 400 ms ; à délai nul elles se produisent ensemble.
 

@@ -3,7 +3,7 @@ import { Scene } from '@babylonjs/core/scene.js';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera.js';
 import type { Page } from '@playwright/test';
-import { panelButtons, panelPlacement } from '../../src/domain/direction/panelLayout';
+import { galleryCommandIds, panelButtons, panelPlacement } from '../../src/domain/direction/panelLayout';
 import type { PanelButtonId } from '../../src/domain/direction/panelLayout';
 import { observerView } from '../../src/domain/cameras/observerView';
 
@@ -18,6 +18,30 @@ export function panelButtonPosition(id: PanelButtonId) {
     return { x: position.x, y: position.y };
   } finally { scene.dispose(); engine.dispose(); }
 }
+/**
+ * Presses a director command where the user finds it: on the 3D panel, or in the HTML effect gallery for the
+ * passage commands (TRANSITIONS opens or closes that gallery; EFFET PRÉCÉDENT / SUIVANT stay reachable there
+ * through the panel commands, the gallery itself choosing by card).
+ */
 export async function clickPanel(page: Page, id: PanelButtonId) {
+  if (id === 'transition-page') { await page.locator('#transition-gallery-open').dispatchEvent('click'); return; }
+  if (id === 'transition-prev' || id === 'transition-next') {
+    const modes = await page.locator('#transition-gallery [data-transition-mode]').evaluateAll((cards) => cards.map((card) => ({ mode: (card as HTMLElement).dataset.transitionMode!, on: card.getAttribute('aria-pressed') === 'true' })));
+    const index = modes.findIndex((card) => card.on);
+    await page.locator(`#transition-gallery [data-transition-mode="${modes[(index + (id === 'transition-next' ? 1 : -1) + modes.length) % modes.length].mode}"]`).click();
+    return;
+  }
+  if (galleryCommandIds.has(id)) {
+    // A refused setting stays pressable (aria-disabled) to explain its reason, as on the 3D panel.
+    const button = page.locator(`#transition-gallery [data-panel-command="${id}"]`);
+    await button.waitFor({ state: 'visible' }); await button.click({ force: true }); return;
+  }
   const point = panelButtonPosition(id); await page.mouse.click(point.x, point.y);
+}
+/** Attaches the named effect to the selected camera from the gallery (opened if needed). */
+export async function chooseEffect(page: Page, name: string) {
+  if ((await page.locator('#transition-gallery-open').getAttribute('aria-expanded')) !== 'true') await clickPanel(page, 'transition-page');
+  const card = page.locator(`#transition-gallery [data-transition-mode]`).filter({ has: page.locator('.effect-name', { hasText: new RegExp(`^${name}$`) }) });
+  await card.click();
+  await page.locator('#transition-status').filter({ hasText: `Transition préparée : ${name} ·` }).waitFor({ state: 'attached', timeout: 30_000 });
 }

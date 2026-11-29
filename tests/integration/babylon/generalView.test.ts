@@ -79,7 +79,8 @@ describe('general projection view (NullEngine: assembly and lifecycle only, no p
       const seen: unknown[] = []; view.subscribe((texture) => seen.push(texture));
       const preview = view.retain('projection-preview', projectionProfiles.standard, signal());
       const destination = view.retain('projection-destination-1', projectionProfiles.standard, signal());
-      expect(destination.texture).toBe(preview.texture);
+      const shared = preview.texture;
+      expect(destination.texture).toBe(shared);
       expect(scene.customRenderTargets).toEqual([preview.texture]);
       expect(preview.texture?.getSize()).toEqual({ width: 1280, height: 720 });
       const target = scene.customRenderTargets[0];
@@ -93,7 +94,9 @@ describe('general projection view (NullEngine: assembly and lifecycle only, no p
       destination.dispose();
       expect(scene.customRenderTargets).toHaveLength(0);
       expect(view.texture()).toBeNull();
-      expect(seen).toEqual([preview.texture, null]);
+      expect(seen).toEqual([shared, null]);
+      expect(preview.texture).toBeNull();
+      expect(view.allocations()).toEqual({ created: 1, released: 1, live: 0, profile: null });
       view.dispose();
     } finally { close(); }
   });
@@ -188,6 +191,119 @@ describe('presentation frames of the general view', () => {
       expect(read.mock.calls.length).toBe(calls);
       expect(view.counters()).toMatchObject({ copies: 0, presentationDraws: 0 });
       lease.dispose(); view.dispose(); clock.mockRestore();
+    } finally { close(); }
+  });
+});
+
+describe('projection profile rebuild and recovery (T24)', () => {
+  /** Feeds whose readiness is decided by the test; sizes record each allocation. */
+  function controlled(scene: Scene) {
+    const pending: Array<{ size: { width: number; height: number }; resolve(): void; reject(error: Error): void }> = [];
+    const view = createGeneralView(scene, pose, (target, camera, size, include) => {
+      const feed = createCameraFeed(target, camera, size, include); void feed.ready.catch(() => undefined);
+      const ready = new Promise<void>((resolve, reject) => pending.push({ size: size!, resolve, reject }));
+      void ready.catch(() => undefined);
+      return { ...feed, ready };
+    });
+    return { view, pending };
+  }
+  const sizes = (scene: Scene) => scene.customRenderTargets.map((target) => target.getSize());
+
+  it('rebuilds the single pass at the new profile (break before make) and leases follow it', async () => {
+    const { scene, close } = setup();
+    try {
+      const { view, pending } = controlled(scene);
+      const preview = view.retain('projection-preview', projectionProfiles.standard, signal());
+      pending[0].resolve(); await preview.ready;
+      const seen: unknown[] = []; view.subscribe((texture) => seen.push(texture));
+      const result = view.reconfigure(projectionProfiles.reduced, signal());
+      // Never two general passes: the capture budget is not exceeded during the change.
+      expect(sizes(scene)).toEqual([{ width: 640, height: 360 }]);
+      expect(view.counters().scenePasses).toBe(1);
+      pending[1].resolve();
+      await expect(result).resolves.toEqual({ ok: true });
+      expect(preview.texture).toBe(scene.customRenderTargets[0]);
+      expect(seen).toEqual([null, scene.customRenderTargets[0]]);
+      expect(view.allocations()).toEqual({ created: 2, released: 1, live: 1, profile: projectionProfiles.reduced });
+      expect(() => view.retain('other', projectionProfiles.standard, signal())).toThrow('Un seul profil');
+      await expect(view.reconfigure(projectionProfiles.reduced, signal())).resolves.toEqual({ ok: true });
+      expect(view.allocations().created).toBe(2);
+      preview.dispose();
+      expect(view.allocations()).toMatchObject({ live: 0, profile: null });
+      // Without consumer, nothing is rebuilt: the next lease uses its own profile.
+      await expect(view.reconfigure(projectionProfiles.standard, signal())).resolves.toEqual({ ok: true });
+      expect(scene.customRenderTargets).toHaveLength(0);
+      view.dispose();
+    } finally { close(); }
+  });
+
+  it('restores the previous profile after a failed or cancelled rebuild', async () => {
+    const { scene, close } = setup();
+    try {
+      const { view, pending } = controlled(scene);
+      const lease = view.retain('projection-destination-1', projectionProfiles.standard, signal());
+      pending[0].resolve(); await lease.ready;
+      const failed = view.reconfigure(projectionProfiles.reduced, signal());
+      pending[1].reject(new Error('Shader refusé.'));
+      await vi.waitFor(() => expect(pending).toHaveLength(3));
+      expect(pending[2].size).toEqual({ width: 1280, height: 720 });
+      pending[2].resolve();
+      await expect(failed).resolves.toEqual({ ok: false, reason: 'Shader refusé.', restored: true });
+      expect(sizes(scene)).toEqual([{ width: 1280, height: 720 }]);
+
+      const abort = new AbortController();
+      const cancelled = view.reconfigure(projectionProfiles.reduced, abort.signal);
+      abort.abort();
+      await vi.waitFor(() => expect(pending).toHaveLength(5));
+      pending[4].resolve();
+      await expect(cancelled).resolves.toEqual({ ok: false, reason: 'Changement de profil annulé.', restored: true });
+      expect(view.allocations()).toEqual({ created: 5, released: 4, live: 1, profile: projectionProfiles.standard });
+      lease.dispose(); view.dispose();
+    } finally { close(); }
+  });
+
+  it('reports an unrestored image when the previous profile fails too, leaving no pass behind', async () => {
+    const { scene, close } = setup();
+    try {
+      const { view, pending } = controlled(scene);
+      const lease = view.retain('projection-preview', projectionProfiles.standard, signal());
+      pending[0].resolve(); await lease.ready;
+      const result = view.reconfigure(projectionProfiles.reduced, signal());
+      pending[1].reject(new Error('Mémoire graphique insuffisante.'));
+      await vi.waitFor(() => expect(pending).toHaveLength(3));
+      pending[2].reject(new Error('Contexte perdu.'));
+      await expect(result).resolves.toEqual({ ok: false, reason: 'Mémoire graphique insuffisante.', restored: false });
+      expect(scene.customRenderTargets).toHaveLength(0);
+      expect(view.allocations()).toMatchObject({ created: 3, released: 3, live: 0 });
+      lease.dispose(); view.dispose();
+    } finally { close(); }
+  });
+
+  it('waits for two rendered frames of a ready general image before reporting a valid image again', async () => {
+    const { scene, close } = setup();
+    try {
+      const view = createGeneralView(scene, pose);
+      const lease = view.retain('projection-preview', projectionProfiles.reduced, signal());
+      const texture = scene.customRenderTargets[0];
+      const ready = vi.spyOn(texture, 'isReadyForRendering').mockReturnValue(false);
+      const observers = scene.onAfterRenderObservable.observers.length;
+      let valid = false;
+      void view.nextImage(signal()).then(() => { valid = true; });
+      const frame = async () => { scene.onAfterRenderObservable.notifyObservers(scene); await Promise.resolve(); };
+      await frame(); await frame();
+      expect(valid).toBe(false);
+      ready.mockReturnValue(true);
+      await frame();
+      expect(valid).toBe(false);
+      await frame();
+      expect(valid).toBe(true);
+      expect(scene.onAfterRenderObservable.observers.filter((o) => !o._willBeUnregistered)).toHaveLength(observers);
+      const abort = new AbortController();
+      const waiting = view.nextImage(abort.signal);
+      abort.abort();
+      await expect(waiting).rejects.toThrow('annulée');
+      lease.dispose(); view.dispose();
+      await expect(view.nextImage(signal())).rejects.toThrow('arrêtée');
     } finally { close(); }
   });
 });

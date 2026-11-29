@@ -1,9 +1,14 @@
-export type PanelButtonId = SequenceButtonId | `camera-${number}` | `screen-${number}` | 'all' | 'broadcast' | 'move' | 'rotate' | 'fov-minus' | 'fov-plus' | 'aim' | 'reset' | 'aids' | 'pause' | 'home' | 'help' | 'transition-page' | 'transition-prev' | 'transition-next' | 'duration-minus' | 'duration-plus' | 'wipe-direction' | 'cancel-transition' | 'grid-size' | 'grid-strength' | 'seed-minus' | 'seed-plus' | 'preview-toggle' | 'preview-test' | 'preview-cancel' | 'travel-point' | 'travel-add' | 'travel-remove' | 'travel-axis' | 'travel-minus' | 'travel-plus' | 'travel-back' | 'travel-cancel' | 'projection-preview' | 'projection-page' | 'projection-output' | 'projection-start' | ProjectionButtonId;
+export type PanelButtonId = SequenceButtonId | `camera-${number}` | `screen-${number}` | 'all' | 'broadcast' | 'move' | 'rotate' | 'fov-minus' | 'fov-plus' | 'aim' | 'reset' | 'aids' | 'pause' | 'home' | 'help' | 'transition-page' | 'transition-prev' | 'transition-next' | 'duration-minus' | 'duration-plus' | 'wipe-direction' | 'cancel-transition' | 'grid-size' | 'grid-strength' | 'seed-minus' | 'seed-plus' | 'preview-toggle' | 'preview-test' | 'preview-cancel' | 'travel-point' | 'travel-add' | 'travel-remove' | 'travel-axis' | 'travel-minus' | 'travel-plus' | 'travel-back' | 'travel-cancel' | 'projection-preview' | 'projection-page' | 'projection-output' | 'projection-start' | 'projection-receiver' | 'projection-reject' | ProjectionButtonId;
 export type ProjectionButtonId = `projection-${ProjectionCommand}`;
 import { projectionCommands } from '../projection/projectionCommands';
 import type { ProjectionCommand } from '../projection/projectionCommands';
 export interface PanelButtonDefinition { id: PanelButtonId; x: number; y: number; width: number; height: number }
 export type SequenceButtonId = 'sequence-page' | 'sequence-mode' | 'sequence-order' | 'delay-minus' | 'delay-plus' | 'sequence-back' | 'sequence-cancel';
+/**
+ * Passage commands live in the HTML effect gallery, not on the 3D panel: choice, duration, settings, sequence,
+ * travel points and cancellation. `transition-page` opens or closes that gallery.
+ */
+export const galleryCommandIds: ReadonlySet<PanelButtonId> = new Set<PanelButtonId>(['transition-page', 'transition-prev', 'transition-next', 'duration-minus', 'duration-plus', 'wipe-direction', 'cancel-transition', 'grid-size', 'grid-strength', 'seed-minus', 'seed-plus', 'travel-point', 'travel-add', 'travel-remove', 'travel-axis', 'travel-minus', 'travel-plus', 'travel-back', 'travel-cancel', 'sequence-page', 'sequence-mode', 'sequence-order', 'delay-minus', 'delay-plus', 'sequence-back', 'sequence-cancel']);
 export const panelPlacement = { position: [9.3, 3.6, -12] as const, tilt: 0.35, width: 13, height: 8.2 };
 export const previewPlacement = { x: -13.3, screenY: 1.45, width: 3.8 } as const;
 /** General projection preview, left of the T16 monitor; same board size. */
@@ -24,6 +29,9 @@ export const panelButtons: readonly PanelButtonDefinition[] = [
   { id: 'projection-preview', x: projectionPreviewPlacement.x, y: -0.9, width: projectionPreviewPlacement.width, height: 0.65 },
   { id: 'projection-output', x: projectionPreviewPlacement.x, y: -1.75, width: projectionPreviewPlacement.width, height: 0.65 },
   { id: 'projection-start', x: projectionPreviewPlacement.x, y: -2.6, width: projectionPreviewPlacement.width, height: 0.65 },
+  // Receiver mode (T23): AUTORISER / NOUVEAU CODE and REFUSER, shown only with a receiver session or output.
+  { id: 'projection-receiver', x: projectionPreviewPlacement.x - 0.975, y: -3.45, width: 1.85, height: 0.65 },
+  { id: 'projection-reject', x: projectionPreviewPlacement.x + 0.975, y: -3.45, width: 1.85, height: 0.65 },
   // PROJECTION page: shares the tab slot of SÉQUENCE (never visible together) and a 3 × 4 grid replacing the edit controls.
   { id: 'projection-page', x: 1.05, y: 3.65, width: 2.95, height: 0.5 },
   ...projectionCommands.map((command, index) => ({ id: `projection-${command}` as PanelButtonId, x: 0.6 + index % 3 * 2.05, y: 0.41 - Math.floor(index / 3) * 0.84, width: 1.9, height: 0.65 })),

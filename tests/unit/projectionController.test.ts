@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ProjectionController } from '../../src/application/commands/projectionController';
-import type { DestinationEvent, DestinationHandle, DestinationPort, DestinationRequest, GeneralViewLease, GeneralViewPort, ProjectionClock } from '../../src/application/ports/projection';
+import type { DestinationEvent, DestinationHandle, DestinationPort, DestinationRequest, GeneralViewLease, GeneralViewPort, ProjectionClock, ReconfigureResult } from '../../src/application/ports/projection';
+import type { ProjectionProfile } from '../../src/domain/rendering/projectionBudget';
 import type { TravelPose } from '../../src/domain/cameras/travelPath';
 import type { TravelObstacle } from '../../src/domain/cameras/travelCollision';
 import { generalFraming, interpolateFraming, projectionPosition } from '../../src/domain/projection/projectionFraming';
 import type { ProjectionDestinationKind } from '../../src/domain/projection/projectionSession';
 import { createConcertTravelObstacles } from '../../src/domain/concert/travelObstacles';
+import { recoveryNotices, sourceNotices } from '../../src/domain/projection/projectionRecovery';
+import { projectionProfiles } from '../../src/domain/rendering/projectionBudget';
 
 interface Deferred<T = void> { promise: Promise<T>; resolve(value: T): void; reject(error: unknown): void }
 function deferred<T = void>(): Deferred<T> {
@@ -54,6 +57,26 @@ class FakeView implements GeneralViewPort<string> {
   }
   setPose(pose: TravelPose) { this.poses.push(pose); }
   counters() { return { scenePasses: this.leases.size ? 1 : 0, copies: 0, presentationDraws: 0, captures: 0, encoders: 0, tracks: 0 }; }
+  /** Profile rebuilds: resolved by the test (`reconfiguring`), or immediately when `autoReconfigure` is set. */
+  reconfigured: ProjectionProfile[] = [];
+  reconfiguring: Deferred<ReconfigureResult> | null = null;
+  reconfigureSignal: AbortSignal | null = null;
+  autoReconfigure: ReconfigureResult | null = { ok: true };
+  reconfigure(profile: ProjectionProfile, signal: AbortSignal) {
+    this.reconfigured.push(profile); this.reconfigureSignal = signal;
+    if (this.autoReconfigure) return Promise.resolve(this.autoReconfigure);
+    this.reconfiguring = deferred<ReconfigureResult>();
+    return this.reconfiguring.promise;
+  }
+  /** Valid images after a pause: resolved by the test with `image()`. */
+  waiting: { resolve(): void; signal: AbortSignal }[] = [];
+  nextImage(signal: AbortSignal) {
+    return new Promise<void>((resolve, reject) => {
+      this.waiting.push({ resolve, signal });
+      signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
+    });
+  }
+  image() { const waiting = this.waiting.splice(0); waiting.forEach((entry) => entry.resolve()); return waiting.length; }
 }
 
 class FakeHandle implements DestinationHandle {
@@ -65,6 +88,9 @@ class FakeHandle implements DestinationHandle {
   subscribe(listener: (event: DestinationEvent) => void) { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
   emit(event: DestinationEvent) { [...this.listeners].forEach((listener) => listener(event)); }
   close() { this.closed++; }
+  pauses: (string | null)[] = [];
+  pause(reason: string) { this.pauses.push(reason); }
+  resume() { this.pauses.push(null); }
 }
 class FakeDestination implements DestinationPort<string> {
   handles: FakeHandle[] = [];
@@ -330,5 +356,207 @@ describe('projection controller', () => {
     await expect(opening).rejects.toThrow('Première image générale non prête.');
     expect(view.leases.size).toBe(0);
     expect(controller.snapshot().session.phase).toBe('inactive');
+  });
+});
+
+describe('projection robustness (T24)', () => {
+  const projecting = async (f: ReturnType<typeof setup>) => {
+    const started = f.controller.project('local-window');
+    await flush();
+    f.window.last.frame.resolve();
+    expect(await started).toEqual({ ok: true });
+    return f.window.last;
+  };
+
+  it('interrupts the projection on a GPU loss and resumes only after a valid new image', async () => {
+    const f = setup();
+    const handle = await projecting(f);
+    f.controller.pauseSource('gpu');
+    f.controller.pauseSource('gpu');
+    expect(f.controller.snapshot()).toMatchObject({ witness: 'Projection interrompue', sourcePaused: true, session: { phase: 'interrupted', reason: sourceNotices.gpu } });
+    expect(handle.pauses).toEqual([sourceNotices.gpu]);
+    const resuming = f.controller.resumeSource('gpu');
+    await flush();
+    // Restored context but no image yet: still interrupted, never a blank image claimed live.
+    expect(f.controller.snapshot().witness).toBe('Projection interrompue');
+    f.clock.time += 120;
+    expect(f.view.image()).toBe(1);
+    await resuming;
+    expect(f.controller.snapshot()).toMatchObject({ witness: 'En projection', sourcePaused: false, notice: null, session: { phase: 'projecting', reason: null } });
+    expect(handle.pauses).toEqual([sourceNotices.gpu, null]);
+    expect(f.controller.measurements()).toMatchObject({ interruptions: 1, recovery: { count: 1, lastMs: 120 }, preparation: { count: 1 } });
+    expect(handle.closed).toBe(0);
+  });
+
+  it('stops with an explicit reason when no valid image comes back in time', async () => {
+    const f = setup();
+    const handle = await projecting(f);
+    f.controller.pauseSource('hidden');
+    const resuming = f.controller.resumeSource('hidden');
+    await flush();
+    await f.clock.advance(10_000);
+    await resuming;
+    expect(f.controller.snapshot()).toMatchObject({ witness: 'Local uniquement', session: { phase: 'inactive', reason: recoveryNotices.noImage } });
+    expect(handle.closed).toBe(1);
+    expect(f.view.leases.size).toBe(0);
+    expect(f.clock.pending).toBe(0);
+  });
+
+  it('keeps the projection interrupted until both the image and the destination are back', async () => {
+    const f = setup();
+    const handle = await projecting(f);
+    handle.emit({ type: 'interrupted', reason: 'Écran retiré.' });
+    f.controller.pauseSource('hidden');
+    expect(f.controller.snapshot().session.reason).toBe(sourceNotices.hidden);
+    const resuming = f.controller.resumeSource('hidden');
+    await flush(); f.view.image(); await resuming;
+    // The image is valid again but the screen is still missing: explain that.
+    expect(f.controller.snapshot().session).toMatchObject({ phase: 'interrupted', reason: 'Écran retiré.' });
+    handle.emit({ type: 'resumed' });
+    expect(f.controller.snapshot().session.phase).toBe('projecting');
+
+    f.controller.pauseSource('gpu');
+    handle.emit({ type: 'interrupted', reason: 'Écran retiré.' });
+    handle.emit({ type: 'resumed' });
+    // The destination is back but the GPU image is not: still interrupted, for the GPU reason.
+    expect(f.controller.snapshot().session).toMatchObject({ phase: 'interrupted', reason: sourceNotices.gpu });
+    const resuming2 = f.controller.resumeSource('gpu');
+    await flush(); f.view.image(); await resuming2;
+    expect(f.controller.snapshot().session.phase).toBe('projecting');
+    expect(f.controller.measurements().interruptions).toBe(2);
+  });
+
+  it('explains the most serious pause first and refuses to start a destination on a paused image', async () => {
+    const f = setup();
+    f.controller.pauseSource('hidden');
+    f.controller.pauseSource('gpu');
+    expect(f.controller.snapshot().notice).toBe(sourceNotices.gpu);
+    expect(await f.controller.project('local-window')).toEqual({ ok: false, reason: `${recoveryNotices.paused} (${sourceNotices.gpu})` });
+    expect(f.window.requests).toHaveLength(0);
+    expect(f.controller.snapshot().session.revision).toBe(0);
+    await f.controller.resumeSource('gpu');
+    expect(f.controller.snapshot().notice).toBe(sourceNotices.hidden);
+    // No consumer: nothing to wait for.
+    await f.controller.resumeSource('hidden');
+    expect(f.controller.snapshot()).toMatchObject({ notice: null, sourcePaused: false });
+    expect(f.view.waiting).toHaveLength(0);
+  });
+
+  it('does not fail a pending pairing when the régie tab is briefly hidden', async () => {
+    const f = setup();
+    const result = f.controller.project('receiver');
+    await flush();
+    f.controller.pauseSource('hidden');
+    expect(f.controller.snapshot().session.phase).toBe('awaiting-pairing');
+    const resuming = f.controller.resumeSource('hidden');
+    await flush(); f.view.image(); await resuming;
+    f.receiver.last.emit({ type: 'paired' });
+    f.receiver.last.frame.resolve();
+    expect(await result).toEqual({ ok: true });
+    expect(f.receiver.handles).toHaveLength(1);
+  });
+
+  it('applies a profile to the next consumer when nothing holds the image', async () => {
+    const f = setup();
+    expect(await f.controller.setProfile('reduced')).toEqual({ ok: true });
+    expect(f.view.reconfigured).toEqual([]);
+    expect(f.controller.snapshot()).toMatchObject({ profile: projectionProfiles.reduced, notice: 'Profil de projection : réduit 640 × 360.' });
+    await projecting(f);
+    expect(f.window.requests[0].profile).toBe(projectionProfiles.reduced);
+    expect(await f.controller.setProfile('reduced')).toEqual({ ok: true });
+    await expect(f.controller.setProfile('ultra')).rejects.toThrow('inconnu');
+  });
+
+  it('rebuilds the image during projection with an explicit interruption, then resumes', async () => {
+    const f = setup();
+    const handle = await projecting(f);
+    f.view.autoReconfigure = null;
+    const changing = f.controller.setProfile('reduced');
+    expect(f.controller.snapshot()).toMatchObject({ profileChanging: true, witness: 'Projection interrompue', session: { reason: sourceNotices.profile } });
+    expect(handle.pauses).toEqual([sourceNotices.profile]);
+    expect(await f.controller.setProfile('standard')).toEqual({ ok: false, reason: recoveryNotices.changing });
+    f.clock.time += 300;
+    f.view.reconfiguring!.resolve({ ok: true });
+    await flush(); f.view.image(); await changing;
+    expect(f.view.reconfigured).toEqual([projectionProfiles.reduced]);
+    // The witness stays visible while projecting; the reduced profile is shown on the preview label.
+    expect(f.controller.snapshot()).toMatchObject({ profile: projectionProfiles.reduced, profileChanging: false, witness: 'En projection', notice: null });
+    expect(handle.pauses).toEqual([sourceNotices.profile, null]);
+    expect(f.controller.measurements()).toMatchObject({ profileChange: { count: 1, lastMs: 300 }, failedProfileChanges: 0 });
+    expect(handle.closed).toBe(0);
+    expect(f.clock.pending).toBe(0);
+  });
+
+  it('keeps the previous profile when the rebuild fails or times out', async () => {
+    const f = setup();
+    await projecting(f);
+    f.view.autoReconfigure = { ok: false, reason: 'Shader refusé.', restored: true };
+    const failing = f.controller.setProfile('reduced');
+    await flush(); f.view.image();
+    expect(await failing).toEqual({ ok: false, reason: 'Changement de profil impossible : profil standard 1280 × 720 conservé (Shader refusé.).' });
+    expect(f.controller.snapshot()).toMatchObject({ profile: projectionProfiles.standard, witness: 'En projection' });
+
+    f.view.autoReconfigure = null;
+    const slow = f.controller.setProfile('reduced');
+    await flush();
+    await f.clock.advance(10_000);
+    // The renderer is asked to give up and restore the previous profile.
+    expect(f.view.reconfigureSignal?.aborted).toBe(true);
+    f.view.reconfiguring!.resolve({ ok: false, reason: 'Changement de profil annulé.', restored: true });
+    await flush(); f.view.image();
+    expect(await slow).toEqual({ ok: false, reason: 'Changement de profil impossible : profil standard 1280 × 720 conservé (nouveau profil non prêt dans le délai).' });
+    expect(f.controller.measurements().failedProfileChanges).toBe(2);
+    expect(f.controller.snapshot().profile).toBe(projectionProfiles.standard);
+  });
+
+  it('stops everything explicitly when neither profile gives an image back', async () => {
+    const f = setup();
+    await f.controller.openPreview();
+    const handle = await projecting(f);
+    f.view.autoReconfigure = { ok: false, reason: 'Contexte perdu.', restored: false };
+    const result = await f.controller.setProfile('reduced');
+    expect(result.ok).toBe(false);
+    expect(handle.closed).toBe(1);
+    expect(f.view.leases.size).toBe(0);
+    expect(f.controller.snapshot()).toMatchObject({ sourcePaused: false, profileChanging: false, previewReady: false, session: { phase: 'inactive' } });
+    expect(f.controller.snapshot().notice).toContain('non rétabli : projection arrêtée (Contexte perdu.)');
+  });
+
+  it('refuses a profile change during a request, and cancels a change on dispose', async () => {
+    const f = setup();
+    void f.controller.project('receiver');
+    await flush();
+    expect(await f.controller.setProfile('reduced')).toEqual({ ok: false, reason: recoveryNotices.pending });
+    f.controller.stop(); f.controller.stop();
+    await flush();
+    expect(f.receiver.last.closed).toBe(1);
+    await f.controller.openPreview();
+    f.view.autoReconfigure = null;
+    const changing = f.controller.setProfile('reduced');
+    f.controller.dispose();
+    expect(f.view.reconfigureSignal?.aborted).toBe(true);
+    f.view.reconfiguring!.resolve({ ok: false, reason: 'Changement de profil annulé.', restored: true });
+    expect(await changing).toEqual({ ok: false, reason: 'Changement de profil annulé.' });
+    expect(f.view.leases.size).toBe(0);
+    expect(f.clock.pending).toBe(0);
+    f.controller.pauseSource('gpu');
+    await f.controller.resumeSource('gpu');
+  });
+
+  it('counts failed preparations and returns every resource after repeated cycles', async () => {
+    const f = setup();
+    for (let cycle = 0; cycle < 5; cycle++) {
+      const handle = await projecting(f);
+      f.controller.stop();
+      expect(handle.closed).toBe(1);
+    }
+    f.view.autoReady = false;
+    const failing = f.controller.project('local-window');
+    await flush();
+    await f.clock.advance(10_000);
+    expect((await failing).ok).toBe(false);
+    expect(f.controller.measurements()).toMatchObject({ preparation: { count: 5 }, failedPreparations: 1 });
+    expect(f.view.leases.size).toBe(0);
+    expect(f.clock.pending).toBe(0);
   });
 });

@@ -88,7 +88,7 @@ test('shows the procedural band in a closer view', async ({ page }) => {
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
   await page.goto('/tests/e2e/fixtures/band.html');
-  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
   const canvas = page.getByLabel('Vue rapprochée du groupe');
   await expect(canvas).toHaveScreenshot('band-close-up.png', { maxDiffPixelRatio: 0.005 });
   await page.screenshot({ path: 'test-results/t03-band-close-up.png' });

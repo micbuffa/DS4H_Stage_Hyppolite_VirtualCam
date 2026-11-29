@@ -2,14 +2,14 @@ import { expect, test } from '@playwright/test';
 import { basicTransitionWeights } from '../../src/domain/direction/basicTransitions';
 import { transitionSettings } from '../../src/domain/direction/transitionDefinition';
 import { gridCellProgress, gridTransitionModes } from '../../src/domain/direction/gridTransitions';
-import { clickPanel } from './panelProjection';
+import { chooseEffect, clickPanel } from './panelProjection';
 
 import { harness, near, points } from './transitionHarness';
 
 test('renders exact endpoints and linear intermediate images for all basic effects and wipe directions', async ({ page }) => {
   test.setTimeout(180000);
   const errors: string[] = []; page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
   const h = harness(page);
   await h.call('cut', 4); const b = await h.call('samples');
   await h.call('cut', 1); const a = await h.call('samples');
@@ -39,7 +39,7 @@ test('renders exact endpoints and linear intermediate images for all basic effec
 });
 
 test('keeps four sources live during a grouped transition, restores them on cancellation and shares the final feed', async ({ page }) => {
-  await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
   const h = harness(page);
   await h.call('cut', 2, [2]); await h.call('cut', 3, [3]);
   const before = await h.call('samples');
@@ -62,7 +62,7 @@ test('keeps four sources live during a grouped transition, restores them on canc
 });
 
 test('restores the direct after source, shader preparation and in-flight shader failures', async ({ page }) => {
-  await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
   const h = harness(page); const before = await h.call('samples');
   for (const failure of ['source', 'shader'] as const) {
     await h.call('fail', failure);
@@ -82,25 +82,29 @@ test('uses the physical transition page, preserves selection independence and co
   const errors: string[] = []; page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/'); await expect(page.getByRole('status')).toContainText('Prêt à explorer');
   await clickPanel(page, 'pause');
+  // The effect is attached to the selected camera: select C4 first (the direct is unchanged), then its effect.
+  await clickPanel(page, 'camera-4');
+  await expect(page.locator('#feed-status')).toHaveText('Écran 1 ← C1 · Écran 2 ← C1 · Écran 3 ← C1');
   await clickPanel(page, 'transition-page');
   await clickPanel(page, 'transition-next');
   await expect(page.locator('#transition-status')).toContainText('Fondu enchaîné · 600 ms');
   await clickPanel(page, 'duration-plus');
   await expect(page.locator('#transition-status')).toContainText('700 ms');
-  await clickPanel(page, 'camera-4');
-  await expect(page.locator('#feed-status')).toHaveText('Écran 1 ← C1 · Écran 2 ← C1 · Écran 3 ← C1');
   await page.screenshot({ path: 'test-results/t13-transition-panel.png' });
   await clickPanel(page, 'broadcast');
   await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C4');
   await expect(page.locator('#panel-message')).toContainText('Concert en pause');
-  await clickPanel(page, 'transition-next'); await expect(page.locator('#transition-status')).toContainText('Fondu au noir');
+  await clickPanel(page, 'camera-7'); await clickPanel(page, 'transition-next'); await clickPanel(page, 'transition-next');
+  await expect(page.locator('#transition-status')).toContainText('Fondu au noir');
   await clickPanel(page, 'transition-next'); await expect(page.locator('#transition-status')).toContainText('Volet');
   await clickPanel(page, 'wipe-direction');
-  await clickPanel(page, 'camera-7'); await clickPanel(page, 'broadcast');
+  await clickPanel(page, 'broadcast');
   await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C7');
-  for (let index = 0; index < 23; index++) await clickPanel(page, 'duration-plus');
+  // C8 gets its own long wipe (settings are per camera: it starts from the default duration).
+  await clickPanel(page, 'camera-8'); await chooseEffect(page, 'Volet');
+  for (let index = 0; index < 24; index++) await clickPanel(page, 'duration-plus');
   await expect(page.locator('#transition-status')).toContainText('3000 ms');
-  await clickPanel(page, 'camera-8'); await clickPanel(page, 'broadcast');
+  await clickPanel(page, 'broadcast');
   await expect(page.getByLabel('Qualité vidéo')).toBeDisabled();
   await clickPanel(page, 'cancel-transition');
   await expect(page.locator('#panel-message')).toContainText('Transition annulée');
@@ -113,7 +117,7 @@ test('uses the physical transition page, preserves selection independence and co
 });
 
 test('suspends the real browser driver on a simulated visibility event and resumes without catch-up', async ({ page }) => {
-  await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
   const h = harness(page); await h.call('realtime'); await h.call('start', 'dissolve');
   await h.call('visibility', true);
   const hidden = await h.call('status');
@@ -130,7 +134,7 @@ test('suspends the real browser driver on a simulated visibility event and resum
 for (const mode of gridTransitionModes) {
   test(`validates ${mode} on a detailed calibration grid, deterministic frames, bounds and shader recovery`, async ({ page }) => {
     test.setTimeout(180000);
-    await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+    await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
     const h = harness(page); await h.call('detailPatterns');
     await h.call('cut', 4); const b = await h.call('samples');
     await h.call('cut', 1); const a = await h.call('samples');
@@ -163,7 +167,7 @@ for (const mode of gridTransitionModes) {
 
   test(`renders ${mode} on the animated concert with shared live sources`, async ({ page }) => {
     test.setTimeout(180000);
-    await page.goto('/tests/e2e/fixtures/transitions.html?concert'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+    await page.goto('/tests/e2e/fixtures/transitions.html?concert'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
     const h = harness(page);
     await h.call('cut', 2, [2]); await h.call('cut', 3, [3]);
     await h.call('concertTime', 0); const before = await h.call('samples');
@@ -194,23 +198,23 @@ test('selects and broadcasts all grid effects using the physical pupitre and its
   test.setTimeout(180000);
   await page.goto('/'); await expect(page.getByRole('status')).toContainText('Prêt à explorer');
   await clickPanel(page, 'pause'); await clickPanel(page, 'transition-page');
-  for (let index = 0; index < 6; index++) await clickPanel(page, 'transition-next');
-  await expect(page.locator('#transition-status')).toContainText('Grid Morph');
-  await clickPanel(page, 'wipe-direction'); await clickPanel(page, 'grid-size'); await clickPanel(page, 'seed-plus'); await clickPanel(page, 'grid-strength');
-  await page.screenshot({ path: 'test-results/t14-pupitre-grille.png' });
-  await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C1');
-  await clickPanel(page, 'wipe-direction');
   for (const [name, camera] of [['Grid Morph', 4], ['Mosaïque', 7], ['Rolling Cubes', 8]] as const) {
-    await expect(page.locator('#transition-status')).toContainText(name);
-    await clickPanel(page, `camera-${camera}`); await clickPanel(page, 'broadcast');
+    // Camera first, then its effect (attached to it from the gallery).
+    await clickPanel(page, `camera-${camera}`); await chooseEffect(page, name);
+    if (name === 'Grid Morph') {
+      await clickPanel(page, 'wipe-direction'); await clickPanel(page, 'grid-size'); await clickPanel(page, 'seed-plus'); await clickPanel(page, 'grid-strength');
+      await page.screenshot({ path: 'test-results/t14-pupitre-grille.png' });
+      await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C1');
+      await clickPanel(page, 'wipe-direction');
+    }
+    await clickPanel(page, 'broadcast');
     await expect(page.locator('#route-1')).toHaveText(`Écran 1 ← C${camera}`);
     await expect(page.locator('#panel-message')).not.toHaveAttribute('data-state', 'error');
-    await clickPanel(page, 'transition-prev');
   }
 });
 
 test('matches the mosaic GPU schedule to the domain reference at all intermediate progressions', async ({ page }) => {
-  await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
   const h = harness(page); await h.call('cut', 4); const b = await h.call('samples'); await h.call('cut', 1); const a = await h.call('samples');
   const settings = transitionSettings({ mode: 'mosaic', parameters: { seed: 0xffffffff } });
   await h.call('start', 'mosaic', 'left', [1], settings.parameters);

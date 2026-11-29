@@ -30,7 +30,17 @@ export function createCameraFeed(scene: Scene, camera: Camera, size: FeedSize = 
   texture.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONEVERYFRAME;
   const meshes: AbstractMesh[] = [];
   texture.renderList = meshes;
+  // BabylonJS observes the render list: every push marks the mesh's materials as light-dirty, which forces a
+  // full material preparation of every pass (T25 profile: ~65 % of the régie CPU). Compare first, rebuild
+  // only when the filtered list really changed (metadata may be set after a mesh is created).
   const updateMeshes = () => {
+    let index = 0;
+    for (const mesh of scene.meshes) {
+      if (!include(mesh.metadata)) continue;
+      if (meshes[index] !== mesh) { index = -1; break; }
+      index++;
+    }
+    if (index === meshes.length) return;
     meshes.length = 0;
     for (const mesh of scene.meshes) if (include(mesh.metadata)) meshes.push(mesh);
   };

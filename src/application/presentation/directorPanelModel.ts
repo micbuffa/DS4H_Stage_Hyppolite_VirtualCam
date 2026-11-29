@@ -1,7 +1,7 @@
 import type { CameraSnapshot } from '../../domain/cameras/cameraRegistry';
 import type { DirectorSnapshot } from '../commands/routingDirector';
 import type { EditingSnapshot } from '../commands/cameraEditor';
-import { panelButtons } from '../../domain/direction/panelLayout';
+import { galleryCommandIds, panelButtons } from '../../domain/direction/panelLayout';
 import type { PanelButtonId } from '../../domain/direction/panelLayout';
 import { transitionNames, wipeNames } from '../../domain/direction/basicTransitions';
 import { transitionSettings } from '../../domain/direction/transitionDefinition';
@@ -15,8 +15,9 @@ import type { ProjectionOutputsSnapshot } from '../commands/projectionOutputs';
 import { isProjectionPending, isPublic } from '../../domain/projection/projectionSession';
 import { projectionLabel } from './projectionPanelModel';
 import { isProjectionCommand, projectionCommandLabels } from '../../domain/projection/projectionCommands';
+import type { ReceiverLinkSnapshot } from '../commands/receiverDestination';
 
-export interface PanelButtonState { id: PanelButtonId; label: string; detail: string; enabled: boolean; selected: boolean; onAir: boolean; reason: string; visible: boolean }
+export interface PanelButtonState { id: PanelButtonId; label: string; detail: string; enabled: boolean; selected: boolean; onAir: boolean; reason: string; visible: boolean; /** False for the passage commands, shown in the HTML effect gallery. */ onPanel: boolean }
 export interface DirectorPanelModel {
   buttons: PanelButtonState[];
   selected: string;
@@ -29,16 +30,19 @@ export interface DirectorPanelModel {
   travelPage: boolean;
   sequencePage: boolean;
   transitionLabel: string;
+  /** Passage status for the effect gallery (error first). */
+  transitionMessage: string;
+  /** Effects attached to cameras from the gallery (set by the panel commands). */
+  cameraEffects?: readonly { camera: number; name: string }[];
   previewLabel: string;
   projectionLabel: string;
 }
-export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorSnapshot, editing: EditingSnapshot, helpVisible: boolean, commandError: string | null, paused?: boolean, transitionPage = false, parametersPage = false, preview?: PreviewStatus, travelEditor = { point: 0, axis: 0 }, sequencePage = false, projection?: ProjectionSnapshot, projectionPage = false, outputs?: ProjectionOutputsSnapshot): DirectorPanelModel {
+export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorSnapshot, editing: EditingSnapshot, helpVisible: boolean, commandError: string | null, paused?: boolean, transitionPage = false, parametersPage = false, preview?: PreviewStatus, travelEditor = { point: 0, axis: 0 }, sequencePage = false, projection?: ProjectionSnapshot, projectionPage = false, outputs?: ProjectionOutputsSnapshot, receiver?: ReceiverLinkSnapshot): DirectorPanelModel {
   const camera = cameras.cameras.find((entry) => entry.id === cameras.selectedId)!;
   const targets = direction.targets.join(', ') || 'aucune';
   const settings = direction.settings ?? transitionSettings();
   const transition = direction.transition;
   const busy = direction.pending !== null;
-  projectionPage = projectionPage && !transitionPage;
   sequencePage = sequencePage && transitionPage;
   const sequence = sequencePanelModel(direction);
   const travel = settings.mode === 'virtual-travel', travelPage = transitionPage && parametersPage && travel && !sequencePage;
@@ -80,7 +84,8 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
     const sequenceControl = id.startsWith('sequence-') || id.startsWith('delay-');
     const transitionControl = effectControl || parameterControl || travelControl || sequenceControl || ['wipe-direction', 'cancel-transition'].includes(id);
     const editControl = ['move', 'rotate', 'fov-minus', 'fov-plus', 'aim', 'reset', 'aids', 'pause'].includes(id);
-    let visible = transitionControl ? transitionPage : editControl ? !transitionPage : true;
+    // The gallery (transition page) no longer shares the 3D panel: editing controls stay in place while it is open.
+    let visible = transitionControl ? transitionPage : true;
     if (effectControl && parametersPage || parameterControl && !parametersPage) visible = false;
     if (travelControl) visible = travelPage;
     if (travelPage && (parameterControl || id === 'wipe-direction' || id === 'cancel-transition')) visible = false;
@@ -98,7 +103,20 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
       label = active ? 'ARRÊTER' : 'PROJETER'; detail = active ? 'LA PROJECTION' : ''; onAir = !!session && isPublic(session); selected = active;
       reason = !outputs || !projection ? 'Projection indisponible.' : '';
     }
-    if (id === 'projection-page') { visible = !transitionPage; label = projectionPage ? 'ÉDITION' : 'PROJECTION'; selected = projectionPage; reason = projection ? '' : 'Projection indisponible.'; }
+    if (id === 'projection-receiver' || id === 'projection-reject') {
+      // Receiver keys appear with the APPAREIL RÉSEAU output or an open receiver session.
+      visible = !!receiver && (receiver.phase !== 'idle' || outputs?.selected.kind === 'receiver');
+      const open = !!receiver && receiver.phase !== 'idle' && receiver.phase !== 'opening';
+      if (id === 'projection-receiver') {
+        label = receiver?.candidate ? 'AUTORISER' : 'NOUVEAU CODE'; detail = receiver?.candidate ? 'L’APPAREIL' : receiver?.code ? `CODE ${receiver.code}` : '';
+        selected = !!receiver?.candidate;
+        reason = !open ? 'Aucune session de réception : PROJETER sur APPAREIL RÉSEAU.' : '';
+      } else {
+        label = 'REFUSER'; detail = receiver?.candidate ? 'L’APPAREIL' : '';
+        reason = !open ? 'Aucune session de réception : PROJETER sur APPAREIL RÉSEAU.' : !receiver?.candidate ? 'Aucun appareil en attente d’autorisation.' : '';
+      }
+    }
+    if (id === 'projection-page') { label = projectionPage ? 'ÉDITION' : 'PROJECTION'; selected = projectionPage; reason = projection ? '' : 'Projection indisponible.'; }
     const framingCommand = id.startsWith('projection-') ? id.slice(11) : '';
     if (isProjectionCommand(framingCommand)) {
       visible = projectionPage; label = projectionCommandLabels[framingCommand];
@@ -168,27 +186,37 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
       onAir = true; detail = [selected ? 'SÉLECTION' : '', 'EN TRANSITION'].filter(Boolean).join('\n');
     }
     visible = !!visible;
-    return { id, label, detail, selected, onAir, reason, enabled: !reason, visible };
+    return { id, label, detail, selected, onAir, reason, enabled: !reason, visible, onPanel: !galleryCommandIds.has(id) };
   });
   const error = commandError ?? editing.error ?? direction.error ?? preview?.error;
   const passing = transition?.phase === 'transitioning' || transition?.phase === 'presenting';
   const activity = busy && passing ? `${transition!.plan!.steps.map((step) => `${step.from === null ? 'Sans signal' : `C${step.from}`} → C${transition!.plan!.destination}`).filter((line, index, array) => array.indexOf(line) === index).join(', ')} : ${Math.round((transition!.frame?.progress ?? 0) * 100)} %`
     : busy ? `Préparation de C${direction.pending}…` : transition?.phase === 'cancelled' ? 'Transition annulée · Direct restauré.' : editing.dragging ? 'Geste en cours · Échap annule.' : editing.mode ? `${editing.mode === 'move' ? 'Déplacement monde' : 'Rotation locale'} · Échap quitte.` : `Prêt à diffuser C${camera.id}.`;
+  // Passage status, also shown in the effect gallery while the 3D panel may display the projection page.
+  const transitionMessage = sequencePage ? busy ? `${sequence.progress || activity}\nRoutes validées à la fin du passage` : `${transition?.phase === 'cancelled' ? 'Transition annulée · Direct restauré.\n' : ''}${sequence.prepared}`
+    : `${activity}${travel ? `\nTrajets successifs · ${settings.durationMs} ms${travelPage ? ` · Point ${point ? pointIndex + 1 : 0}/${settings.waypoints.length}` : ''}` : ''}\nCibles : ${targets}${paused ? ' · Concert en pause' : ''}`;
   return {
     buttons, selected: `Sélection : C${camera.id} · FOV ${camera.fovDegrees}°`,
     transitionPage, projectionPage, travelPage, sequencePage, transitionLabel: `${transitionNames[settings.mode] ?? settings.mode} · ${settings.durationMs} ms · ${travel ? 'Séquentiel' : sequence.effective}`,
     previewLabel: previewLabel(preview),
     projectionLabel: projectionLabel(projection),
     routes: ([1, 2, 3] as const).map((id) => `Écran ${id} ← ${direction.routes[id] === null ? 'Sans signal' : `C${direction.routes[id]}`}`),
-    message: error ?? (projectionPage ? projectionMessage(projection, targets, outputs) : sequencePage ? busy ? `${sequence.progress || activity}\nRoutes validées à la fin du passage` : `${transition?.phase === 'cancelled' ? 'Transition annulée · Direct restauré.\n' : ''}${sequence.prepared}`
-      : `${activity}${travel ? `\nTrajets successifs · ${settings.durationMs} ms${travelPage ? ` · Point ${point ? pointIndex + 1 : 0}/${settings.waypoints.length}` : ''}` : ''}\nCibles : ${targets}${paused ? ' · Concert en pause' : ''}`), error: !!error, helpVisible,
+    message: error ?? (projectionPage ? projectionMessage(projection, targets, outputs, receiver) : transitionMessage), transitionMessage: error ?? transitionMessage, error: !!error, helpVisible,
   };
 }
 
-function projectionMessage(projection: ProjectionSnapshot | undefined, targets: string, outputs?: ProjectionOutputsSnapshot): string {
+/** Receiver line of the PROJECTION page: address and code to type, or the receiver's own notice. */
+export function receiverLine(receiver: ReceiverLinkSnapshot | undefined): string | null {
+  if (!receiver || receiver.phase === 'idle') return null;
+  if (receiver.candidate) return 'Appareil en attente : AUTORISER ou REFUSER';
+  if (receiver.code) return `Appareil : ${receiver.addresses[0] ?? 'adresse inconnue'} · code ${receiver.code} (${receiver.remainingSeconds} s)`;
+  return receiver.notice;
+}
+
+function projectionMessage(projection: ProjectionSnapshot | undefined, targets: string, outputs?: ProjectionOutputsSnapshot, receiver?: ReceiverLinkSnapshot): string {
   if (!projection) return 'Projection indisponible.';
   const live = projection.witness === 'En projection' ? ' · mouvements visibles en direct' : '';
   const idle = !isPublic(projection.session) && !isProjectionPending(projection.session) && outputs?.availability && outputs.availability.status !== 'screens-available' ? ` · ${outputs.availability.message}` : '';
   const first = projection.notice ?? projection.session.reason ?? `${projection.witness}${live}${projection.moving ? ' · cadrage en mouvement' : ''}${idle}`;
-  return `${first}\nAperçu : glisser gauche = orbite, droit = cible, molette = zoom · Cibles : ${targets}`;
+  return `${first}\n${receiverLine(receiver) ?? `Aperçu : glisser gauche = orbite, droit = cible, molette = zoom · Cibles : ${targets}`}`;
 }

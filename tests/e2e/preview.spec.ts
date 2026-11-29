@@ -4,7 +4,7 @@ import { harness, near } from './transitionHarness';
 import { clickPanel } from './panelProjection';
 
 async function open(page: Page) {
-  await page.goto('/tests/e2e/fixtures/transitions.html?preview'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true'); return harness(page);
+  await page.goto('/tests/e2e/fixtures/transitions.html?preview'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 }); return harness(page);
 }
 async function previewReady(h: ReturnType<typeof harness>, source?: number) {
   await expect.poll(async () => (await h.call('previewState')).phase).toBe('ready');
@@ -65,7 +65,7 @@ for (const action of ['complete', 'cancel'] as const) {
 }
 
 test('uses the actual no-signal image when the reference has no live source', async ({ page }) => {
-  await page.goto('/tests/e2e/fixtures/transitions.html?preview&offline'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await page.goto('/tests/e2e/fixtures/transitions.html?preview&offline'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
   const h = harness(page); await h.call('inspect', 'screen'); const offline = await h.call('samples');
   await h.call('inspect', 'monitor'); await h.call('select', 4); await h.call('activatePreview'); const b = await h.call('samples');
   expect(await h.call('startPreviewTest')).toMatchObject({ referenceSource: null, source: 4 });

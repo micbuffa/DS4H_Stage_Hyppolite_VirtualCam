@@ -61,9 +61,10 @@ test('exposes the spatial travel controls, editable points, blocked-path refusal
   await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C1');
   await clickPanel(page, 'broadcast'); await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C4', { timeout: 30000 });
   // A C8→C4 path with a low intermediate point enters the stage deck.
-  await clickPanel(page, 'camera-8'); await clickPanel(page, 'transition-next'); // cut
+  await clickPanel(page, 'camera-8'); // C8 has no attached effect: reached by a cut
   await clickPanel(page, 'broadcast'); await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C8', { timeout: 30000 });
-  await clickPanel(page, 'camera-4'); await clickPanel(page, 'transition-prev'); await clickPanel(page, 'wipe-direction');
+  await clickPanel(page, 'camera-4'); // C4 keeps its attached travel
+  await expect(page.locator('#transition-status')).toContainText('Trajet virtuel'); await clickPanel(page, 'wipe-direction');
   // Remove the prior point, add a new midpoint, and lower Y into the plateau envelope.
   await clickPanel(page, 'travel-remove'); await clickPanel(page, 'travel-add');
   for (let i = 0; i < 13; i++) await clickPanel(page, 'travel-minus');

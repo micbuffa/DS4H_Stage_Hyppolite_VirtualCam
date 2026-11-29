@@ -4,6 +4,10 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
+// Two concert pages record a trace screencast; finalizing it on close took minutes under SwiftShader once
+// the render list fix (T25) doubled the frame rate. Without the trace, each close takes under a second.
+test.use({ trace: 'off' });
+
 // Reproduce the real failure: a second optimizer changes its shader chunks while
 // a development page still holds URLs from the first optimizer generation.
 test('keeps development shaders available while a test server reoptimizes dependencies', async ({ browser }) => {

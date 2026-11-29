@@ -60,8 +60,9 @@ export function createDirectorPanel(scene: Scene, labels = createPanelLabel) {
   const render = (next: DirectorPanelModel) => {
     model = next;
     for (const button of next.buttons) {
-      buttons.get(button.id)!.setEnabled(button.visible);
-      buttonLabels.get(button.id)!.plane.setEnabled(button.visible);
+      // Passage commands are in the HTML effect gallery: never drawn nor pickable on the 3D panel.
+      buttons.get(button.id)!.setEnabled(button.visible && button.onPanel);
+      buttonLabels.get(button.id)!.plane.setEnabled(button.visible && button.onPanel);
       paint(buttonLabels.get(button.id)!, {
         lines: [button.label, ...(button.detail ? [button.detail] : [])],
         background: !button.enabled ? '#263039' : button.selected ? '#705324' : button.id === 'broadcast' ? '#9b511c' : '#203e50',

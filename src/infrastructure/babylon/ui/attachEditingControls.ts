@@ -26,6 +26,8 @@ export function attachEditingControls(canvas: HTMLCanvasElement, editor: CameraE
   const visibility = () => { if (document.hidden) cancel(); };
   const key = (event: KeyboardEvent) => {
     if (event.key !== 'Escape') return;
+    // Inside an open dialog (effect gallery), Escape closes the dialog and does not edit the cameras.
+    if (event.target instanceof Element && event.target.closest('dialog[open]')) return;
     event.preventDefault(); editor.escape();
   };
   host.addEventListener('keydown', key);

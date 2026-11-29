@@ -33,12 +33,43 @@ import { createProjectionPreview } from '../ui/createProjectionPreview';
 import { createProjectionClock } from '../../browser/projection/createProjectionClock';
 import { attachProjectionControls } from '../interaction/attachProjectionControls';
 import { attachProjectionButtons } from '../../browser/projection/attachProjectionButtons';
+import { attachTransitionGallery } from '../../browser/transitions/attachTransitionGallery';
+import { createCameraShots } from '../rendering/createCameraShots';
+import type { CameraId } from '../../../domain/cameras/cameraDefinition';
 import { createDisplayPort } from '../../browser/projection/createDisplayPort';
 import { createWindowDestination } from '../../browser/projection/createWindowDestination';
 import { ProjectionOutputs } from '../../../application/commands/projectionOutputs';
 import { showsGeneralImage } from '../../../application/presentation/projectionPanelModel';
+import { createReceiverMode } from '../../network/projection/createReceiverMode';
+import { attachReceiverPairing } from '../../browser/projection/attachReceiverPairing';
+import type { GeneralAllocations, PresentationStats } from '../rendering/createGeneralView';
+import type { CaptureStats, EncodingStats } from '../../network/projection/createPeerSender';
+import type { ProjectionMeasures } from '../../../domain/rendering/projectionMeasures';
+import { validateProjectionCounters } from '../../../domain/rendering/projectionBudget';
+import type { ProjectionCounters, ProjectionProfile } from '../../../domain/rendering/projectionBudget';
 
-export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: AudienceOptions): RenderRuntime {
+/** Projection measures for the acceptance tests and T25 (T24); read-only, never used to lower quality. */
+export interface ProjectionDiagnostics {
+  measures(): ProjectionMeasuresReport;
+  /** WebRTC encoder statistics of the receiver link, or null without link. */
+  encoding(): Promise<EncodingStats | null>;
+}
+export interface ProjectionMeasuresReport extends ProjectionMeasures {
+  readonly profile: ProjectionProfile;
+  readonly counters: ProjectionCounters;
+  readonly presentation: PresentationStats;
+  readonly allocations: GeneralAllocations;
+  readonly capture: CaptureStats | null;
+}
+
+/** Receiver mode (T23): address of the local service started by `npm run receiver`. */
+export interface RuntimeOptions {
+  readonly receiverService?: string;
+  /** Test and measurement hook: receives the projection diagnostics once the runtime is assembled. */
+  readonly onDiagnostics?: (diagnostics: ProjectionDiagnostics) => void;
+}
+
+export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: AudienceOptions, options: RuntimeOptions = {}): RenderRuntime {
   const engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false });
   try {
     if (engine.webGLVersion < 2) throw new Error('WebGL2 est requis.');
@@ -51,7 +82,7 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
     const panel = createDirectorPanel(scene);
     const monitor = createPreviewMonitor(scene, panel.root, undefined, undefined, renderer.referenceTexture, renderer.createTravelComposition);
     const driver = renderer.createTransitionDriver(canvas.ownerDocument);
-    // General projection: terminal pass, outside C1…C9 and the routes; no destination before T22.
+    // General projection: terminal pass, outside C1…C9 and the routes.
     const general = generalFraming();
     const generalView = createGeneralView(scene, projectionPose(general));
     const projectionPreview = createProjectionPreview(scene, panel.root);
@@ -59,13 +90,32 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
     const projectionClock = createProjectionClock(host);
     // External screen (Window Management) and a manually movable local window; both are clean output windows.
     const display = createDisplayPort(host);
-    const destinations = [createWindowDestination('external-screen', host, generalView, display), createWindowDestination('local-window', host, generalView)];
+    // Phone or other computer: offered when the browser can send video; the local service is contacted only on PROJETER.
+    const receiver = createReceiverMode(host, generalView, projectionClock, options.receiverService);
+    const destinations = [createWindowDestination('external-screen', host, generalView, display), createWindowDestination('local-window', host, generalView), ...(receiver ? [receiver.destination] : [])];
     const projection = new ProjectionController<BaseTexture>({ view: generalView, destinations, clock: projectionClock, obstacles: createConcertTravelObstacles(), general });
-    const outputs = new ProjectionOutputs(display, projection);
+    const outputs = new ProjectionOutputs(display, projection, !!receiver);
     void outputs.refresh();
     const detachScreens = display.onScreensChange(() => { void outputs.refresh(); });
     // Motion integrates real elapsed time once per rendered frame; the concert pause does not stop framing.
     const projectionTick = scene.onBeforeRenderObservable.add(() => projection.tick(projectionClock.now()));
+    // T24: a lost GPU context or a hidden régie tab pauses the general image itself; the projection
+    // resumes only after a valid new image, without catching up nor pairing again.
+    const document = canvas.ownerDocument;
+    const contextLost = engine.onContextLostObservable.add(() => projection.pauseSource('gpu'));
+    const contextRestored = engine.onContextRestoredObservable.add(() => { void projection.resumeSource('gpu'); });
+    const visibility = () => { if (document.hidden) projection.pauseSource('hidden'); else void projection.resumeSource('hidden'); };
+    document.addEventListener('visibilitychange', visibility);
+    if (document.hidden) projection.pauseSource('hidden');
+    options.onDiagnostics?.({
+      measures() {
+        const capture = receiver?.peers.stats() ?? null;
+        const counters = { ...generalView.counters(), ...(capture ? { captures: capture.links, tracks: capture.tracks, encoders: capture.encoders } : {}) };
+        validateProjectionCounters(counters);
+        return Object.freeze({ ...projection.measurements(), profile: projection.snapshot().profile, counters, presentation: generalView.presentationStats(), allocations: generalView.allocations(), capture });
+      },
+      encoding: () => receiver?.peers.encoding() ?? Promise.resolve(null),
+    });
     const showProjection = () => { projectionPreview.show(showsGeneralImage(projection.snapshot()) ? generalView.texture() : null); };
     const detachProjection = projection.subscribe(showProjection);
     const detachGeneralView = generalView.subscribe(showProjection);
@@ -81,10 +131,31 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
     const initialization = director.initialize();
     void initialization.catch(() => undefined);
     const goHome = () => { canvas.blur(); resetObserver(scene.activeCamera as ArcRotateCamera); canvas.focus({ preventScroll: true }); };
-    const panelCommands = new DirectorPanel(registry, director, editor, { render: (model) => { panel.render(model); monitor.setStatus(model.previewLabel); projectionPreview.setStatus(model.projectionLabel); panelReadout(canvas.ownerDocument, model); } }, goHome, show.clock, preview, projection, outputs);
+    // The gallery needs the panel commands and follows every panel render.
+    const gallery: { current?: ReturnType<typeof attachTransitionGallery> } = {};
+    // Gallery stills: A = source of the reference screen (first target), B = selected camera. One capture per
+    // change of that pair while the gallery is open; nothing is rendered for it otherwise.
+    const shots = createCameraShots(scene, (id) => cameras.rigs.get(id as CameraId)?.camera);
+    let shotKey = '', shotRequest = 0, shotsDisposed = false;
+    const updateShots = (open: boolean) => {
+      if (!open) { shotKey = ''; return; }
+      const selected = registry.snapshot().selectedId, state = director.snapshot(), reference = state.targets[0] ?? 1, source = state.routes[reference];
+      const key = `${selected}:${source}`;
+      if (key === shotKey) return;
+      shotKey = key;
+      const request = ++shotRequest;
+      const still = (id: number | null) => id === null ? Promise.resolve(null) : shots.capture(id).catch(() => null);
+      void Promise.all([still(source), still(selected)]).then(([a, b]) => {
+        if (request !== shotRequest || shotsDisposed) return;
+        gallery.current?.setShots({ a: { label: source === null ? 'Sans signal' : `C${source}`, url: a }, b: { label: `C${selected}`, url: b } });
+      });
+    };
+    const panelCommands = new DirectorPanel(registry, director, editor, { render: (model) => { panel.render(model); monitor.setStatus(model.previewLabel); projectionPreview.setStatus(model.projectionLabel); panelReadout(canvas.ownerDocument, model); gallery.current?.refresh(); updateShots(model.transitionPage); } }, goHome, show.clock, preview, projection, outputs, receiver?.destination);
     const detachPanelPicking = attachPanelPicking(canvas, scene.activeCamera!, panel, panelCommands);
     const detachProjectionControls = attachProjectionControls(canvas, scene.activeCamera!, projectionPreview.surface, projection);
-    const detachProjectionButtons = attachProjectionButtons(canvas.ownerDocument, projection, outputs);
+    const detachProjectionButtons = attachProjectionButtons(canvas.ownerDocument, projection, outputs, projection);
+    gallery.current = attachTransitionGallery(canvas.ownerDocument, panelCommands);
+    const detachReceiverPairing = receiver ? attachReceiverPairing(canvas.ownerDocument, receiver.destination) : () => undefined;
     const showHelp = () => { void panelCommands.activate('help'); };
     const helpButton = canvas.ownerDocument.getElementById('show-help');
     helpButton?.addEventListener('click', showHelp);
@@ -118,7 +189,13 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
         detachPanelPicking();
         detachProjectionControls();
         detachProjectionButtons();
+        shotsDisposed = true;
+        gallery.current?.dispose();
+        detachReceiverPairing();
         detachScreens();
+        document.removeEventListener('visibilitychange', visibility);
+        engine.onContextLostObservable.remove(contextLost);
+        engine.onContextRestoredObservable.remove(contextRestored);
         scene.onBeforeRenderObservable.remove(projectionTick);
         panelCommands.dispose();
         detachEditingLock();

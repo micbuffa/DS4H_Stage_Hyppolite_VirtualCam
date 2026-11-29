@@ -13,6 +13,7 @@ export interface GeneralViewLease<T> {
   readonly owner: string;
   /** Resolves after the first valid image; rejects and releases on abort or failure. */
   readonly ready: Promise<void>;
+  /** Current shared image; it changes when the profile is rebuilt (T24). */
   readonly texture: T | null;
   dispose(): void;
 }
@@ -21,7 +22,16 @@ export interface GeneralViewPort<T> {
   /** Applies a validated pose; never moves the observer nor C1…C9. */
   setPose(pose: TravelPose): void;
   counters(): ProjectionCounters;
+  /**
+   * Rebuilds the single general pass at another profile, existing leases following it (T24). Never two
+   * passes at once. On failure or abort the previous profile is rebuilt before resolving; `restored`
+   * tells whether it produced a valid image again.
+   */
+  reconfigure(profile: ProjectionProfile, signal: AbortSignal): Promise<ReconfigureResult>;
+  /** Resolves once a valid general image has been rendered again (after a GPU loss or a hidden tab). */
+  nextImage(signal: AbortSignal): Promise<void>;
 }
+export type ReconfigureResult = { readonly ok: true } | { readonly ok: false; readonly reason: string; readonly restored: boolean };
 
 export type DestinationEvent =
   | { readonly type: 'awaiting-pairing' }
@@ -39,6 +49,12 @@ export interface DestinationHandle {
   subscribe(listener: (event: DestinationEvent) => void): () => void;
   /** Idempotent; also stops tracks and invalidates pending pairing. */
   close(): void;
+  /**
+   * The general image is paused (GPU loss, hidden régie tab, profile change): the destination shows an
+   * explicit interruption instead of a frozen image claimed live. `resume` follows a valid new image.
+   */
+  pause?(reason: string): void;
+  resume?(): void;
 }
 export interface DestinationRequest<T> {
   readonly source: GeneralViewLease<T>;

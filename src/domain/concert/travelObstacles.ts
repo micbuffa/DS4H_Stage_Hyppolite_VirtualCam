@@ -54,7 +54,7 @@ export function createConcertTravelObstacles(stage: StageDefinition = stageLayou
     panelBox('panel', 'pupitre', [-panelPlacement.width / 2, -panelPlacement.height / 2, -0.5], [panelPlacement.width / 2, panelPlacement.height / 2, 0.2]),
     panelBox('preview', 'moniteur hors direct', [previewPlacement.x - 2.15, -3.15, -0.5], [previewPlacement.x + 2.15, 3.15, 0.2]),
     panelBox('preview-bridge', 'raccord du pupitre', [previewPlacement.x + 2.15, -3.1, -0.175], [-panelPlacement.width / 2, -2.8, 0.175]),
-    panelBox('projection-preview', 'aperçu de projection', [projectionPreviewPlacement.x - 2.15, -3.15, -0.5], [projectionPreviewPlacement.x + 2.15, 3.15, 0.2]),
+    panelBox('projection-preview', 'aperçu de projection', [projectionPreviewPlacement.x - 2.15, -3.85, -0.5], [projectionPreviewPlacement.x + 2.15, 3.15, 0.2]),
   );
   return Object.freeze(obstacles);
 }

@@ -15,6 +15,8 @@ class View implements GeneralViewPort<string> {
   retain(owner: string): GeneralViewLease<string> { return { owner, ready: Promise.resolve(), texture: 'general', dispose: () => undefined }; }
   setPose(pose: TravelPose) { this.poses.push(pose); }
   counters() { return { scenePasses: 0, copies: 0, presentationDraws: 0, captures: 0, encoders: 0, tracks: 0 }; }
+  reconfigure() { return Promise.resolve({ ok: true as const }); }
+  nextImage() { return Promise.resolve(); }
 }
 const clock: ProjectionClock = { now: () => 0, delay: (_ms, signal) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted')))) };
 const create = (obstacles: readonly TravelObstacle[] = []) => { const view = new View(); return { view, controller: new ProjectionController({ view, destinations: [], clock, obstacles }) }; };
@@ -155,9 +157,11 @@ describe('PROJECTION page of the panel', () => {
       for (const id of ['move', 'rotate', 'fov-minus', 'aim']) expect(f.state(id).visible).toBe(false);
       for (const id of ['broadcast', 'all', 'screen-1', 'home', 'transition-page', 'camera-4']) expect(f.state(id).visible).toBe(true);
       expect(f.panel.model().message).toContain('Local uniquement');
+      // The effect gallery (transition page) is HTML: it opens without leaving the PROJECTION page of the 3D panel.
       await f.panel.activate('transition-page');
-      expect(f.panel.model()).toMatchObject({ projectionPage: false, transitionPage: true });
-      expect(f.state('projection-page').visible).toBe(false);
+      expect(f.panel.model()).toMatchObject({ projectionPage: true, transitionPage: true });
+      expect(f.state('projection-page')).toMatchObject({ visible: true, onPanel: true });
+      expect(f.state('duration-plus')).toMatchObject({ visible: true, onPanel: false });
     } finally { f.dispose(); }
   });
 
@@ -201,7 +205,7 @@ describe('PROJECTION page of the panel', () => {
   });
 
   it('places the grid inside the panel without overlapping the camera keys', () => {
-    const grid = panelButtons.filter((button) => button.id.startsWith('projection-') && !['projection-preview', 'projection-page', 'projection-output', 'projection-start'].includes(button.id));
+    const grid = panelButtons.filter((button) => button.id.startsWith('projection-') && !['projection-preview', 'projection-page', 'projection-output', 'projection-start', 'projection-receiver', 'projection-reject'].includes(button.id));
     expect(grid).toHaveLength(12);
     for (const button of grid) {
       expect(button.x - button.width / 2).toBeGreaterThan(-0.59);

@@ -173,7 +173,7 @@ describe('window destination refusals (no DOM needed)', () => {
 describe('preview of the public framing', () => {
   const snapshot = (session: Partial<ProjectionSession>, previewReady = false): ProjectionSnapshot => ({
     session: { ...initialProjectionSession, ...session }, witness: session.phase === 'projecting' ? 'En projection' : 'Local uniquement',
-    framing: generalFraming(), previewReady, notice: null, moving: false, slow: false, gesture: false,
+    framing: generalFraming(), previewReady, notice: null, moving: false, slow: false, gesture: false, profile: projectionProfiles.standard, sourcePaused: false, profileChanging: false,
   });
   it('always shows the framing sent to the public, even without APERÇU PROJECTION', () => {
     const live = snapshot({ phase: 'projecting', destination: 'external-screen', revision: 1 });

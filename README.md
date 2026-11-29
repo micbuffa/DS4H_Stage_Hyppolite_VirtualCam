@@ -4,7 +4,7 @@ Laboratoire pédagogique BabylonJS : positionner neuf caméras virtuelles et ré
 
 ## État du projet
 
-Au 15 novembre 2026, T00 à T18 sont validées selon leurs comptes rendus. La [spécification version 2.3](CAMERAS_VIRTUELLES_SPEC.md) décrit la phase transitions. **Les onze passages 2D, le trajet virtuel avec trois points éditables, le moniteur, le test hors direct et les séquences multiécrans sont disponibles.** Voir les recettes [T17](docs/validation/T17.md) et [T18](docs/validation/T18.md). Mise à jour du 19 novembre 2026 : T19 est désormais la prochaine étape de contrats de caméra générale et projection, non commencée. T20 à T24 planifient le rendu propre, le cadrage confortable, la sortie écran externe, le récepteur réseau local et la robustesse. La recette globale et les mesures matérielles auparavant prévues à T19 sont regroupées en dernière tâche T25. Aucune fonction de projection n’est encore implémentée.
+Au 15 novembre 2026, T00 à T18 sont validées selon leurs comptes rendus. La [spécification version 2.3](CAMERAS_VIRTUELLES_SPEC.md) décrit la phase transitions. **Les onze passages 2D, le trajet virtuel avec trois points éditables, le moniteur, le test hors direct et les séquences multiécrans sont disponibles.** Voir les recettes [T17](docs/validation/T17.md) et [T18](docs/validation/T18.md). Mise à jour du 19 novembre 2026 : T19 est désormais la prochaine étape de contrats de caméra générale et projection, non commencée. T20 à T24 planifient le rendu propre, le cadrage confortable, la sortie écran externe, le récepteur réseau local et la robustesse. La recette globale et les mesures matérielles auparavant prévues à T19 sont regroupées en dernière tâche T25. Mise à jour du 20 novembre 2026 : T19 à T23 sont terminées. La caméra générale, son aperçu et son cadrage sont disponibles, ainsi que la projection vers un écran externe, une fenêtre locale ou un appareil du réseau local (voir [T23](docs/validation/T23.md)). T24 ajoute le choix du profil de projection (standard ou réduit), des interruptions explicites avec reprise sur image valide (onglet masqué, perte du contexte graphique) et les mesures pour la recette (voir [T24](docs/validation/T24.md)). T25, recette finale sur matériel réel, est l'étape active.
 
 Les contrats T12 conservent la capture des plans, une horloge indépendante et l'annulation. Le [compte rendu T12](docs/validation/T12.md) reste le bilan historique de cette étape. Les nouveaux shaders sont branchés au runtime ; les modes avancés sans adaptateur sont refusés. L'[architecture](ARCHITECTURE.md) distingue ce qui est en place de la cible. Les performances avec GPU matériel restent à confirmer à T25.
 
@@ -34,7 +34,7 @@ La touche **TRANSITIONS** ouvre la page des passages du pupitre. **EFFET PRÉCÉ
 
 ## Démarrer
 
-Prérequis : Node.js 22.13+ (24 LTS recommandé), npm et navigateur de bureau avec WebGL2. Versions verrouillées dans `package-lock.json`.
+Prérequis : Node.js 22.18+ (24 LTS recommandé ; le service récepteur exécute directement du TypeScript), npm et navigateur de bureau avec WebGL2. Versions verrouillées dans `package-lock.json`.
 
 ```sh
 npm ci
@@ -44,6 +44,14 @@ npm run dev
 Ouvrir l'adresse indiquée par Vite (habituellement http://127.0.0.1:5173 ; le port suivant est choisi si nécessaire). Le clavier est actif dès l'ouverture. Z ou ↑ avance, S ou ↓ recule, Q ou ← déplace à gauche, D ou → à droite, sur le plan horizontal dans la direction du regard. Les touches sont lues selon leur lettre AZERTY. Glisser avec le bouton gauche pour orbiter, avec le bouton droit pour déplacer la cible ; utiliser la molette ou le défilement à deux doigts du trackpad pour zoomer. Les événements de pincement traduits en Ctrl+wheel sont aussi pris en charge par le contrôle BabylonJS. Après un clic hors de la scène, recliquer dans celle-ci pour réactiver le clavier. Les déplacements s'arrêtent à la perte de focus. **R** ou le bouton **Vue régie** restaure la vue d'observation sans changer les caméras de captation. **H** ou le bouton d'aides masque/affiche le frustum de la caméra sélectionnée. **RÉINITIALISER** restaure son préréglage.
 
 Le [guide utilisateur](docs/GUIDE_UTILISATEUR.md) propose un parcours de prise en main.
+
+Pour projeter vers un téléphone ou un autre ordinateur du même réseau, lancer aussi, dans un second terminal :
+
+```sh
+npm run receiver
+```
+
+Cette commande construit la page réceptrice et démarre le service local sur le port 8787. Les options sont `--port`, `--host`, ou les variables `RECEIVER_PORT` et `RECEIVER_HOST` ; `RECEIVER_TLS_CERT` et `RECEIVER_TLS_KEY` activent le HTTPS avec votre certificat. Le service affiche les adresses à ouvrir sur l'appareil. Il n'ajoute ni service distant, ni STUN/TURN, ni télémétrie. Voir le [guide](docs/GUIDE_UTILISATEUR.md).
 
 ## Valider
 
@@ -68,7 +76,7 @@ Pour utiliser Chrome installé, définir `PLAYWRIGHT_CHROMIUM_CHANNEL=chrome`. L
 
 Ces exemples d'affectation de variables utilisent la syntaxe d'un shell POSIX. Dans PowerShell, définir par exemple `$env:PLAYWRIGHT_CHROMIUM_CHANNEL = 'chrome'` puis lancer la commande npm. Le chemin `/private/tmp/...` ci-dessus est propre à l'environnement macOS de la recette historique ; il n'est pas requis sous Windows.
 
-La configuration Playwright actuelle force SwiftShader, y compris avec le canal Chrome : cette commande mesure donc le rendu logiciel. La recette matérielle T25 devra vérifier le backend réellement utilisé avec une configuration adaptée. Les futurs effets nécessitent leurs propres tests et captures ; les comptes rendus actuels ne les couvrent pas.
+Par défaut, la configuration Playwright force SwiftShader, y compris avec le canal Chrome : cette commande mesure donc le rendu logiciel. Depuis T25, `CONCERT_GPU=hardware` lance Chrome sur le GPU de la machine (ANGLE Direct3D 11 sous Windows). La recette de projection se lance seule : `CONCERT_BENCHMARK=1 CONCERT_GPU=hardware PLAYWRIGHT_CHROMIUM_CHANNEL=chrome npx playwright test projectionPerformance --workers=1`. Le backend effectif est relevé dans les mesures ; voir le [rapport T25](docs/validation/T25.md). Les futurs effets nécessitent leurs propres tests et captures ; les comptes rendus actuels ne les couvrent pas.
 
 Pour reproduire la recette Windows T12 avec Chrome installé, utiliser un seul worker : `npm run test:e2e -- --workers=1 --timeout=90000` après définition de la variable de canal. Les deux parcours d'édition longs possèdent un délai spécifique de 180 secondes pour leurs gestes et lectures GPU ; leurs assertions restent identiques.
 

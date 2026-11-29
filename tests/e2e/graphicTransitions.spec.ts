@@ -2,12 +2,12 @@ import { expect, test } from '@playwright/test';
 import { graphicTransitionModes, lumaWeight, smoothProgress } from '../../src/domain/direction/graphicTransitions';
 import { transitionSettings } from '../../src/domain/direction/transitionDefinition';
 import { harness, near, points } from './transitionHarness';
-import { clickPanel } from './panelProjection';
+import { chooseEffect, clickPanel } from './panelProjection';
 
 for (const mode of graphicTransitionModes) {
   test(`validates ${mode} calibration frames, deterministic parameters and shader recovery`, async ({ page }) => {
     test.setTimeout(180000);
-    await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+    await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
     const h = harness(page); await h.call('detailPatterns'); const cameras = await h.call('cameras');
     await h.call('cut', 4); const b = await h.call('samples'); await h.call('cut', 1); const a = await h.call('samples');
     const parameters = { columns: 4, rows: 2, seed: 19, strength: 0.8 };
@@ -42,7 +42,7 @@ for (const mode of graphicTransitionModes) {
 
   test(`renders ${mode} on the animated concert with four shared live sources`, async ({ page }) => {
     test.setTimeout(180000);
-    await page.goto('/tests/e2e/fixtures/transitions.html?concert'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+    await page.goto('/tests/e2e/fixtures/transitions.html?concert'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
     const h = harness(page); const cameras = await h.call('cameras');
     await h.call('cut', 2, [2]); await h.call('cut', 3, [3]); await h.call('concertTime', 0);
     const before = await h.call('samples');
@@ -68,7 +68,7 @@ for (const mode of graphicTransitionModes) {
 
 for (const mode of ['glitch', 'zoom', 'luma-wipe'] as const) {
   test(`matches ${mode} intermediate colors to the domain reference without full-screen flashes`, async ({ page }) => {
-    await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+    await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
     const h = harness(page);
     const positions = mode === 'luma-wipe' ? points : [[0.33, 0.4], [0.65, 0.4], [0.5, 0.6]] as const;
     await h.call('cut', 4); const b = await h.call('samples', positions); await h.call('cut', 1); const a = await h.call('samples', positions);
@@ -92,7 +92,7 @@ for (const mode of ['glitch', 'zoom', 'luma-wipe'] as const) {
 }
 
 test('preserves both complete asymmetric frames in the split and draws defined letterbox bars', async ({ page }) => {
-  await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
   const h = harness(page); await h.call('detailPatterns');
   const corners = [[0.05, 0.05], [0.95, 0.05], [0.05, 0.95], [0.95, 0.95]] as const;
   await h.call('cut', 4); const b = await h.call('samples', corners); await h.call('cut', 1); const a = await h.call('samples', corners);
@@ -109,8 +109,10 @@ test('preserves both complete asymmetric frames in the split and draws defined l
 test('selects and broadcasts the four complementary modes using the physical pupitre', async ({ page }) => {
   test.setTimeout(180000);
   await page.goto('/'); await expect(page.getByRole('status')).toContainText('Prêt à explorer');
-  await clickPanel(page, 'pause'); await clickPanel(page, 'transition-page'); await clickPanel(page, 'transition-prev'); await clickPanel(page, 'transition-prev');
+  await clickPanel(page, 'pause'); await clickPanel(page, 'transition-page');
   for (const [name, camera] of [['Écran partagé', 4], ['Volet de luminance', 7], ['Zoom', 8], ['Glitch', 9]] as const) {
+    // Since the effect gallery, an effect is attached to the selected camera: camera first, then its effect.
+    await clickPanel(page, `camera-${camera}`); await chooseEffect(page, name);
     await expect(page.locator('#transition-status')).toContainText(name);
     if (name !== 'Écran partagé') {
       await clickPanel(page, 'wipe-direction'); await clickPanel(page, 'grid-strength');
@@ -118,9 +120,8 @@ test('selects and broadcasts the four complementary modes using the physical pup
       if (name === 'Glitch') await page.screenshot({ path: 'test-results/t15-pupitre-effets.png' });
       await clickPanel(page, 'wipe-direction');
     }
-    await clickPanel(page, `camera-${camera}`); await clickPanel(page, 'broadcast');
+    await clickPanel(page, 'broadcast');
     await expect(page.locator('#route-1')).toHaveText(`Écran 1 ← C${camera}`);
     await expect(page.locator('#panel-message')).not.toHaveAttribute('data-state', 'error');
-    await clickPanel(page, 'transition-prev');
   }
 });

@@ -9,6 +9,8 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { createBabylonRuntime } from '../../../src/infrastructure/babylon/engine/createBabylonRuntime';
+import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation';
+import type { ProjectionDiagnostics } from '../../../src/infrastructure/babylon/engine/createBabylonRuntime';
 
 // Test-only simulation of the Window Management API (?wm=prompt|granted|denied|none|absent) and of a
 // blocked window (?blocked). It replaces browser capabilities, never the application code paths.
@@ -35,7 +37,13 @@ const nativeOpen = window.open.bind(window);
 window.open = (url?: string | URL, target?: string, features?: string) => { opened.push(features ?? ''); return params.has('blocked') ? null : nativeOpen(url, target, features); };
 
 const canvas = document.querySelector('canvas')!;
-const runtime = createBabylonRuntime(canvas, { count: 100, seed: 2026 });
+// Receiver mode (T23): local service started by Playwright on a test port (?receiver=…).
+const receiverService = params.get('receiver');
+let diagnostics: ProjectionDiagnostics | null = null;
+const runtime = createBabylonRuntime(canvas, { count: 100, seed: 2026 }, { ...(receiverService ? { receiverService } : {}), onDiagnostics: (value) => { diagnostics = value; } });
+// T24: real WebGL context loss and restoration (WEBGL_lose_context), and a simulated hidden tab
+// (document.hidden overridden; the browser keeps rendering, only the application's reaction is tested).
+const lose = canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context') ?? null;
 runtime.resize(Math.min(devicePixelRatio, 1.5));
 runtime.start();
 const scene = EngineStore.Instances.at(-1)!.scenes[0];
@@ -60,7 +68,99 @@ const frames = (count: number) => new Promise<void>((resolve) => {
   const observer = scene.onAfterRenderObservable.add(() => { if (++seen >= count) { scene.onAfterRenderObservable.remove(observer); resolve(); } });
 });
 
+// T25: common visual event for the end-to-end latency (screen 1 turns magenta) and frame-time measures.
+let latencyMarker: { mesh: AbstractMesh; material: Material | null } | null = null;
+const clock = () => performance.timeOrigin + performance.now();
 Object.assign(window, {
+  /** Turns screen 1 magenta (or back); returns the absolute time of the change (same machine clock). */
+  setLatencyMarker(on: boolean) {
+    const target = mesh('screen-1-surface');
+    if (on && !latencyMarker) { latencyMarker = { mesh: target, material: target.material }; target.material = marker('latency', new Color3(1, 0, 1)); }
+    if (!on && latencyMarker) { target.material?.dispose(); target.material = latencyMarker.material; latencyMarker = null; }
+    return clock();
+  },
+  /** Screen 1 centre in the general image, normalised (0…1, top-down). */
+  latencyPoint() {
+    const texture = general();
+    if (!texture) throw new Error('Vue générale absente.');
+    const camera = texture.activeCamera!, { width, height } = texture.getSize();
+    const point = Vector3.Project(mesh('screen-1-surface').getBoundingInfo().boundingBox.centerWorld, Matrix.Identity(), camera.getViewMatrix().multiply(camera.getProjectionMatrix()), new Viewport(0, 0, width, height));
+    return { u: point.x / width, v: point.y / height };
+  },
+  clockSkew: () => clock() - Date.now(),
+  /** T25 diagnosis: average CPU time per BabylonJS phase over `count` frames (instrumentation counters). */
+  async frameBreakdown(count: number) {
+    const engine = scene.getEngine(), i = new SceneInstrumentation(scene);
+    i.captureFrameTime = true; i.captureRenderTime = true; i.captureRenderTargetsRenderTime = true; i.captureActiveMeshesEvaluationTime = true;
+    i.captureAnimationsTime = true; i.captureInterFrameTime = true; i.captureCameraRenderTime = true;
+    const counters = { frame: i.frameTimeCounter, render: i.renderTimeCounter, renderTargets: i.renderTargetsRenderTimeCounter, activeMeshes: i.activeMeshesEvaluationTimeCounter, animations: i.animationsTimeCounter, interFrame: i.interFrameTimeCounter, cameraRender: i.cameraRenderTimeCounter, drawCalls: i.drawCallsCounter };
+    const sums: Record<string, number> = {};
+    let frames = 0;
+    await new Promise<void>((resolve) => {
+      const observer = engine.onEndFrameObservable.add(() => {
+        for (const [key, counter] of Object.entries(counters)) sums[key] = (sums[key] ?? 0) + counter.current;
+        if (++frames >= count) { engine.onEndFrameObservable.remove(observer); resolve(); }
+      });
+    });
+    i.dispose();
+    return {
+      ...Object.fromEntries(Object.entries(sums).map(([key, value]) => [key, value / frames])),
+      meshes: scene.meshes.length, activeMeshes: scene.getActiveMeshes().length, skeletons: scene.skeletons.length, animatables: scene.animatables.length,
+      lights: scene.lights.length, shadowGenerators: scene.lights.filter((light) => light.getShadowGenerator()).length,
+      beforeRenderObservers: scene.onBeforeRenderObservable.observers.length, targets: scene.customRenderTargets.map((target) => target.name),
+    };
+  },
+  /** T25 leak check: BabylonJS resources and observers of the scene and engine. */
+  resourceCounts() {
+    const live = (observable: { observers: { _willBeUnregistered: boolean }[] }) => observable.observers.filter((entry) => !entry._willBeUnregistered).length;
+    return {
+      materials: scene.materials.length, textures: scene.textures.length, cameras: scene.cameras.length, meshes: scene.meshes.length,
+      targets: scene.customRenderTargets.length, effects: Object.keys((scene.getEngine() as unknown as { _compiledEffects: object })._compiledEffects ?? {}).length,
+      beforeRender: live(scene.onBeforeRenderObservable), afterRender: live(scene.onAfterRenderObservable),
+      beforeTargets: live(scene.onBeforeRenderTargetsRenderObservable), endFrame: live(scene.getEngine().onEndFrameObservable),
+    };
+  },
+  /** Régie frame times over `seconds`, like the T11 protocol (onEndFrame, tab visible). */
+  async measureFrames(seconds: number) {
+    const engine = scene.getEngine();
+    const instrumentation = new SceneInstrumentation(scene);
+    instrumentation.captureFrameTime = true; instrumentation.captureRenderTime = true;
+    const frames: number[] = [];
+    let previous = performance.now(), drawCalls = 0, cpuFrameMs = 0, cpuRenderMs = 0, maxTargets = 0, peakTargets: string[] = [];
+    const start = previous;
+    await new Promise<void>((resolve, reject) => {
+      const frame = engine.onEndFrameObservable.add(() => {
+        const now = performance.now();
+        if (document.hidden) { engine.onEndFrameObservable.remove(frame); reject(new Error('Onglet masqué pendant la mesure.')); return; }
+        frames.push(now - previous); previous = now;
+        // Peak of simultaneous render passes: captures, effect compositions, monitor and general image.
+        const active = scene.customRenderTargets;
+        if (active.length > maxTargets) { maxTargets = active.length; peakTargets = active.map((target) => target.name); }
+        drawCalls += instrumentation.drawCallsCounter.current; cpuFrameMs += instrumentation.frameTimeCounter.current; cpuRenderMs += instrumentation.renderTimeCounter.current;
+        if (now - start >= seconds * 1000) { engine.onEndFrameObservable.remove(frame); resolve(); }
+      });
+    });
+    instrumentation.dispose();
+    const sorted = [...frames].sort((a, b) => a - b), averageMs = (previous - start) / frames.length;
+    const context = canvas.getContext('webgl2')!, debug = context.getExtension('WEBGL_debug_renderer_info');
+    return {
+      averageMs, fps: 1000 / averageMs, p95Ms: sorted[Math.ceil(frames.length * 0.95) - 1], samples: frames.length,
+      // CPU side of the frame (BabylonJS instrumentation): close to averageMs means CPU-bound.
+      drawCalls: drawCalls / frames.length, cpuFrameMs: cpuFrameMs / frames.length, cpuRenderMs: cpuRenderMs / frames.length, meshes: scene.meshes.length,
+      renderWidth: engine.getRenderWidth(), renderHeight: engine.getRenderHeight(), dpr: devicePixelRatio,
+      targets: scene.customRenderTargets.map((target) => ({ name: target.name, ...target.getSize() })), maxTargets, peakTargets,
+      gpu: debug ? context.getParameter(debug.UNMASKED_RENDERER_WEBGL) : context.getParameter(context.RENDERER),
+    };
+  },
+  projectionMeasures: () => diagnostics!.measures(),
+  encodingStats: () => diagnostics!.encoding(),
+  loseContext() { if (!lose) throw new Error('WEBGL_lose_context indisponible.'); lose.loseContext(); },
+  restoreContext() { lose!.restoreContext(); },
+  setHidden(hidden: boolean) {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => hidden ? 'hidden' : 'visible' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  },
   openedFeatures: () => [...opened],
   removeExternalScreen() { details.screens = [current]; details.dispatchEvent(new Event('screenschange')); },
   restoreExternalScreen() { details.screens = [current, external]; details.dispatchEvent(new Event('screenschange')); },

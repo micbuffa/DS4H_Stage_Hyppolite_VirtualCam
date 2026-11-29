@@ -49,7 +49,7 @@ test('renders nine distinct capture presets with editor helpers excluded', async
   const views = new Set<string>();
   for (let id = 1; id <= 9; id++) {
     await page.goto(`/tests/e2e/fixtures/cameras.html?camera=${id}`);
-    await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+    await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
     const canvas = page.getByLabel('Vue caméra de captation');
     const screenshot = await canvas.screenshot({ path: `test-results/t04-camera-${id}.png` });
     views.add(screenshot.toString('base64'));

@@ -15,6 +15,8 @@ const { engine, scene, detachProjectionControls, detachScreens, detachKeyboard, 
     webGLVersion: 2,
     runRenderLoop: vi.fn(), stopRenderLoop: vi.fn(),
     setHardwareScalingLevel: vi.fn(), resize: vi.fn(), dispose: vi.fn(),
+    onContextLostObservable: { add: vi.fn(() => ({})), remove: vi.fn() },
+    onContextRestoredObservable: { add: vi.fn(() => ({})), remove: vi.fn() },
   },
   scene: {
     activeCamera: { attachControl: vi.fn(), detachControl: vi.fn() },
@@ -47,7 +49,8 @@ import { createBabylonRuntime } from '../../src/infrastructure/babylon/engine/cr
 beforeEach(() => { vi.clearAllMocks(); engine.webGLVersion = 2; });
 
 it('stops the same render callback, detaches controls and disposes owned resources once', () => {
-  const runtime = createBabylonRuntime({ ownerDocument: { getElementById: () => null } } as unknown as HTMLCanvasElement);
+  const ownerDocument = { getElementById: () => null, hidden: false, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+  const runtime = createBabylonRuntime({ ownerDocument } as unknown as HTMLCanvasElement);
   runtime.start();
   runtime.start();
   const render = engine.runRenderLoop.mock.calls[0][0] as () => void;
@@ -76,6 +79,10 @@ it('stops the same render callback, detaches controls and disposes owned resourc
   expect(scene.dispose).toHaveBeenCalledOnce();
   expect(engine.dispose).toHaveBeenCalledOnce();
   expect(engine.resize).toHaveBeenCalledOnce();
+  // T24: GPU context and tab visibility observers are released with the runtime.
+  expect(engine.onContextLostObservable.remove).toHaveBeenCalledOnce();
+  expect(engine.onContextRestoredObservable.remove).toHaveBeenCalledOnce();
+  expect(ownerDocument.removeEventListener).toHaveBeenCalledExactlyOnceWith('visibilitychange', ownerDocument.addEventListener.mock.calls.find((call) => call[0] === 'visibilitychange')?.[1]);
 });
 
 it('rejects WebGL1 and releases the allocated engine', () => {

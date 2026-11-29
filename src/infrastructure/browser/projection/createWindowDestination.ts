@@ -64,7 +64,7 @@ function present(output: Window, kind: DestinationHandle['kind'], screen: string
 
   const listeners = new Set<(event: DestinationEvent) => void>();
   const emit = (event: DestinationEvent) => { for (const listener of [...listeners]) listener(event); };
-  let closed = false, presented = false, interrupted = false;
+  let closed = false, presented = false, interrupted = false, paused = false;
   let resolveFirst!: () => void;
   const first = new Promise<void>((resolve) => { resolveFirst = resolve; });
   let image: ImageData | null = null;
@@ -72,7 +72,7 @@ function present(output: Window, kind: DestinationHandle['kind'], screen: string
   const draw = (frame: GeneralFrame) => {
     if (closed) return;
     if (output.closed) { shutdown(windowMessages.closed); return; }
-    if (interrupted) return;
+    if (interrupted || paused) return;
     if (staging.width !== frame.width || staging.height !== frame.height || !image) {
       staging.width = frame.width; staging.height = frame.height;
       image = stagingContext.createImageData(frame.width, frame.height);
@@ -89,6 +89,7 @@ function present(output: Window, kind: DestinationHandle['kind'], screen: string
     context.setTransform(box.width / frame.width, 0, 0, -box.height / frame.height, box.x, box.y + box.height);
     context.drawImage(staging, 0, 0);
     if (!presented) { presented = true; wait.hidden = true; resolveFirst(); }
+    else if (!wait.hidden) wait.hidden = true;
   };
   const stopFrames = view.readFrames(draw, fps);
 
@@ -133,5 +134,8 @@ function present(output: Window, kind: DestinationHandle['kind'], screen: string
     }),
     subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     close,
+    // Paused general image (T24): the public sees « Projection interrompue », never a frozen image claimed live.
+    pause() { if (closed || paused) return; paused = true; wait.hidden = false; wait.textContent = windowMessages.interrupted; },
+    resume() { if (closed || !paused) return; paused = false; if (!interrupted && !presented) wait.textContent = windowMessages.waiting; },
   };
 }

@@ -122,6 +122,8 @@ for (const [query, expected] of [
     await clickPanel(page, 'projection-output');
     await expect(page.locator('#panel-message')).toContainText(expected, { timeout: 20_000 });
     await expect(page.locator('#panel-message')).not.toContainText(/bluetooth/i);
+    // Since T23, SORTIE also cycles to APPAREIL RÉSEAU (no screen detected): once more back to FENÊTRE LOCALE.
+    await clickPanel(page, 'projection-output');
     const [popup] = await Promise.all([page.waitForEvent('popup'), clickPanel(page, 'projection-start')]);
     await expect(popup.locator('#wait')).toBeHidden({ timeout: 30_000 });
     expect((await call<string[]>(page, 'openedFeatures')).at(-1)).toBe('popup=yes,width=960,height=540');

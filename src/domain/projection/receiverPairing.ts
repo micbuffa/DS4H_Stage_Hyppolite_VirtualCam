@@ -83,6 +83,13 @@ export function approveReceiver(pairing: ReceiverPairing, receiver: string, nowM
   return Object.freeze({ pairing: freeze({ code: null, expiresAtMs: pairing.expiresAtMs, attempts: 0, candidate: null, authorized: receiver, revoked: revoked ? [...pairing.revoked, revoked] : pairing.revoked }), revoked });
 }
 
+/** Expiry reached: the code and a waiting candidate are dropped; an authorised receiver is kept. */
+export function expirePairing(pairing: ReceiverPairing, nowMs: number): ReceiverPairing {
+  assertNow(nowMs);
+  if (pairing.code === null || nowMs < pairing.expiresAtMs) return pairing;
+  return freeze({ ...pairing, code: null, candidate: null, attempts: 0 });
+}
+
 export function rejectCandidate(pairing: ReceiverPairing): ReceiverPairing {
   return freeze({ ...pairing, candidate: null });
 }

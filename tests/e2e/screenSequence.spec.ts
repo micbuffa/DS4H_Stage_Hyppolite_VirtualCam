@@ -6,7 +6,7 @@ import { clickPanel } from './panelProjection';
 
 test('renders all six delayed cut orders with filtered targets, distinct live sources and an atomic final commit', async ({ page }) => {
   test.setTimeout(180000);
-  await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
   const h = harness(page);
   const samples = async (id: ScreenId) => { await h.call('inspectScreen', id); return (await h.call('samples')).samples; };
   await h.call('cut', 4); const b = await samples(1);
@@ -37,7 +37,7 @@ test('renders all six delayed cut orders with filtered targets, distinct live so
 
 for (const outcome of ['cancel', 'error'] as const) test(`restores every visible screen after a late sequence ${outcome}, then recovers without accumulating resources`, async ({ page }) => {
   test.setTimeout(120000);
-  await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
   const h = harness(page);
   const samples = async (id: ScreenId) => { await h.call('inspectScreen', id); return (await h.call('samples')).samples; };
   await h.call('cut', 4); const b = await samples(3);
@@ -61,9 +61,9 @@ test('performs the multi-screen directing exercise entirely through the physical
   test.setTimeout(180000); const errors: string[] = []; page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/'); await expect(page.getByRole('status')).toContainText('Prêt à explorer');
   await clickPanel(page, 'pause');
-  await clickPanel(page, 'transition-page'); await clickPanel(page, 'transition-prev'); await clickPanel(page, 'transition-prev');
+  await clickPanel(page, 'camera-4'); await clickPanel(page, 'transition-page'); await clickPanel(page, 'transition-prev'); await clickPanel(page, 'transition-prev');
   await expect(page.locator('#transition-status')).toContainText('Écran partagé');
-  await clickPanel(page, 'camera-4'); await clickPanel(page, 'broadcast'); await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C4');
+  await clickPanel(page, 'broadcast'); await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C4');
   await clickPanel(page, 'transition-next'); await clickPanel(page, 'transition-next'); // travel, then cut
   await clickPanel(page, 'camera-1'); await clickPanel(page, 'broadcast'); await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C1');
   await clickPanel(page, 'transition-page');

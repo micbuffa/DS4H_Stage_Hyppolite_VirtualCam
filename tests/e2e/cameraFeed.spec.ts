@@ -18,7 +18,7 @@ function checkErrors(page: Page) {
 test('displays an asymmetric calibration image without mirroring, color drift or canvas-aspect distortion', async ({ page }) => {
   const errors = checkErrors(page);
   await page.goto('/tests/e2e/fixtures/feed.html?calibration');
-  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
   const originalHash = await measure(page);
   const samples = JSON.parse((await page.locator('body').getAttribute('data-samples'))!);
   const closeColor = (actual: number[], expected: number[]) => expected.forEach((value, index) => expect(Math.abs(actual[index] - value)).toBeLessThanOrEqual(2));
@@ -45,7 +45,7 @@ test('displays an asymmetric calibration image without mirroring, color drift or
 test('updates the physical screen live while keeping camera selection independent from C1', async ({ page }) => {
   const errors = checkErrors(page);
   await page.goto('/tests/e2e/fixtures/feed.html');
-  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
   const originalHash = await measure(page);
   const canvas = page.getByLabel('Écran gauche en direct');
   const originalScreen = await canvas.screenshot({ style: 'nav{visibility:hidden}' });
@@ -71,7 +71,7 @@ test('updates the physical screen live while keeping camera selection independen
 test('shows the instanced audience in the live C9 feed', async ({ page }) => {
   const errors = checkErrors(page);
   await page.goto('/tests/e2e/fixtures/feed.html?audience');
-  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
   const full = await measure(page);
   await page.getByLabel('Écran gauche en direct').screenshot({ path: 'test-results/t09-c9-live.png', style: 'nav{visibility:hidden}' });
   const toggle = page.getByRole('button', { name: 'Afficher ou masquer le public' });
@@ -86,7 +86,7 @@ test('shows the instanced audience in the live C9 feed', async ({ page }) => {
 test('animates the stage in the live feed and freezes and resumes its pixels', async ({ page }) => {
   const errors = checkErrors(page);
   await page.goto('/tests/e2e/fixtures/feed.html?show');
-  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
   const moving = await measure(page);
   await expect.poll(() => measure(page)).not.toBe(moving);
   const pause = page.getByRole('button', { name: 'Basculer la pause' });

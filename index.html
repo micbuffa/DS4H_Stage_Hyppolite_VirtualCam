@@ -9,7 +9,23 @@
   </head>
   <body>
     <main>
-      <header><span class="eyebrow">DS4H · LABORATOIRE BABYLONJS</span><h1>Caméras virtuelles</h1><p>Concert virtuel · Régie 3D</p></header>
+      <header><span class="eyebrow">DS4H · LABORATOIRE BABYLONJS</span><h1>Caméras virtuelles</h1><p>Concert virtuel · Régie 3D</p>
+        <button id="transition-gallery-open" class="gallery-open" type="button" aria-controls="transition-gallery" aria-expanded="false" hidden><span class="gallery-open-icon" aria-hidden="true"></span><span>Effets de transition</span><span class="gallery-open-current" data-gallery="current">Coupe</span></button>
+      </header>
+      <dialog id="transition-gallery" class="transition-gallery" aria-labelledby="transition-gallery-title">
+        <div class="gallery-head">
+          <div>
+            <h2 id="transition-gallery-title">Effets de transition</h2>
+            <p class="gallery-status" data-gallery="status"></p>
+          </div>
+          <button type="button" class="gallery-close" data-gallery="close" aria-label="Fermer les effets de transition">×</button>
+        </div>
+        <p class="gallery-camera" data-gallery="camera"></p>
+        <p class="gallery-attached muted" data-gallery="attached"></p>
+        <p class="gallery-message" data-gallery="message" aria-live="polite"></p>
+        <div class="gallery-settings" data-gallery="settings"></div>
+        <div data-gallery="families"></div>
+      </dialog>
       <canvas id="renderCanvas" aria-label="Vue 3D navigable du laboratoire" tabindex="0"></canvas>
       <aside aria-label="État de la régie">
         <strong id="selected-camera">Sélection : C1</strong>
@@ -21,8 +37,23 @@
         <div class="projection-output" role="group" aria-label="Sortie de projection">
           <button type="button" data-projection-output="next">Sortie : fenêtre locale</button>
           <button type="button" data-projection-output="toggle" aria-pressed="false">Projeter</button>
+          <button type="button" data-projection-profile aria-pressed="false" aria-label="Profil de projection : standard 1280 × 720" hidden>Profil : 720p</button>
           <p id="projection-output-status" class="muted" aria-live="polite">Écrans externes non détectés : choisir « Sortie » pour lancer la détection.</p>
         </div>
+        <section id="receiver-pairing" class="receiver-pairing" aria-label="Connexion d’un appareil récepteur" hidden>
+          <div data-receiver="qr" class="receiver-qr"></div>
+          <div>
+            <p>Sur le téléphone ou l’ordinateur (même réseau Wi-Fi ou Ethernet), ouvrir :</p>
+            <p data-receiver="address" class="receiver-address"></p>
+            <p>Code : <strong data-receiver="code" class="receiver-code"></strong></p>
+            <p data-receiver="status" aria-live="polite"></p>
+            <div class="receiver-actions">
+              <button type="button" data-receiver="approve" hidden>Autoriser l’appareil</button>
+              <button type="button" data-receiver="reject" hidden>Refuser</button>
+              <button type="button" data-receiver="new-code" hidden>Nouveau code</button>
+            </div>
+          </div>
+        </section>
         <div id="projection-controls" class="projection-controls" role="group" aria-label="Cadrage de la caméra de projection">
           <button type="button" data-projection-command="orbit-left" aria-label="Orbite vers la gauche">Orbite ←</button>
           <button type="button" data-projection-command="orbit-right" aria-label="Orbite vers la droite">Orbite →</button>
@@ -43,13 +74,16 @@
         <h2>Réaliser le concert</h2>
         <p>Choisir une caméra par son boîtier ou le panneau. La sélection seule conserve le direct.</p>
         <p>Cocher les écrans cibles puis DIFFUSER. ✓ = cible ; SÉLECTION = caméra choisie ; EN DIFFUSION = source à l’antenne.</p>
-        <p>TRANSITIONS propose Coupe, les deux fondus, Volet, Rolling Cubes, Mosaïque, Grid Morph, Glitch, Zoom, Volet de luminance et Écran partagé. Régler la durée de 100 à 3 000 ms et la direction du volet. RÉGLAGES GRILLE ou RÉGLAGES EFFET ouvre les paramètres disponibles. RETOUR EFFETS retrouve le choix du passage. Le zoom transforme les images ; l’écran partagé conserve les deux cadrages complets avec des bandes. DIFFUSER lance le passage ; ANNULER TRANSITION rétablit les sources précédentes. ÉDITION retrouve les commandes de cadrage.</p>
+        <p>EFFETS DE TRANSITION (sous le titre) ouvre la galerie des passages, en haut à droite, sans bloquer le pupitre : une vignette animée par effet. Galerie ouverte, cliquer une caméra : chaque vignette rejoue l’effet avec les images fixes réelles de la source de l’écran (A) et de cette caméra (B). Cliquer ensuite un effet l’attache à la caméra sélectionnée ; chaque caméra garde son effet, joué par DIFFUSER, et une caméra sans effet est rejointe par une coupe. Un double-clic sur l’effet choisi le retire. La galerie réunit aussi la durée, les réglages, la séquence, les points du trajet et ANNULER TRANSITION ; Échap ou × la ferme.</p>
+        <p>La galerie propose Coupe, les deux fondus, Volet, Rolling Cubes, Mosaïque, Grid Morph, Glitch, Zoom, Volet de luminance et Écran partagé. Régler la durée de 100 à 3 000 ms et la direction du volet. RÉGLAGES GRILLE ou RÉGLAGES EFFET ouvre les paramètres disponibles. RETOUR EFFETS retrouve le choix du passage. Le zoom transforme les images ; l’écran partagé conserve les deux cadrages complets avec des bandes. DIFFUSER lance le passage ; ANNULER TRANSITION rétablit les sources précédentes.</p>
         <p>TRAJET VIRTUEL déplace un point de vue temporaire entre les deux cadrages, sans déplacer les caméras. Durée de 500 à 10 000 ms, par pas de 500 ms ; les écrans sont parcourus successivement. POINTS DU TRAJET propose jusqu’à trois points : AJOUTER, POINT SUIVANT, AXE X/Y/Z, −/+ 0,5 m et SUPPRIMER. Sans point, le trajet est direct. TESTER L’EFFET le joue seulement sur le moniteur. Un chemin bloqué est refusé : déplacer les points ou choisir un effet 2D. Le contrôle des structures ne garantit pas la visibilité du sujet ; inspecter le trajet avant de diffuser.</p>
         <p>PRÉVISUALISER active le moniteur hors direct ; la sélection suivante remplace son image après préparation. Son libellé indique la caméra réellement affichée. TESTER L’EFFET utilise l’écran ciblé de plus petit numéro comme référence, sans changer les écrans du concert. ARRÊTER LE TEST retrouve l’aperçu simple ; MASQUER L’APERÇU le désactive. La diffusion et le changement de qualité suspendent l’aperçu et le rétablissent ensuite.</p>
         <p>SÉQUENCE ouvre le mode SIMULTANÉ/DÉCALÉ, les six ordres possibles et le DÉLAI −/+ de 0 à 1 000 ms par pas de 100 ms. En décalé, chaque écran attend la fin du précédent et le délai ; les écrans déjà sur la destination sont ignorés. Le résumé indique l’ordre effectif et le total avant DIFFUSER. Le trajet impose le décalé ; une coupe avec délai nul reste instantanée. ANNULER TRANSITION restaure tous les écrans, même ceux déjà passés. RETOUR EFFETS retrouve le catalogue.</p>
         <p>PROJETER ouvre une fenêtre publique propre sur la SORTIE choisie, sans régie ni aides ; ARRÊTER LA PROJECTION la ferme. SORTIE lance d’abord la détection des écrans (le navigateur peut demander une autorisation), puis passe d’un écran externe à la FENÊTRE LOCALE, que l’on déplace soi-même sur l’écran voulu. Dans la fenêtre publique, « Afficher en plein écran » peut être nécessaire. Les commandes restent sur cet ordinateur. <span id="projection-connection-help"></span></p>
+        <p>APPAREIL RÉSEAU (choisi par SORTIE) projette vers un téléphone ou un autre ordinateur du même réseau Wi-Fi ou Ethernet. Démarrer d’abord le service local avec <code>npm run receiver</code>. PROJETER affiche un QR code, l’adresse à saisir et un code valable 120 s ; sur l’appareil, saisir le code puis attendre l’autorisation. AUTORISER (ou REFUSER) l’appareil depuis le pupitre ; aucune image n’est envoyée avant. NOUVEAU CODE permet de remplacer l’appareil : l’ancien perd l’accès dès l’autorisation du nouveau. Sur l’appareil, « Afficher », « Plein écran » et « Reconnecter » restent locaux. Pas de son ; le Bluetooth seul ne transporte pas la vidéo.</p>
+        <p>PROFIL (720p ou 360p) choisit l’image de projection : standard 1280 × 720 ou réduit 640 × 360 (30 images/s au plus), sans changer la « Qualité vidéo » des écrans du concert. Un profil réduit reste affiché sur l’aperçu ; pendant le changement, la sortie indique « Projection interrompue », et l’ancien profil est conservé en cas d’échec. La projection est muette et reste sur le réseau local, sans service Internet. Garder l’onglet de régie visible : un onglet masqué ou réduit suspend le rendu ; la sortie affiche alors « Projection interrompue » et reprend au retour, sans rattrapage ni nouvel appairage. Une perte du contexte graphique produit la même interruption jusqu’à sa restauration ; sans nouvelle image valide en 10 s, la projection s’arrête avec une explication.</p>
         <p>PROJECTION ouvre la page de cadrage de la caméra générale ; ÉDITION revient aux commandes des caméras. Dans l’aperçu de projection : glisser avec le bouton gauche pour tourner autour de la scène, avec le bouton droit pour déplacer le point visé, molette pour zoomer. Les boutons ORBITE, PLUS HAUT/BAS, ZOOM et CIBLE déplacent le cadrage par pas, sans glisser ; VITESSE passe en mode lent. Les mouvements sont progressifs, l’horizon reste droit et un obstacle arrête le mouvement avec une explication. Échap pendant un geste revient au cadrage de départ du geste ; perdre le focus arrête le mouvement. VUE GÉNÉRALE revient au cadrage initial par un chemin vérifié. Ces commandes ne changent ni l’observateur, ni C1…C9, ni les écrans du concert.</p>
-        <p>APERÇU PROJECTION, à gauche du moniteur, affiche l’image propre de la caméra de projection : le plateau, les musiciens et les trois écrans avec leurs images réelles, sans régie ni aides. Cette caméra ne fait pas partie de C1…C9 et ne peut alimenter aucun écran. Le témoin « Local uniquement » rappelle que rien n’est encore envoyé au public ; la projection vers un écran ou un appareil arrive aux étapes suivantes.</p>
+        <p>APERÇU PROJECTION, à gauche du moniteur, affiche l’image propre de la caméra de projection : le plateau, les musiciens et les trois écrans avec leurs images réelles, sans régie ni aides. Cette caméra ne fait pas partie de C1…C9 et ne peut alimenter aucun écran. Le témoin « Local uniquement » rappelle que rien n’est encore envoyé au public ; « Connexion en cours », « En projection » ou « Projection interrompue » décrivent ensuite la sortie réelle.</p>
         <p>Les caméras participantes sont verrouillées pendant le passage ; les autres restent éditables. La pause du concert n'arrête pas une transition. Masquer l'onglet la suspend, sans saut au retour. Échap conserve son rôle d'édition des caméras.</p>
         <p>DÉPLACER : axes/plans monde. ORIENTER : anneaux locaux. Relâcher valide, Échap annule le geste ou quitte l’outil. Le FOV vertical varie de 20° à 90°.</p>
         <p>ZQSD / flèches : déplacement · Glisser : orbite · Molette / deux doigts : zoom · Clic droit : déplacer la vue.</p>

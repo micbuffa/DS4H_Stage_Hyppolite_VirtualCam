@@ -1,0 +1,337 @@
+{
+  "browser": "157.0.8103.79",
+  "warmupSeconds": 10,
+  "measureSeconds": 60,
+  "rest": {
+    "frames": {
+      "averageMs": 35.29641176470939,
+      "fps": 28.331491786364403,
+      "p95Ms": 43.29999999701977,
+      "samples": 1700,
+      "drawCalls": 2449,
+      "cpuFrameMs": 34.73882352962213,
+      "cpuRenderMs": 7.320470588505268,
+      "meshes": 882,
+      "renderWidth": 1280,
+      "renderHeight": 720,
+      "dpr": 1,
+      "targets": [
+        {
+          "name": "feed-capture-camera-2",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-5",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-9",
+          "width": 1024,
+          "height": 576
+        }
+      ],
+      "maxTargets": 3,
+      "peakTargets": [
+        "feed-capture-camera-2",
+        "feed-capture-camera-5",
+        "feed-capture-camera-9"
+      ],
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "passages": {
+      "completed": 0,
+      "refused": 0
+    }
+  },
+  "cut": {
+    "frames": {
+      "averageMs": 51.00305343510945,
+      "fps": 19.60666926093528,
+      "p95Ms": 156.5,
+      "samples": 1179,
+      "drawCalls": 2448.8659881255303,
+      "cpuFrameMs": 46.69525021202136,
+      "cpuRenderMs": 9.9606446139862,
+      "meshes": 882,
+      "renderWidth": 1280,
+      "renderHeight": 720,
+      "dpr": 1,
+      "targets": [
+        {
+          "name": "feed-capture-camera-5",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-9",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-4",
+          "width": 1024,
+          "height": 576
+        }
+      ],
+      "maxTargets": 3,
+      "peakTargets": [
+        "feed-capture-camera-5",
+        "feed-capture-camera-9",
+        "feed-capture-camera-7"
+      ],
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "passages": {
+      "completed": 92,
+      "refused": 0
+    }
+  },
+  "dissolve": {
+    "frames": {
+      "averageMs": 55.59112754158414,
+      "fps": 17.988482051420245,
+      "p95Ms": 66.8999999910593,
+      "samples": 1082,
+      "drawCalls": 2715.6497227356745,
+      "cpuFrameMs": 52.175785582009944,
+      "cpuRenderMs": 10.052680221687513,
+      "meshes": 882,
+      "renderWidth": 1280,
+      "renderHeight": 720,
+      "dpr": 1,
+      "targets": [
+        {
+          "name": "feed-capture-camera-5",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-9",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-6",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-3",
+          "width": 1024,
+          "height": 576
+        }
+      ],
+      "maxTargets": 4,
+      "peakTargets": [
+        "feed-capture-camera-5",
+        "feed-capture-camera-9",
+        "feed-capture-camera-8",
+        "feed-capture-camera-7"
+      ],
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "passages": {
+      "completed": 41,
+      "refused": 0
+    }
+  },
+  "complex": {
+    "frames": {
+      "averageMs": 56.23964386129614,
+      "fps": 17.781051431732045,
+      "p95Ms": 68.1000000089407,
+      "samples": 1067,
+      "drawCalls": 2720.492970946579,
+      "cpuFrameMs": 52.710496719546036,
+      "cpuRenderMs": 9.962792877181178,
+      "meshes": 882,
+      "renderWidth": 1280,
+      "renderHeight": 720,
+      "dpr": 1,
+      "targets": [
+        {
+          "name": "feed-capture-camera-5",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-9",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-3",
+          "width": 1024,
+          "height": 576
+        }
+      ],
+      "maxTargets": 4,
+      "peakTargets": [
+        "feed-capture-camera-5",
+        "feed-capture-camera-9",
+        "feed-capture-camera-8",
+        "feed-capture-camera-7"
+      ],
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "passages": {
+      "completed": 41,
+      "refused": 0
+    }
+  },
+  "travel": {
+    "frames": {
+      "averageMs": 58.97740667976424,
+      "fps": 16.955645497093556,
+      "p95Ms": 79.5,
+      "samples": 1018,
+      "drawCalls": 3023.3722986247544,
+      "cpuFrameMs": 54.678290766178975,
+      "cpuRenderMs": 9.372200393094179,
+      "meshes": 882,
+      "renderWidth": 1280,
+      "renderHeight": 720,
+      "dpr": 1,
+      "targets": [
+        {
+          "name": "feed-capture-camera-5",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-9",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-6",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-3",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-travel-camera",
+          "width": 1024,
+          "height": 576
+        }
+      ],
+      "maxTargets": 5,
+      "peakTargets": [
+        "feed-capture-camera-5",
+        "feed-capture-camera-9",
+        "feed-capture-camera-2",
+        "feed-capture-camera-6",
+        "feed-travel-camera"
+      ],
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "passages": {
+      "completed": 16,
+      "refused": 7
+    }
+  },
+  "previewRest": {
+    "frames": {
+      "averageMs": 41.52719723183185,
+      "fps": 24.080604198192066,
+      "p95Ms": 48.8999999910593,
+      "samples": 1445,
+      "drawCalls": 2452,
+      "cpuFrameMs": 40.92975778541557,
+      "cpuRenderMs": 8.448235294222831,
+      "meshes": 882,
+      "renderWidth": 1280,
+      "renderHeight": 720,
+      "dpr": 1,
+      "targets": [
+        {
+          "name": "feed-capture-camera-5",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-9",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-3",
+          "width": 1024,
+          "height": 576
+        }
+      ],
+      "maxTargets": 3,
+      "peakTargets": [
+        "feed-capture-camera-5",
+        "feed-capture-camera-9",
+        "feed-capture-camera-3"
+      ],
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "passages": {
+      "completed": 0,
+      "refused": 0
+    }
+  },
+  "dissolveProjected": {
+    "frames": {
+      "averageMs": 79.71553784860161,
+      "fps": 12.54460581949824,
+      "p95Ms": 98.70000000298023,
+      "samples": 753,
+      "drawCalls": 3338.285524568393,
+      "cpuFrameMs": 73.7893758298233,
+      "cpuRenderMs": 19.843824701143767,
+      "meshes": 882,
+      "renderWidth": 1280,
+      "renderHeight": 720,
+      "dpr": 1,
+      "targets": [
+        {
+          "name": "feed-capture-camera-5",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-9",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-4",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-2",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-projection-camera",
+          "width": 1280,
+          "height": 720
+        }
+      ],
+      "maxTargets": 5,
+      "peakTargets": [
+        "feed-capture-camera-5",
+        "feed-capture-camera-9",
+        "feed-capture-camera-3",
+        "feed-capture-camera-8",
+        "feed-projection-camera"
+      ],
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "passages": {
+      "completed": 39,
+      "refused": 0
+    }
+  }
+}

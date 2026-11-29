@@ -4,7 +4,7 @@ import { isProjectionPending, isPublic } from '../../domain/projection/projectio
 import type { ProjectionDestinationKind, ProjectionSession } from '../../domain/projection/projectionSession';
 import type { DisplayPort, ExternalScreen } from '../ports/projection';
 
-export interface OutputOption { readonly id: string; readonly kind: Extract<ProjectionDestinationKind, 'local-window' | 'external-screen'>; readonly label: string }
+export interface OutputOption { readonly id: string; readonly kind: ProjectionDestinationKind; readonly label: string }
 export interface ProjectionOutputsSnapshot {
   readonly options: readonly OutputOption[];
   readonly selected: OutputOption;
@@ -18,6 +18,8 @@ export interface ProjectionStarter {
 }
 
 export const localWindow: OutputOption = Object.freeze({ id: 'local-window', kind: 'local-window', label: 'FENÊTRE LOCALE' });
+/** Phone or other computer on the local network (T23); offered only when the browser can send video. */
+export const receiverDevice: OutputOption = Object.freeze({ id: 'receiver', kind: 'receiver', label: 'APPAREIL RÉSEAU' });
 
 /**
  * Output choice for PROJETER: the local window is always available (moved manually by the user);
@@ -25,14 +27,19 @@ export const localWindow: OutputOption = Object.freeze({ id: 'local-window', kin
  * from an explicit gesture (« SORTIE »), never in a loop or at load.
  */
 export class ProjectionOutputs {
-  private options: readonly OutputOption[] = [localWindow];
+  private options: readonly OutputOption[];
   private selected: OutputOption = localWindow;
+  private readonly fixed: readonly OutputOption[];
   private availability: DisplayAvailability | null = null;
   private detecting = false;
   private revision = 0;
   private readonly listeners = new Set<() => void>();
 
-  constructor(private readonly display: DisplayPort, private readonly projection: ProjectionStarter) {}
+  /** `receiver`: the receiver mode is offered (WebRTC and canvas capture available); its service starts only on demand. */
+  constructor(private readonly display: DisplayPort, private readonly projection: ProjectionStarter, receiver = false) {
+    this.fixed = Object.freeze(receiver ? [localWindow, receiverDevice] : [localWindow]);
+    this.options = this.fixed;
+  }
 
   snapshot(): ProjectionOutputsSnapshot {
     return Object.freeze({ options: this.options, selected: this.selected, availability: this.availability, detecting: this.detecting });
@@ -59,7 +66,7 @@ export class ProjectionOutputs {
       return Promise.resolve({ ok: true });
     }
     const option = this.selected;
-    return option.kind === 'external-screen' ? this.projection.project('external-screen', option.id) : this.projection.project('local-window');
+    return option.kind === 'external-screen' ? this.projection.project('external-screen', option.id) : this.projection.project(option.kind);
   }
 
   private async detect(prompt: boolean): Promise<void> {
@@ -71,7 +78,7 @@ export class ProjectionOutputs {
       if (revision !== this.revision) return;
       this.availability = displayAvailability({ ...capabilities, externalScreens: capabilities.windowManagement === 'granted' ? screens.length : null });
       const external = screens.map((screen): OutputOption => ({ id: screen.id, kind: 'external-screen', label: `ÉCRAN : ${screen.label.toUpperCase()}` }));
-      this.options = Object.freeze([...external, localWindow]);
+      this.options = Object.freeze([...external, ...this.fixed]);
       // An explicit detection selects the first external screen found; otherwise keep the user's
       // choice while it still exists (a removed screen falls back to the first available output).
       const kept = this.options.find((option) => option.id === this.selected.id);
@@ -79,8 +86,8 @@ export class ProjectionOutputs {
     } catch (error) {
       if (revision !== this.revision) return;
       this.availability = displayDetectionError(error instanceof Error ? error.message : 'erreur inconnue');
-      this.options = Object.freeze([localWindow]);
-      this.selected = localWindow;
+      this.options = this.fixed;
+      this.selected = this.fixed.find((option) => option.id === this.selected.id) ?? localWindow;
     } finally {
       if (revision === this.revision) { this.detecting = false; this.emit(); }
     }

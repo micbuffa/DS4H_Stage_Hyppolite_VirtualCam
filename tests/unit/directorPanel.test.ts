@@ -104,7 +104,10 @@ it('paginates transition controls and prepares bounded mode, duration and direct
     await f.director.initialize();
     expect(f.state('transition-next').visible).toBe(false);
     await f.panel.activate('transition-page');
-    expect(f.state('transition-next').visible).toBe(true); expect(f.state('move').visible).toBe(false);
+    // Passage commands move to the HTML effect gallery; the 3D panel keeps its editing controls.
+    expect(f.state('transition-next').visible).toBe(true); expect(f.state('move').visible).toBe(true);
+    for (const id of ['transition-page', 'transition-next', 'duration-plus', 'wipe-direction', 'cancel-transition', 'sequence-page']) expect(f.state(id).onPanel).toBe(false);
+    for (const id of ['move', 'broadcast', 'camera-4', 'projection-page']) expect(f.state(id).onPanel).toBe(true);
     expect(f.state('duration-plus').enabled).toBe(false);
     await f.panel.activate('transition-next'); expect(f.panel.model().transitionLabel).toBe('Fondu enchaîné · 600 ms · Simultané');
     await f.panel.activate('duration-plus'); expect(f.director.transitionSettings().durationMs).toBe(700);

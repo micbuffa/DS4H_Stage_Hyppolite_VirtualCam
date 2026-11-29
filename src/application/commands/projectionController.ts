@@ -7,7 +7,13 @@ import {
 import type { ProjectionDestinationKind, ProjectionEvent, ProjectionSession, ProjectionTimeouts, ProjectionWitness } from '../../domain/projection/projectionSession';
 import { projectionProfiles } from '../../domain/rendering/projectionBudget';
 import type { ProjectionProfile } from '../../domain/rendering/projectionBudget';
-import type { DestinationEvent, DestinationHandle, DestinationPort, GeneralViewLease, GeneralViewPort, ProjectionClock } from '../ports/projection';
+import {
+  healthySource, isSourcePaused, pauseSource, planProfileChange, profileLabel, recoveryNotices, resumeSource, sourceNotices, sourceReason,
+} from '../../domain/projection/projectionRecovery';
+import type { SourceHealth, SourcePause } from '../../domain/projection/projectionRecovery';
+import { initialMeasures, measure } from '../../domain/rendering/projectionMeasures';
+import type { ProjectionMeasures } from '../../domain/rendering/projectionMeasures';
+import type { DestinationEvent, DestinationHandle, DestinationPort, GeneralViewLease, GeneralViewPort, ProjectionClock, ReconfigureResult } from '../ports/projection';
 import { abortable } from './abortable';
 import { createMotion, isMoving, nudgeGoal, startPath, stepMotion, stopMotion } from '../../domain/projection/projectionMotion';
 import type { FramingDelta, ProjectionMotion } from '../../domain/projection/projectionMotion';
@@ -34,6 +40,11 @@ export interface ProjectionSnapshot {
   readonly slow: boolean;
   /** A pointer gesture on the dedicated preview is in progress. */
   readonly gesture: boolean;
+  /** Projection profile of the general image, independent of the concert screens' quality. */
+  readonly profile: ProjectionProfile;
+  /** The general image itself is paused (GPU loss, hidden tab, profile change). */
+  readonly sourcePaused: boolean;
+  readonly profileChanging: boolean;
 }
 export type ProjectionResult = { readonly ok: true } | { readonly ok: false; readonly reason: string };
 
@@ -59,7 +70,13 @@ export class ProjectionController<T> {
   private readonly general: ProjectionFraming;
   private readonly limits: ProjectionLimits;
   private readonly timeouts: ProjectionTimeouts;
-  private readonly profile: ProjectionProfile;
+  private profile: ProjectionProfile;
+  private health: SourceHealth = healthySource;
+  /** Interruption reported by the active destination itself (network, screen removed). */
+  private destinationIssue: string | null = null;
+  private changing: AbortController | null = null;
+  private recovery: AbortController | null = null;
+  private measures: ProjectionMeasures = initialMeasures;
   private notice: string | null = null;
   private preview: GeneralViewLease<T> | null = null;
   private previewReady = false;
@@ -84,8 +101,11 @@ export class ProjectionController<T> {
 
   snapshot(): ProjectionSnapshot {
     return Object.freeze({ session: this.session, witness: projectionWitness(this.session), framing: this.current, previewReady: this.previewReady, notice: this.notice,
-      moving: isMoving(this.motion), slow: this.slow, gesture: this.gestureStart !== null });
+      moving: isMoving(this.motion), slow: this.slow, gesture: this.gestureStart !== null, profile: this.profile, sourcePaused: isSourcePaused(this.health), profileChanging: this.changing !== null });
   }
+
+  /** Durations and counts of the projection cycle, for the T25 acceptance. */
+  measurements(): ProjectionMeasures { return this.measures; }
 
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
@@ -225,6 +245,12 @@ export class ProjectionController<T> {
     assertDestinationKind(destination);
     const port = this.options.destinations.find((entry) => entry.kind === destination);
     if (!port) return { ok: false, reason: 'Destination de projection indisponible dans ce navigateur.' };
+    // Never start a destination on a paused image: it would present a frozen or blank image as live.
+    if (isSourcePaused(this.health)) {
+      this.notice = `${recoveryNotices.paused} (${sourceReason(this.health)})`; this.emit();
+      return { ok: false, reason: this.notice };
+    }
+    const requestedAt = this.options.clock.now();
     this.dispatch({ type: 'request', destination });
     const revision = this.session.revision;
     const abort = new AbortController();
@@ -256,6 +282,9 @@ export class ProjectionController<T> {
       this.dispatch({ type: 'first-frame', revision });
       this.releaseActive();
       this.active = { handle, lease, unsubscribe };
+      this.destinationIssue = null;
+      this.measures = measure(this.measures, { type: 'prepared', ms: Math.max(0, this.options.clock.now() - requestedAt) });
+      this.emit();
       return { ok: true };
     } catch (error) {
       const opened = early as DestinationHandle | null;
@@ -264,6 +293,7 @@ export class ProjectionController<T> {
       if (this.pending === request) this.pending = null;
       if (this.session.revision !== revision || !isProjectionPending(this.session)) return { ok: false, reason: 'Projection annulée.' };
       const reason = errorMessage(error);
+      this.measures = measure(this.measures, { type: 'preparation-failed' });
       this.dispatch({ type: 'failed', revision, reason });
       // An interrupted destination is not kept by a failed replacement.
       if (this.session.phase === 'error') this.releaseActive();
@@ -284,10 +314,140 @@ export class ProjectionController<T> {
 
   dispose(): void {
     if (this.disposed) return;
+    this.recovery?.abort(); this.recovery = null;
+    this.changing?.abort(); this.changing = null;
     this.stop();
     this.closePreview();
     this.disposed = true;
     this.listeners.clear();
+  }
+
+  /* ---------- Pauses of the general image itself (T24). ---------- */
+
+  /**
+   * GPU context lost, régie tab hidden or profile being rebuilt: the public no longer receives live
+   * images, so the destination is told and the witness says « Projection interrompue ». Idempotent.
+   */
+  pauseSource(cause: SourcePause): void {
+    if (this.disposed) return;
+    const health = pauseSource(this.health, cause);
+    if (health === this.health) return;
+    this.health = health;
+    this.recovery?.abort(); this.recovery = null;
+    this.explainPause();
+  }
+
+  /**
+   * Lifts one pause. The projection resumes only once the renderer has produced a valid image again;
+   * without one within the bounded delay, the destination is stopped with an explicit reason.
+   */
+  async resumeSource(cause: SourcePause): Promise<void> {
+    if (this.disposed) return;
+    const health = resumeSource(this.health, cause);
+    if (health === this.health) return;
+    this.health = health;
+    if (isSourcePaused(health)) { this.explainPause(); return; }
+    await this.recover();
+  }
+
+  private explainPause(): void {
+    const reason = sourceReason(this.health);
+    if (!reason) return;
+    this.active?.handle.pause?.(reason);
+    if (this.active && (this.session.phase === 'projecting' || this.session.phase === 'interrupted')) {
+      this.notice = null;
+      this.dispatch({ type: 'interrupted', revision: this.session.revision, reason });
+    } else { this.notice = reason; this.emit(); }
+  }
+
+  private async recover(): Promise<void> {
+    const abort = new AbortController();
+    this.recovery = abort;
+    const started = this.options.clock.now();
+    const inUse = this.preview !== null || this.active !== null;
+    try {
+      if (inUse) await this.within(this.options.view.nextImage(abort.signal), this.timeouts.firstImageMs, recoveryNotices.noImage, abort.signal);
+    } catch (error) {
+      if (this.recovery !== abort) return;
+      this.recovery = null;
+      if (this.active || this.pending) this.stop(recoveryNotices.noImage);
+      else { this.notice = error instanceof ProjectionTimeoutError ? recoveryNotices.noImage : null; this.emit(); }
+      return;
+    }
+    if (this.recovery !== abort) return;
+    this.recovery = null;
+    if (inUse) this.measures = measure(this.measures, { type: 'recovered', ms: Math.max(0, this.options.clock.now() - started) });
+    if (this.notice !== null && Object.values(sourceNotices).includes(this.notice)) this.notice = null;
+    this.active?.handle.resume?.();
+    if (this.active && this.session.phase === 'interrupted') {
+      // Still interrupted by the destination itself (network, screen removed): explain that instead.
+      if (this.destinationIssue === null) this.dispatch({ type: 'resumed', revision: this.session.revision });
+      else this.dispatch({ type: 'interrupted', revision: this.session.revision, reason: this.destinationIssue });
+    } else this.emit();
+  }
+
+  /* ---------- Projection profile (T24): standard or reduced, never changed silently. ---------- */
+
+  /**
+   * Applies a projection profile. Without consumer it applies to the next one; otherwise the single
+   * general pass is rebuilt while the destination shows an explicit interruption, and the previous
+   * profile is restored on failure or timeout. The concert screens' quality is never touched.
+   */
+  async setProfile(name: string): Promise<ProjectionResult> {
+    this.assertUsable();
+    const plan = planProfileChange(name, { current: this.profile, inUse: this.preview !== null || this.active !== null, requestPending: this.pending !== null, changing: this.changing !== null, health: this.health });
+    switch (plan.kind) {
+      case 'unchanged':
+        return { ok: true };
+      case 'refused':
+        this.notice = plan.reason; this.emit();
+        return { ok: false, reason: plan.reason };
+      case 'immediate':
+        this.profile = plan.profile;
+        this.notice = `Profil de projection : ${profileLabel(plan.profile)}.`;
+        this.emit();
+        return { ok: true };
+    }
+    const abort = new AbortController();
+    this.changing = abort;
+    const started = this.options.clock.now();
+    this.pauseSource('profile');
+    const limit = this.timeouts.firstImageMs;
+    const timers = new AbortController();
+    let timedOut = false;
+    void this.options.clock.delay(limit, timers.signal).then(() => { timedOut = true; abort.abort(); }, () => undefined);
+    // The view always settles after rolling back; this second bound only protects against a stuck renderer.
+    const stuck = new Promise<ReconfigureResult>((resolve) => {
+      void this.options.clock.delay(limit * 2, timers.signal).then(() => resolve({ ok: false, reason: 'moteur de rendu sans réponse', restored: false }), () => undefined);
+    });
+    const attempt = this.options.view.reconfigure(plan.profile, abort.signal).catch((error: unknown): ReconfigureResult => ({ ok: false, reason: errorMessage(error), restored: false }));
+    const result = await Promise.race([attempt, stuck]);
+    timers.abort();
+    if (this.changing !== abort) return { ok: false, reason: 'Changement de profil annulé.' };
+    this.changing = null;
+    if (result.ok) {
+      this.profile = plan.profile;
+      this.measures = measure(this.measures, { type: 'profile-changed', ms: Math.max(0, this.options.clock.now() - started) });
+    } else this.measures = measure(this.measures, { type: 'profile-failed' });
+    const cause = result.ok ? '' : timedOut ? 'nouveau profil non prêt dans le délai' : result.reason;
+    if (!result.ok && !result.restored) {
+      this.health = resumeSource(this.health, 'profile');
+      const reason = `Changement de profil impossible et profil ${profileLabel(plan.previous)} non rétabli : projection arrêtée (${cause}).`;
+      this.stop(reason);
+      this.closePreview();
+      this.notice = reason; this.emit();
+      return { ok: false, reason };
+    }
+    await this.resumeSource('profile');
+    if (this.disposed) return { ok: false, reason: 'Contrôleur de projection détruit.' };
+    const notice = result.ok ? `Profil de projection : ${profileLabel(plan.profile)}.` : `Changement de profil impossible : profil ${profileLabel(plan.previous)} conservé (${cause}).`;
+    // A failed recovery (no valid image) has already stopped with its own explanation. While projecting, a
+    // success keeps the witness « En projection » visible: the profile stays shown on the preview and button.
+    if (this.notice !== recoveryNotices.noImage && this.session.reason !== recoveryNotices.noImage) {
+      this.notice = result.ok && isPublic(this.session) ? null : notice;
+      this.emit();
+    }
+    return result.ok ? { ok: true } : { ok: false, reason: notice };
   }
 
   private onDestinationEvent(handle: DestinationHandle, event: DestinationEvent): void {
@@ -309,10 +469,20 @@ export class ProjectionController<T> {
         this.emit();
         return;
       case 'interrupted':
-        if (active) this.onActiveLost(event.reason, false);
+        if (!active) return;
+        this.destinationIssue = event.reason;
+        // A paused general image remains the main explanation; the destination issue is remembered.
+        if (this.session.phase === 'interrupted' && isSourcePaused(this.health)) return;
+        this.onActiveLost(event.reason, false);
         return;
       case 'resumed':
-        if (active && this.session.phase === 'interrupted') { this.notice = null; this.dispatch({ type: 'resumed', revision: this.session.revision }); }
+        if (!active) return;
+        this.destinationIssue = null;
+        if (this.session.phase !== 'interrupted') return;
+        // A paused general image keeps the projection interrupted: the destination alone cannot resume it.
+        if (isSourcePaused(this.health)) { this.dispatch({ type: 'interrupted', revision: this.session.revision, reason: sourceReason(this.health)! }); return; }
+        this.notice = null;
+        this.dispatch({ type: 'resumed', revision: this.session.revision });
         return;
       case 'closed':
         if (pending) pending.onClosed?.(event.reason);
@@ -341,6 +511,7 @@ export class ProjectionController<T> {
   private releaseActive(): void {
     const active = this.active;
     this.active = null;
+    this.destinationIssue = null;
     if (!active) return;
     active.unsubscribe(); active.handle.close(); active.lease.dispose();
   }
@@ -367,6 +538,7 @@ export class ProjectionController<T> {
   private dispatch(event: ProjectionEvent): void {
     const step = projectionStep(this.session, event);
     if (!step.accepted) return;
+    if (this.session.phase === 'projecting' && step.session.phase === 'interrupted') this.measures = measure(this.measures, { type: 'interrupted' });
     this.session = step.session;
     this.emit();
   }

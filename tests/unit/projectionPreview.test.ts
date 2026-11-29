@@ -17,6 +17,8 @@ class View implements GeneralViewPort<string> {
   }
   setPose() { /* pose recorded by the renderer */ }
   counters() { return { scenePasses: this.leases.size ? 1 : 0, copies: 0, presentationDraws: 0, captures: 0, encoders: 0, tracks: 0 }; }
+  reconfigure() { return Promise.resolve({ ok: true as const }); }
+  nextImage() { return Promise.resolve(); }
 }
 const clock: ProjectionClock = { now: () => 0, delay: (_ms, signal) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted')))) };
 

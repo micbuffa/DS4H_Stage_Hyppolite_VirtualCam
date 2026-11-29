@@ -9,7 +9,9 @@ const feedStatus = document.querySelector<HTMLParagraphElement>('#feed-status');
 if (!canvas || !status) throw new Error('Le canvas ou la zone de statut est absent.');
 
 try {
-  const app = createApplication(() => createBabylonRuntime(canvas), createBrowserHost(window));
+  // Receiver mode: the local service (`npm run receiver`) is only contacted when projecting to a device.
+  const receiverService = import.meta.env.VITE_RECEIVER_SERVICE as string | undefined;
+  const app = createApplication(() => createBabylonRuntime(canvas, undefined, receiverService ? { receiverService } : {}), createBrowserHost(window));
   canvas.focus({ preventScroll: true });
   let detached = false;
   status.textContent = 'Préparation des shaders et du rendu…';
