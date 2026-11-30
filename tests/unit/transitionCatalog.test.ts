@@ -22,7 +22,7 @@ it('lists every passage of the panel once, in the EFFET SUIVANT order, with its 
     expect(entry.description.endsWith('.')).toBe(true);
   }
   expect(transitionCatalog.filter((entry) => entry.family === 'Essentiels').map((entry) => entry.mode)).toEqual(['cut', 'dissolve', 'dip-black', 'wipe']);
-  expect(transitionCatalog.filter((entry) => entry.family === 'Trajet').map((entry) => entry.mode)).toEqual(['virtual-travel']);
+  expect(transitionCatalog.filter((entry) => entry.family === 'Trajet').map((entry) => entry.mode)).toEqual(['drone-spiral', 'virtual-travel']);
   expect(isAvailableTransitionMode('glitch')).toBe(true);
   expect(isAvailableTransitionMode('fade')).toBe(false);
   expect(isAvailableTransitionMode(3)).toBe(false);
@@ -71,7 +71,8 @@ it('attaches the chosen effect to the selected camera, follows the selection and
   const f = fixture();
   try {
     await f.director.initialize();
-    f.cameras.select(4);
+    expect(f.panel.selectedEffect()).toBeNull();
+    f.cameras.select(4); expect(f.panel.selectedEffect()).toBeNull();
     f.panel.selectTransition('dissolve');
     await f.panel.activate('transition-page'); await f.panel.activate('duration-plus');
     expect(f.panel.effectCameraId()).toBe(4);
@@ -84,14 +85,18 @@ it('attaches the chosen effect to the selected camera, follows the selection and
     // Back to C4: its effect and its own duration are prepared again.
     f.cameras.select(4);
     expect(f.director.transitionSettings()).toMatchObject({ mode: 'dissolve', durationMs: 700 });
-    // Double click: C4 loses its effect only.
-    f.panel.clearTransition();
+    // Second click: C4 loses its effect only.
+    expect(f.panel.selectedEffect()).toBe('dissolve');
+    f.panel.clearTransition(); expect(f.panel.selectedEffect()).toBeNull(); expect(f.panel.model().effectChosen).toBe(false);
     expect(f.director.transitionSettings().mode).toBe('cut');
     expect(f.panel.model().cameraEffects).toEqual([{ camera: 7, name: 'Glitch' }]);
     f.cameras.select(7);
     expect(f.director.transitionSettings().mode).toBe('glitch');
-    // Choosing the cut is the same as having no effect.
+    // An explicit cut is a choice like any other, and can be removed.
     f.panel.selectTransition('cut');
+    expect(f.panel.selectedEffect()).toBe('cut');
+    expect(f.panel.model().cameraEffects).toEqual([{ camera: 7, name: 'Coupe' }]);
+    f.panel.clearTransition(); expect(f.panel.selectedEffect()).toBeNull();
     expect(f.panel.model().cameraEffects).toEqual([]);
   } finally { f.dispose(); }
 });

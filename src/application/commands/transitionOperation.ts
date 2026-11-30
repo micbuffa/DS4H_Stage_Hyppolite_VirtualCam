@@ -1,3 +1,4 @@
+import { isTravelMode } from '../../domain/direction/transitionDefinition';
 import { TransitionClock } from '../../domain/direction/transitionClock';
 import { transitionFrame } from '../../domain/direction/transitionPlan';
 import type { TransitionFrame, TransitionPlan } from '../../domain/direction/transitionPlan';
@@ -36,7 +37,7 @@ export class TransitionOperation {
     // Delayed cuts share the transition transaction; instantaneous cuts keep the idle budget.
     const effect = plan.settings.mode !== 'cut' || plan.totalMs > 0;
     if (effect && !this.driver?.supportedModes.includes(plan.settings.mode)) this.refuse(plan, 'Ce mode de transition n’est pas encore disponible.');
-    if (plan.maxActiveSources > (plan.settings.mode === 'virtual-travel' ? 5 : 4)) this.refuse(plan, 'Budget de captation dépassé.');
+    if (plan.maxActiveSources > (isTravelMode(plan.settings.mode) ? 5 : 4)) this.refuse(plan, 'Budget de captation dépassé.');
     const controller = new AbortController();
     this.active = controller;
     const signal = controller.signal;

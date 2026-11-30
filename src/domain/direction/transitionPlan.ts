@@ -3,7 +3,7 @@ import type { CameraId } from '../cameras/cameraDefinition';
 import type { TravelPath } from '../cameras/travelPath';
 import { planRouting, routingSources, screenIds } from './screenRouting';
 import type { RoutingTable, ScreenId } from './screenRouting';
-import { transitionSettings } from './transitionDefinition';
+import { isTravelMode, transitionSettings } from './transitionDefinition';
 import type { TransitionInput, TransitionSettings } from './transitionDefinition';
 
 export interface TransitionStep {
@@ -35,7 +35,8 @@ export function planTransition(current: RoutingTable, camera: number, targets: r
   const after = planRouting(current, camera, targets);
   const settings = transitionSettings(input);
   const uniqueTargets = [...new Set(targets)] as ScreenId[];
-  const changed = settings.screenOrder.filter((id) => uniqueTargets.includes(id) && current[id] !== camera);
+  // The spiral is a movement of its own: it also plays on a screen that already shows B.
+  const changed = settings.screenOrder.filter((id) => uniqueTargets.includes(id) && (current[id] !== camera || settings.mode === 'drone-spiral'));
   const steps = changed.map((screen, index) => {
     const startMs = settings.order === 'staggered' ? index * (settings.durationMs + settings.delayMs) : 0;
     return Object.freeze({ screen, from: current[screen], startMs, endMs: startMs + settings.durationMs });
@@ -43,7 +44,7 @@ export function planTransition(current: RoutingTable, camera: number, targets: r
   const participants = steps.length ? [...new Set([...steps.flatMap((step) => step.from === null ? [] : [step.from]), camera as CameraId])] : [];
   return Object.freeze({ before: Object.freeze({ ...current }), after: Object.freeze(after), destination: camera as CameraId,
     targets: Object.freeze(uniqueTargets), settings, steps: Object.freeze(steps), totalMs: Math.max(0, ...steps.map((step) => step.endMs)),
-    participants: Object.freeze(participants), maxActiveSources: steps.length ? new Set([...routingSources(current), camera]).size + (settings.mode === 'virtual-travel' ? 1 : 0) : routingSources(current).length });
+    participants: Object.freeze(participants), maxActiveSources: steps.length ? new Set([...routingSources(current), camera]).size + (isTravelMode(settings.mode) ? 1 : 0) : routingSources(current).length });
 }
 
 export function transitionFrame(plan: TransitionPlan, elapsedMs: number): TransitionFrame {

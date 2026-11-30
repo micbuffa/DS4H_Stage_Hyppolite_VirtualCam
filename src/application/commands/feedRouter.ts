@@ -8,6 +8,7 @@ import type { SourceConsumer } from '../../domain/rendering/sourceBudget';
 import type { SourceLease, TravelSourceLease, PreparedTransition, TransitionCompositionPort, TransitionSourcePair } from '../ports/transition';
 import type { TransitionPlan } from '../../domain/direction/transitionPlan';
 import type { TravelPose } from '../../domain/cameras/travelPath';
+import { isTravelMode } from '../../domain/direction/transitionDefinition';
 
 type SourceId = SourceConsumer['source'];
 type FeedEntry<T> = { feed: RoutableFeed<T>; enabled: boolean };
@@ -155,7 +156,7 @@ export class FeedRouter<T> implements RoutingRenderPort {
     this.transaction = session;
     signal.addEventListener('abort', rollback, { once: true });
     try {
-      for (const id of plan.participants) leases.push(this.retain({ owner: `transition-${id}`, source: id, use: plan.settings.mode === 'virtual-travel' ? 'travel' : 'transition', rendering: true }, signal));
+      for (const id of plan.participants) leases.push(this.retain({ owner: `transition-${id}`, source: id, use: isTravelMode(plan.settings.mode) ? 'travel' : 'transition', rendering: true }, signal));
       await abortable(Promise.all(leases.map((lease) => lease.ready)), signal);
       const pairs = new Map<ScreenId, TransitionSourcePair<T>>(plan.steps.map((step) => [step.screen, {
         from: textures.get(step.screen)!, to: this.feeds.get(plan.destination)!.feed.texture,

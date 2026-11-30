@@ -2,9 +2,11 @@
 
 Ce guide décrit le socle, les onze passages 2D, le trajet virtuel, leur test hors direct et les commandes de séquence multiécran de la [spécification version 2.3](../CAMERAS_VIRTUELLES_SPEC.md). La coupe reste le mode initial. Les mesures de performance sur GPU matériel restent prévues à T25 (ancienne recette T19).
 
+> **Depuis le 30 novembre 2026**, les deux tableaux de gauche de la régie (« PROJECTION · IMAGE PUBLIQUE » et « PRÉPARATION · HORS DIRECT ») sont retirés de l'application. PRÉVISUALISER, TESTER L'EFFET et APERÇU PROJECTION ne sont donc plus accessibles, ni les gestes dans l'aperçu. SORTIE, PROJETER, le profil et l'autorisation d'un appareil restent dans le panneau latéral ; le cadrage se fait sur la page PROJECTION du pupitre ; pour voir le cadrage, projeter vers une fenêtre locale. Les passages de ce guide qui citent ces tableaux décrivent l'ancienne interface.
+
 ## Projection générale — aperçu, cadrage, écran externe et appareil récepteur
 
-Disponible depuis T20 : le bouton **APERÇU PROJECTION**, sous le panneau « PROJECTION · IMAGE PUBLIQUE » à gauche du moniteur, affiche l'image propre de la caméra générale. On y voit le plateau, les musiciens et les trois écrans avec leurs images réelles, sans régie ni aides. Cette caméra n'appartient pas à C1…C9 et n'alimente aucun écran. Le témoin « Local uniquement » indique que rien n'est envoyé au public. Depuis T21, l'onglet **PROJECTION** du pupitre et les gestes dans l'aperçu permettent de cadrer, comme décrit ci-dessous. Les boutons du panneau latéral (Orbite, Zoom, Cible, Vue générale, Vitesse) offrent les mêmes actions au clavier. Depuis T22, **SORTIE** et **PROJETER** (sous l'aperçu de projection, ou dans le panneau latéral) envoient l'image vers un écran externe ou une fenêtre locale, comme décrit ci-dessous. Depuis T23, la sortie **APPAREIL RÉSEAU** envoie l'image à un téléphone ou à un autre ordinateur du réseau local. Depuis T24, le **profil** de projection se choisit, et les interruptions (onglet masqué, perte du contexte graphique) sont signalées puis reprises proprement. La recette complète, avec des appareils réels, sera effectuée en dernière étape T25.
+Disponible depuis T20 : le bouton **APERÇU PROJECTION**, sous le panneau « PROJECTION · IMAGE PUBLIQUE » à gauche du moniteur, affiche l'image propre de la caméra générale. On y voit le plateau, les musiciens et les trois écrans avec leurs images réelles, sans régie ni aides. Cette caméra n'appartient pas à C1…C9 et n'alimente aucun écran. Le témoin « Local uniquement » indique que rien n'est envoyé au public. Depuis T21, l'onglet **PROJECTION** du pupitre et les gestes dans l'aperçu permettent de cadrer, comme décrit ci-dessous. Depuis T22, **SORTIE** et **PROJETER** (sous l'aperçu de projection, ou dans le panneau latéral) envoient l'image vers un écran externe ou une fenêtre locale, comme décrit ci-dessous. Depuis T23, la sortie **APPAREIL RÉSEAU** envoie l'image à un téléphone ou à un autre ordinateur du réseau local. Depuis T24, le **profil** de projection se choisit, et les interruptions (onglet masqué, perte du contexte graphique) sont signalées puis reprises proprement. La recette complète, avec des appareils réels, sera effectuée en dernière étape T25.
 
 Le parcours prévu consiste à préparer le cadrage dans un aperçu dédié, puis à cliquer sur **PROJETER** et choisir un écran externe ou un appareil récepteur. Le public verra le concert et les images de ses trois écrans, sans la régie ni les aides. **DIFFUSER** conservera son rôle pour les écrans du concert ; **PROJETER** aura sa propre destination.
 
@@ -61,14 +63,14 @@ Dans **AIDE**, le profil **Réduite** utilise des textures 512 × 288 au lieu de
 
 ## Choisir un effet dans la galerie
 
-Toutes les commandes des passages sont réunies dans la galerie **Effets de transition** ; le pupitre 3D n'a plus de page TRANSITIONS. Le bouton, sous le titre en haut à gauche, affiche l'effet préparé et ouvre la galerie en haut à droite. Elle ne bloque pas la régie : les caméras, les écrans cibles et **DIFFUSER** restent utilisables sur le pupitre pendant qu'elle est ouverte.
+Toutes les commandes des effets sont réunies dans la galerie **Effets de transition** ; le pupitre 3D n'a plus de page TRANSITIONS. Le bouton, sous le titre en haut à gauche, affiche l'effet choisi (« Aucun » par défaut) et ouvre la galerie en haut à droite. Elle ne bloque pas la régie : les caméras, les écrans cibles et **DIFFUSER** restent utilisables sur le pupitre pendant qu'elle est ouverte.
 
 - **Voir les effets avec les vraies images** : galerie ouverte, cliquer une caméra (sur le pupitre ou son boîtier). Toutes les vignettes rejouent alors chaque effet avec deux images fixes réelles : **A**, la source actuelle du premier écran coché, et **B**, la caméra sélectionnée (étiquettes C1, C4…). Les images sont prises au moment du choix ; elles ne suivent pas le mouvement du concert et ne ralentissent pas la régie. Les cartes sont classées en Essentiels, Grilles, Graphiques et Trajet ; survoler une carte affiche sa phrase d'explication.
-- **Attacher un effet à une caméra** : sélectionner la caméra, puis cliquer l'effet. La ligne sous le titre confirme « C4 · effet attaché : Glitch », et « Effets attachés » résume toutes les caméras. Chaque caméra garde son effet et ses réglages (durée, direction, grille) : en la sélectionnant de nouveau, son effet est préparé, et **DIFFUSER** le joue. Une caméra sans effet est rejointe par une **coupe**. Rien ne part à l'antenne tant que DIFFUSER n'est pas pressé.
-- **Retirer l'effet** : **double-clic** sur l'effet choisi de la caméra sélectionnée. Elle revient à la coupe ; les effets des autres caméras sont conservés.
-- **Régler** : en haut de la galerie, sous le nom de l'effet préparé, se trouvent **DURÉE − / +**, **DIRECTION** (volet), **RÉGLAGES GRILLE** ou **RÉGLAGES EFFET**, **POINTS DU TRAJET** et **SÉQUENCE**. Ils fonctionnent comme décrit dans les sections suivantes. Un réglage grisé reste cliquable et explique pourquoi il ne s'applique pas.
+- **Choisir l'effet d'une caméra** : sélectionner la caméra, puis cliquer l'effet. La ligne sous le titre confirme « Effet de C4 : Glitch », et « Autres caméras » rappelle les effets des autres. Chaque caméra garde son effet et ses réglages (durée, direction, grille) : en la sélectionnant de nouveau, son effet revient, et **DIFFUSER** le joue. Sans effet, elle passe à l'écran par une **coupe directe**. Rien ne part à l'antenne tant que DIFFUSER n'est pas pressé.
+- **Enlever l'effet** : cliquer de nouveau sur l'effet choisi. Aucun effet n'est choisi par défaut ; la carte Coupe se choisit et s'enlève comme les autres ; les effets des autres caméras sont conservés.
+- **Régler** : en haut de la galerie, sous le nom de l'effet choisi, se trouvent **DURÉE − / +**, **DIRECTION** (volet), **RÉGLAGES GRILLE** ou **RÉGLAGES EFFET**, **POINTS DU TRAJET** et **SÉQUENCE**. Ils fonctionnent comme décrit dans les sections suivantes. Un réglage grisé reste cliquable et explique pourquoi il ne s'applique pas.
 - **Annuler** : **ANNULER TRANSITION** reste dans la galerie pendant le passage.
-- **Fermer** : **Échap** (dans la galerie), le bouton × ou un nouvel appui sur **Effets de transition**. L'effet et ses réglages restent préparés.
+- **Fermer** : **Échap** (dans la galerie), le bouton × ou un nouvel appui sur **Effets de transition**. L'effet et ses réglages restent choisis.
 
 Si le système demande moins d'animations, les vignettes montrent A et B côte à côte, sans mouvement.
 
@@ -78,7 +80,7 @@ Si le système demande moins d'animations, les vignettes montrent A et B côte �
 2. Cliquer la carte **Coupe**, **Fondu enchaîné**, **Fondu au noir** ou **Volet**. Le fondu enchaîné superpose progressivement les deux images ; le fondu au noir marque un noir au milieu du passage ; le volet révèle le nouveau plan depuis un bord.
 3. Régler **DURÉE − / +**, par pas de 100 ms entre 100 et 3 000 ms. La durée initiale d'un effet est de 600 ms. La coupe reste instantanée. Pour le volet, **DIRECTION** parcourt gauche, droite, haut et bas.
 4. Choisir la caméra suivante, cocher les écrans et appuyer sur **DIFFUSER**. La sélection et les réglages seuls ne changent pas les images. Pendant le passage, les participants portent **EN TRANSITION** et l'état indique la progression. Les anciennes affectations restent affichées jusqu'à la présentation finale.
-5. **ANNULER TRANSITION** restaure les sources précédentes de toutes les cibles. Une erreur conserve également le direct antérieur avec une explication. **ÉDITION** retrouve les commandes de cadrage.
+5. **ANNULER TRANSITION** restaure les sources précédentes de toutes les cibles. Une erreur conserve également le direct antérieur avec une explication.
 
 Les deux sources continuent à filmer pendant le mélange. Les caméras participantes ne peuvent pas être déplacées, réorientées ou réinitialisées pendant le passage ; leurs gizmos et commandes sont indisponibles. Les autres caméras restent éditables. Le changement de qualité est temporairement désactivé. Un glissement actif doit être terminé avant de diffuser.
 
@@ -96,7 +98,7 @@ Ces réglages préparent la prochaine commande. Le direct ne change qu'après **
 
 ## Glitch, Zoom, volet de luminance et écran partagé
 
-La famille **Graphiques** de la galerie propose **Glitch**, **Zoom**, **Volet de luminance** et **Écran partagé** ; **Trajet virtuel** a sa propre famille. Les quatre effets graphiques utilisent la même durée de 100 à 3 000 ms, la même commande DIFFUSER et la même annulation.
+La famille **Graphiques** de la galerie propose **Glitch**, **Zoom**, **Volet de luminance** et **Écran partagé** ; **Spirale aérienne** et **Trajet virtuel** forment la famille **Trajet**. Les quatre effets graphiques utilisent la même durée de 100 à 3 000 ms, la même commande DIFFUSER et la même annulation.
 
 | Effet | Résultat et réglages |
 | --- | --- |
@@ -137,15 +139,35 @@ Un chemin bloqué est refusé avant de changer les images ou de suspendre l'aper
 
 Les positions ralentissent au départ, à l'arrivée et aux points intermédiaires. La rotation et le FOV rejoignent progressivement le cadrage B ; le flux B prend ensuite le relais. Les caméras participantes sont verrouillées pour les modifications dès la préparation du test ou du direct. Les autres restent éditables. La pause du spectacle n'arrête pas le passage ; un onglet masqué suspend son horloge sans rattrapage au retour.
 
+## Utiliser la spirale aérienne
+
+La **Spirale aérienne** (famille **Trajet** de la galerie) reprend le mouvement de la vidéo de référence : vue aérienne, tour complet autour du chanteur en descendant, plan large bordé de public, puis avancée jusqu'à la caméra choisie.
+
+1. Sélectionner la caméra d'arrivée. **C4 · Chanteur** donne la fin la plus proche de la vidéo.
+2. Cocher les écrans cibles, ouvrir **Effets de transition** et cliquer la carte **Spirale aérienne**.
+3. Régler la durée si besoin : 8,5 s par défaut, de 4 à 10 s.
+4. **DIFFUSER** la lance. Tous les écrans cibles montrent la même vue. **ANNULER TRANSITION** rétablit les images précédentes.
+
+L'image passe directement à la vue aérienne au départ, puis arrive sans saut sur la caméra choisie. Si une caméra déplacée rend l'avancée impossible, la commande est refusée en indiquant l'obstacle.
+
+## Enregistrer et réutiliser un mouvement de caméra
+
+1. Choisir une caméra, puis appuyer sur **DÉPLACER** ou **ORIENTER**. La question « Enregistrer le mouvement de C4 ? » apparaît.
+2. Répondre **Enregistrer**, puis manipuler la caméra : déplacements, rotations, FOV, VISER LA SCÈNE et RÉINITIALISER sont gardés. Les attentes sont raccourcies à 0,5 s et un geste annulé par Échap n'est pas gardé. **Ne pas enregistrer** laisse l'édition normale.
+3. L'enregistrement se termine seul 1,5 s après la fin des gestes et l'outil se désactive ; un second clic sur DÉPLACER ou ORIENTER désactive aussi l'outil et termine l'enregistrement ; enchaîner un autre geste avant ce délai le prolonge. **Arrêter l'enregistrement**, Échap ou le choix d'une autre caméra le terminent tout de suite (120 s au plus). Le mouvement devient `movement_1`, puis `movement_2`…, dans la liste sous **Effets de transition**.
+4. Choisir une autre caméra : **▶ C5** lui applique le mouvement depuis sa position et dans sa direction. Sur la caméra d'origine, le mouvement repart du point de départ enregistré. Chaque lancement refait exactement le même mouvement, sans continuer depuis la fin du précédent ; déplacer une autre caméra à la main change son point de départ. **Diffuser** l'envoie d'abord sur les écrans cibles avec son effet, puis joue le mouvement à l'antenne. La caméra garde sa pose finale ; **RÉINITIALISER** la ramène à sa pose d'origine.
+
+La liste (50 mouvements au plus) est gardée dans ce navigateur seulement. Le mouvement est borné à l'espace des caméras, mais ne vérifie pas les obstacles : une caméra peut traverser le décor, comme en édition.
+
 ## Orchestrer plusieurs écrans
 
-Dans la galerie **Effets de transition**, ouvrir **SÉQUENCE**. Le bouton **MODE SIMULTANÉ / MODE DÉCALÉ** bascule entre un départ commun et des passages successifs. **ORDRE DES ÉCRANS** parcourt les six permutations : 3 → 1 → 2, 1 → 2 → 3, 2 → 3 → 1, 3 → 2 → 1, 2 → 1 → 3 et 1 → 3 → 2. **1 = gauche, 2 = droite, 3 = centre**. **DÉLAI − / + 100 ms** règle l'attente entre la fin d'un écran et le début du suivant, de 0 à 1 000 ms. L'ordre et le délai sont grisés en simultané. **RETOUR EFFETS** retrouve le catalogue et sa durée par écran.
+Dans la galerie **Effets de transition**, ouvrir **SÉQUENCE**. Le bouton **MODE SIMULTANÉ / MODE DÉCALÉ** bascule entre un départ commun et des passages successifs. **ORDRE DES ÉCRANS** parcourt les six permutations : 3 → 1 → 2, 1 → 2 → 3, 2 → 3 → 1, 3 → 2 → 1, 2 → 1 → 3 et 1 → 3 → 2. **1 = gauche, 2 = droite, 3 = centre**. **DÉLAI − / + 100 ms** règle l'attente entre la fin d'un écran et le début du suivant, de 0 à 1 000 ms. L'ordre et le délai sont grisés en simultané. **EFFETS** retrouve le catalogue et sa durée par écran.
 
-Le résumé affiche l'ordre effectif et la durée totale avant **DIFFUSER**. Les écrans décochés et ceux déjà sur la destination sont ignorés. Exemple : un fondu de 600 ms, trois écrans à changer et un délai de 200 ms donnent **2 200 ms** en décalé, contre **600 ms** en simultané. Avec seulement deux écrans à changer, le total devient **1 400 ms**. Une coupe a une durée par écran nulle : trois coupes séparées de 200 ms durent 400 ms ; à délai nul elles se produisent ensemble.
+Le résumé affiche les écrans concernés, l'ordre effectif et la durée totale avant **DIFFUSER**, ou indique que la caméra est déjà sur les écrans cibles. Les écrans décochés et ceux déjà sur la destination sont ignorés. Exemple : un fondu de 600 ms, trois écrans à changer et un délai de 200 ms donnent **2 200 ms** en décalé, contre **600 ms** en simultané. Avec seulement deux écrans à changer, le total devient **1 400 ms**. Une coupe a une durée par écran nulle : trois coupes séparées de 200 ms durent 400 ms ; à délai nul elles se produisent ensemble.
 
 Le trajet impose des passages successifs pour partager un seul point de vue temporaire : le bouton de mode est grisé et l'explication est affichée. L'ordre et le délai restent réglables. Revenir à un effet 2D retrouve le choix simultané/décalé préparé auparavant.
 
-Pendant la diffusion, la page SÉQUENCE affiche le pourcentage de chaque écran. Les lignes d'affectation restent celles du départ jusqu'à la présentation finale de toute la commande. **ANNULER TRANSITION** restaure les images de toutes les cibles, même celles déjà passées sur B. Une erreur tardive produit la même restauration. Les anciennes caméras continuent à filmer pendant l'attente. Une modification des réglages prépare la commande suivante ; elle ne modifie pas la séquence en cours. Le test sur le moniteur reste limité à l'écran de référence : il ne répète pas la séquence multiécran.
+Pendant la diffusion, la page SÉQUENCE affiche le pourcentage de chaque écran. Les lignes d'affectation restent celles du départ jusqu'à la présentation finale de toute la commande. **ANNULER TRANSITION** restaure les images de toutes les cibles, même celles déjà passées sur B. Une erreur tardive produit la même restauration. Les anciennes caméras continuent à filmer pendant l'attente. Une modification des réglages prépare la commande suivante ; elle ne modifie pas la séquence en cours.
 
 ## Exercices de réalisation et raccords manuels
 

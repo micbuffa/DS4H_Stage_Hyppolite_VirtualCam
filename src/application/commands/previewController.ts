@@ -1,3 +1,4 @@
+import { isTravelMode } from '../../domain/direction/transitionDefinition';
 import type { CameraRegistry } from '../../domain/cameras/cameraRegistry';
 import type { CameraId } from '../../domain/cameras/cameraDefinition';
 import { planTransition } from '../../domain/direction/transitionPlan';
@@ -56,7 +57,7 @@ export class PreviewController<T> implements PreviewCoordinator {
       reference, referenceSource: active ? this.operation.snapshot().plan!.before[active] : reference === null ? null : this.context().routes[reference],
       progress: this.phase === 'testing' ? this.operation.snapshot().frame?.progress ?? 0 : 0,
       reason: this.reason, error: this.error, transition: this.operation.snapshot(),
-      ...(testing?.settings.mode === 'virtual-travel' ? { temporary: this.operation.busy, destination: testing.destination } : {}) };
+      ...(testing && isTravelMode(testing.settings.mode) ? { temporary: this.operation.busy, destination: testing.destination } : {}) };
   }
   subscribe(listener: () => void): () => void { this.listeners.add(listener); listener(); return () => { this.listeners.delete(listener); }; }
   isCameraLocked(id: CameraId): boolean { return !!this.pendingTest?.participants.includes(id) || this.operation.busy && !!this.operation.snapshot().plan?.participants.includes(id); }
@@ -107,10 +108,10 @@ export class PreviewController<T> implements PreviewCoordinator {
     const reference = [...context.targets].sort()[0];
     if (context.blocked || this.suspended) throw new Error('Attendre la fin de la diffusion ou du changement de qualité.');
     if (reference === undefined) throw new Error('Choisir un écran cible pour tester l’effet.');
-    if (context.settings.mode === 'virtual-travel' && !this.view.supportsTravel) throw new Error('Le test hors direct du trajet n’est pas encore disponible.');
+    if (isTravelMode(context.settings.mode) && !this.view.supportsTravel) throw new Error('Le test hors direct du trajet n’est pas encore disponible.');
     const plan = captureTravelPlan(planTransition(context.routes, destination, [reference], { ...context.settings, order: 'simultaneous', delayMs: 0 }), this.cameras.snapshot().cameras, this.travelObstacles);
     if (this.isDragging?.()) throw new Error('Terminer le geste d’édition avant de tester.');
-    const travel = plan.settings.mode === 'virtual-travel' && plan.steps.length > 0;
+    const travel = isTravelMode(plan.settings.mode) && plan.steps.length > 0;
     let revision: number;
     if (travel) {
       this.enabled = true; revision = ++this.revision; this.pendingTest = plan; this.cancelCandidate(); this.emit(); await this.stopTest(false);
@@ -153,7 +154,7 @@ export class PreviewController<T> implements PreviewCoordinator {
     this.phase = 'stopped'; this.enabled = false; this.listeners.clear();
   }
   private async prepareTest(plan: TransitionPlan, signal: AbortSignal): Promise<PreparedTransition> {
-    if (plan.settings.mode === 'virtual-travel') return this.prepareTravelTest(plan, signal);
+    if (isTravelMode(plan.settings.mode)) return this.prepareTravelTest(plan, signal);
     const step = plan.steps[0];
     let lease: SourceLease<T> | undefined, visual: PreparedTransition | undefined, settled = false;
     const release = () => { signal.removeEventListener('abort', rollback); lease?.dispose(); };

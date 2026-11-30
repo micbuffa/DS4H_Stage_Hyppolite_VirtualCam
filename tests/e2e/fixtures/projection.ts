@@ -40,7 +40,7 @@ const canvas = document.querySelector('canvas')!;
 // Receiver mode (T23): local service started by Playwright on a test port (?receiver=…).
 const receiverService = params.get('receiver');
 let diagnostics: ProjectionDiagnostics | null = null;
-const runtime = createBabylonRuntime(canvas, { count: 100, seed: 2026 }, { ...(receiverService ? { receiverService } : {}), onDiagnostics: (value) => { diagnostics = value; } });
+const runtime = createBabylonRuntime(canvas, { count: 100, seed: 2026 }, { sideBoards: true, ...(receiverService ? { receiverService } : {}), onDiagnostics: (value) => { diagnostics = value; } });
 // T24: real WebGL context loss and restoration (WEBGL_lose_context), and a simulated hidden tab
 // (document.hidden overridden; the browser keeps rendering, only the application's reaction is tested).
 const lose = canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context') ?? null;
@@ -71,7 +71,17 @@ const frames = (count: number) => new Promise<void>((resolve) => {
 // T25: common visual event for the end-to-end latency (screen 1 turns magenta) and frame-time measures.
 let latencyMarker: { mesh: AbstractMesh; material: Material | null } | null = null;
 const clock = () => performance.timeOrigin + performance.now();
+const rigOrigin = (id: number) => scene.getCameraByName(`capture-camera-${id}`)!.parent!.computeWorldMatrix(true).getTranslation();
 Object.assign(window, {
+  rigPosition: (id: number) => rigOrigin(id).asArray(),
+  rigAxis(id: number) {
+    const engine = scene.getEngine(), camera = scene.activeCamera!, origin = rigOrigin(id);
+    const scale = canvas.clientWidth / engine.getRenderWidth();
+    return [origin, origin.add(new Vector3(1, 0, 0))].map((point) => {
+      const projected = Vector3.Project(point, Matrix.Identity(), camera.getViewMatrix().multiply(camera.getProjectionMatrix()), camera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight()));
+      return { x: projected.x * scale, y: projected.y * scale };
+    });
+  },
   /** Turns screen 1 magenta (or back); returns the absolute time of the change (same machine clock). */
   setLatencyMarker(on: boolean) {
     const target = mesh('screen-1-surface');

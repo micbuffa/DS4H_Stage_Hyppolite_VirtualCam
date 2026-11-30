@@ -57,10 +57,6 @@ aside[aria-label="État de la régie"] { max-width: 510px; font-size: 11px; bott
 .help-text { position: absolute; top: 155px; left: 32px; max-width: 420px; z-index: 3; padding: 16px; border: 1px solid #527183; border-radius: 10px; background: #101823f5; font-size: 12px; }
 .help-text h2 { margin-top: 0; font-size: 16px; }
 
-.projection-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 6px 0; }
-.projection-controls button { font: inherit; font-size: 0.8rem; padding: 4px 6px; }
-.projection-controls button:focus-visible { outline: 3px solid #ffd16a; outline-offset: 2px; }
-.projection-controls button[aria-pressed="true"] { background: #705324; color: #fff; }
 .projection-output { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px; margin: 6px 0; }
 .projection-output p { grid-column: 1 / -1; margin: 0; }
 .projection-output button { font: inherit; font-size: 0.8rem; padding: 4px 6px; }
@@ -161,6 +157,13 @@ aside[aria-label="État de la régie"] { max-width: 510px; font-size: 11px; bott
 .thumb-camera::after { content: ""; position: absolute; left: 100%; top: 20%; border: 5px solid transparent; border-left: 6px solid #f2b64c; border-right: 0; }
 @keyframes fx-travel-camera { 0%, 22% { transform: none; } 47% { transform: translate(250%, -15%); } 72%, 100% { transform: translate(500%, 0); } }
 
+[data-effect="drone-spiral"] .thumb-a { animation-name: fx-spiral-a; }
+[data-effect="drone-spiral"] .thumb-b { animation-name: fx-spiral-b; }
+[data-effect="drone-spiral"] .thumb-camera { top: 41%; left: 43%; animation-name: fx-spiral-camera; }
+@keyframes fx-spiral-a { 0% { transform: scale(.75); } 38%, 62% { transform: scale(1.15); opacity: 1; } 85%, 100% { transform: scale(1.8); opacity: 0; } }
+@keyframes fx-spiral-b { 0%, 62% { transform: scale(.35); opacity: 0; } 88%, 100% { transform: scale(1); opacity: 1; } }
+@keyframes fx-spiral-camera { 0% { transform: rotate(90deg) translateX(-250%) rotate(0); } 38%, 62% { transform: rotate(-270deg) translateX(-190%); } 88%, 100% { transform: rotate(-270deg) translateX(-60%); } }
+
 @media (prefers-reduced-motion: reduce) {
   /* No loop: A and B are shown side by side. */
   .effect-thumb * { animation: none !important; }
@@ -178,3 +181,31 @@ aside[aria-label="État de la régie"] { max-width: 510px; font-size: 11px; bott
 .has-shots .thumb-a b, .has-shots .thumb-b b { position: absolute; bottom: 4px; padding: 0 5px; border-radius: 4px; background: #101823cc; font-size: 10px; font-weight: 700; text-shadow: none; }
 .has-shots .thumb-a b { left: 4px; }
 .has-shots .thumb-b b { right: 4px; }
+
+/* Recorded camera movements, under the effects button. */
+.movement-list { pointer-events: auto; width: 300px; margin-top: 8px; padding: 8px 10px; border: 1px solid #344759; border-radius: 8px; background: #101823e8; font-size: 12px; }
+.movement-list[hidden], .movement-prompt[hidden] { display: none; }
+.movement-list[data-recording="true"] { border-color: #e05b5b; }
+.movement-list h2 { margin: 0; font-size: 12px; }
+.movement-list p { margin: 2px 0 0; font-size: 11px; color: #93dfc5; }
+.movement-list p:empty { display: none; }
+.movement-list p[data-state="error"] { color: #ffb5b5; }
+.movement-list ul { margin: 4px 0 0; padding: 0; list-style: none; max-height: max(62px, calc(100dvh - 560px)); overflow: auto; }
+.movement-list li { display: flex; align-items: center; gap: 4px; padding: 2px 0; }
+.movement-list li span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.movement-list small { color: #91a6b8; }
+.movement-list button { padding: 2px 6px; font-size: 11px; }
+.movement-list button[data-movements="stop"] { margin-top: 4px; border-color: #e05b5b; background: #5a2428; }
+.movement-prompt { position: absolute; top: 84px; left: 50%; transform: translateX(-50%); z-index: 5; padding: 14px 18px; border: 1px solid #f2b64c; border-radius: 10px; background: #101823f5; text-align: center; box-shadow: 0 10px 30px #0009; }
+.movement-prompt p { margin: 6px 0 10px; font-size: 12px; color: #a9bfd0; }
+.movement-prompt button[data-movement="accept"] { border-color: #f2b64c; background: #5c4424; }
+
+/* Foldable state of the régie; pairing and navigation stay visible. */
+#state-details summary { pointer-events: auto; cursor: pointer; }
+#state-details summary:focus-visible { outline: 2px solid #f2b64c; outline-offset: 3px; }
+
+/* Movable state panel: anchored bottom left until it is dragged. */
+#state-panel.is-draggable { pointer-events: auto; cursor: grab; user-select: none; touch-action: none; }
+#state-panel.is-placed { width: max-content; right: auto; bottom: auto; z-index: 3; }
+#state-panel.is-dragging, #state-panel.is-dragging summary { cursor: grabbing; }
+#state-panel.is-dragging { border-color: #f2b64c; box-shadow: 0 0 0 1px #f2b64c, 0 10px 30px #0009; }

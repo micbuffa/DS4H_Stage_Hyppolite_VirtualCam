@@ -7,7 +7,9 @@ import type { DirectorPanelModel } from '../../../application/presentation/direc
 export interface TransitionGalleryActions {
   transitionMode(): AvailableTransitionMode;
   selectTransition(mode: AvailableTransitionMode): void;
-  /** Double click: the selected camera loses its effect (cut). */
+  /** Effect chosen for the selected camera, or null. */
+  selectedEffect(): AvailableTransitionMode | null;
+  /** Second click on the chosen effect: the selected camera has no effect any more (direct cut). */
   clearTransition(): void;
   effectCameraId(): number;
   activate(id: PanelButtonId): Promise<void>;
@@ -15,10 +17,10 @@ export interface TransitionGalleryActions {
 }
 
 const families: readonly TransitionFamily[] = ['Essentiels', 'Grilles', 'Graphiques', 'Trajet'];
-/** Settings of the prepared passage, in display order; the panel model decides which ones apply. */
+/** Settings of the chosen effect, in display order; the panel model decides which ones apply. */
 const settingGroups: readonly { title: string; ids: readonly PanelButtonId[] }[] = [
   { title: 'Réglages', ids: ['duration-minus', 'duration-plus', 'wipe-direction', 'grid-size', 'grid-strength', 'seed-minus', 'seed-plus', 'travel-point', 'travel-add', 'travel-remove', 'travel-axis', 'travel-minus', 'travel-plus', 'travel-back'] },
-  { title: 'Séquence', ids: ['sequence-page', 'sequence-mode', 'sequence-order', 'delay-minus', 'delay-plus', 'sequence-back'] },
+  { title: 'Séquence', ids: ['sequence-page', 'sequence-mode', 'sequence-order', 'delay-minus', 'delay-plus'] },
   { title: 'Passage en cours', ids: ['cancel-transition', 'travel-cancel', 'sequence-cancel'] },
 ];
 /** Grid passages show their cells: strips for the cubes, a 4 × 2 grid for the others. */
@@ -57,13 +59,13 @@ function thumbnail(doc: Document, mode: AvailableTransitionMode) {
     }
     thumb.append(grid);
   } else thumb.append(b);
-  if (mode === 'virtual-travel') thumb.append(element(doc, 'span', 'thumb-camera'));
+  if (mode === 'virtual-travel' || mode === 'drone-spiral') thumb.append(element(doc, 'span', 'thumb-camera'));
   return thumb;
 }
 
 /**
  * "Effets de transition" button and its side gallery, which replaces the TRANSITIONS page of the 3D panel:
- * every passage with an animated preview, then the settings of the prepared passage (duration, direction,
+ * every effect with an animated preview, then the settings of the chosen one (duration, direction,
  * grid, travel points, sequence) and ANNULER TRANSITION. Non-modal: cameras and DIFFUSER stay reachable.
  * Its open state is the panel's transition page, so the panel stays the single source of truth.
  */
@@ -114,8 +116,7 @@ export function attachTransitionGallery(doc: Document, actions: TransitionGaller
       card.title = entry.description;
       card.setAttribute('aria-label', `${entry.name} : ${entry.description}`);
       card.append(thumbnail(doc, entry.mode), element(doc, 'span', 'effect-name', entry.name), element(doc, 'span', 'effect-badge', 'Choisi'));
-      card.addEventListener('click', () => actions.selectTransition(entry.mode));
-      card.addEventListener('dblclick', () => actions.clearTransition());
+      card.addEventListener('click', () => { if (actions.selectedEffect() === entry.mode) actions.clearTransition(); else actions.selectTransition(entry.mode); });
       cards.set(entry.mode, card);
       grid.append(card);
     }
@@ -124,15 +125,16 @@ export function attachTransitionGallery(doc: Document, actions: TransitionGaller
   }
 
   const refresh = () => {
-    const model = actions.model(), mode = actions.transitionMode();
+    const model = actions.model(), mode = actions.selectedEffect();
     for (const [entry, card] of cards) card.setAttribute('aria-pressed', String(entry === mode));
-    if (current) current.textContent = transitionCatalog.find((entry) => entry.mode === mode)?.name ?? mode;
-    if (status) status.textContent = model.transitionLabel;
+    if (current) current.textContent = transitionCatalog.find((entry) => entry.mode === mode)?.name ?? 'Aucun';
+    if (status) status.textContent = mode ? model.transitionLabel : 'Aucun effet choisi';
     const camera = actions.effectCameraId(), effect = model.cameraEffects?.find((entry) => entry.camera === camera);
-    if (cameraLine) cameraLine.textContent = effect ? `C${camera} · effet attaché : ${effect.name} · double-clic sur l’effet pour revenir à la coupe` : `C${camera} · coupe (aucun effet) · cliquer un effet pour l’attacher à C${camera}`;
+    if (cameraLine) cameraLine.textContent = effect ? `Effet de C${camera} : ${effect.name}. Cliquer de nouveau dessus pour l’enlever.` : `C${camera} passera à l’écran par une coupe directe. Cliquer un effet pour le choisir.`;
     if (attached) {
-      const all = model.cameraEffects ?? [];
-      attached.textContent = all.length ? `Effets attachés : ${all.map((entry) => `C${entry.camera} ${entry.name}`).join(' · ')}` : '';
+      // The selected camera has its own line above.
+      const others = (model.cameraEffects ?? []).filter((entry) => entry.camera !== camera);
+      attached.textContent = others.length ? `Autres caméras : ${others.map((entry) => `C${entry.camera} ${entry.name}`).join(' · ')}` : '';
     }
     if (message) { message.textContent = oneLine(model.transitionMessage); message.dataset.state = model.error ? 'error' : 'ready'; }
     const states = new Map(model.buttons.map((button) => [button.id, button]));
@@ -144,7 +146,6 @@ export function attachTransitionGallery(doc: Document, actions: TransitionGaller
       // Disabled commands stay focusable and explain their reason when pressed, as on the 3D panel.
       button.setAttribute('aria-disabled', String(!state.enabled));
       button.title = state.reason;
-      if (id === 'sequence-page') button.setAttribute('aria-pressed', String(state.selected));
     }
     for (const group of groups) group.section.hidden = group.ids.every((id) => commands.get(id)!.hidden);
     opener.setAttribute('aria-expanded', String(model.transitionPage));

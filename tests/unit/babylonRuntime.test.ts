@@ -6,7 +6,7 @@ const { engine, scene, detachProjectionControls, detachScreens, detachKeyboard, 
   detachProjectionControls: vi.fn(),
   detachScreens: vi.fn(),
   generalView: { setPose: vi.fn(), retain: vi.fn(), counters: vi.fn(), texture: () => null, subscribe: () => () => undefined, dispose: vi.fn() },
-  projectionPreview: { show: vi.fn(), setStatus: vi.fn(), dispose: vi.fn(), root: {} },
+  projectionPreview: { show: vi.fn(), setStatus: vi.fn(), dispose: vi.fn(), root: { setEnabled: vi.fn() } },
   detachKeyboard: vi.fn(),
   detachCameraControls: vi.fn(),
   disposeCameras: vi.fn(),
@@ -33,7 +33,7 @@ vi.mock('../../src/infrastructure/babylon/ui/attachRoutingControls', () => ({ at
 vi.mock('../../src/infrastructure/babylon/interaction/createCameraGizmos', () => ({ createCameraGizmos: () => ({ dispose: vi.fn() }) }));
 vi.mock('../../src/infrastructure/babylon/ui/attachEditingControls', () => ({ attachEditingControls: () => vi.fn() }));
 vi.mock('../../src/infrastructure/babylon/ui/createDirectorPanel', () => ({ createDirectorPanel: () => ({ render: vi.fn(), dispose: vi.fn() }) }));
-vi.mock('../../src/infrastructure/babylon/ui/createPreviewMonitor', () => ({ createPreviewMonitor: () => ({ show: vi.fn(), present: async () => undefined, prepare: vi.fn(), setStatus: vi.fn(), dispose: vi.fn() }) }));
+vi.mock('../../src/infrastructure/babylon/ui/createPreviewMonitor', () => ({ createPreviewMonitor: () => ({ root: { setEnabled: vi.fn() }, show: vi.fn(), present: async () => undefined, prepare: vi.fn(), setStatus: vi.fn(), dispose: vi.fn() }) }));
 vi.mock('../../src/infrastructure/babylon/rendering/createGeneralView', () => ({ createGeneralView: () => generalView }));
 vi.mock('../../src/infrastructure/babylon/ui/createProjectionPreview', () => ({ createProjectionPreview: () => projectionPreview }));
 vi.mock('../../src/infrastructure/babylon/interaction/attachProjectionControls', () => ({ attachProjectionControls: () => detachProjectionControls }));
@@ -74,6 +74,8 @@ it('stops the same render callback, detaches controls and disposes owned resourc
   expect(detachScreens).toHaveBeenCalledOnce();
   expect(scene.onBeforeRenderObservable.remove).toHaveBeenCalledOnce();
   expect(projectionPreview.dispose).toHaveBeenCalledOnce();
+  // The two side boards are hidden in the application.
+  expect(projectionPreview.root.setEnabled).toHaveBeenCalledExactlyOnceWith(false);
   expect(generalView.setPose).toHaveBeenCalledOnce();
   expect(scene.activeCamera.detachControl).toHaveBeenCalledOnce();
   expect(scene.dispose).toHaveBeenCalledOnce();

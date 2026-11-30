@@ -1,3 +1,4 @@
+import { isTravelMode } from '../../../domain/direction/transitionDefinition';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
@@ -56,8 +57,8 @@ export function createPreviewMonitor(scene: Scene, parent: TransformNode, labels
       if (disposed) throw new Error('Moniteur arrêté.');
       const reference = plan.steps[0].screen;
       const surfaces = { screens: [{ definition: { id: reference }, surface, material }] };
-      if (plan.settings.mode === 'virtual-travel' && !travel) return Promise.reject(new Error('Test de trajet indisponible sur ce moniteur.'));
-      return (plan.settings.mode === 'virtual-travel' ? travel!(surfaces) : composition(scene, surfaces))
+      if (isTravelMode(plan.settings.mode) && !travel) return Promise.reject(new Error('Test de trajet indisponible sur ce moniteur.'));
+      return (isTravelMode(plan.settings.mode) ? travel!(surfaces) : composition(scene, surfaces))
         .prepare(plan, new Map([[reference, { from: from ?? referenceTexture(reference) ?? blank, to }]]), signal);
     },
   };

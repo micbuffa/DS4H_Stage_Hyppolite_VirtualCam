@@ -15,6 +15,6 @@ export function panelReadout(document: Document, model: DirectorPanelModel): voi
   if (message) { message.textContent = model.message.replaceAll('\n', ' · '); message.dataset.state = model.error ? 'error' : 'ready'; }
   const help = document.getElementById('help-text');
   const transition = document.getElementById('transition-status');
-  if (transition) transition.textContent = `Transition préparée : ${model.transitionLabel}`;
+  if (transition) transition.textContent = model.effectChosen === false ? 'Aucun effet choisi' : `Effet choisi : ${model.transitionLabel}`;
   if (help) help.hidden = !model.helpVisible;
 }

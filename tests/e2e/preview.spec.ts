@@ -111,21 +111,18 @@ test('releases preview leases, shaders and observers across repeated tests and d
   await h.call('stopPreview'); expect((await h.call('status')).resources.meshes).toBeLessThan(baseline.meshes);
 });
 
-test('uses the spatial preview controls, shows the actual source and leaves live assignments unchanged during testing', async ({ page }) => {
-  test.setTimeout(180000);
-  await page.goto('/'); await expect(page.getByRole('status')).toContainText('Prêt à explorer'); await clickPanel(page, 'pause');
-  await clickPanel(page, 'camera-4'); await clickPanel(page, 'preview-toggle');
-  await expect(page.locator('#preview-status')).toContainText('Aperçu C4'); await expect(page.locator('#preview-status')).toContainText('Écran 1');
-  await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C1');
-  await page.screenshot({ path: 'test-results/t16-pupitre-apercu.png' });
-  await clickPanel(page, 'transition-page'); await clickPanel(page, 'transition-next');
-  for (let index = 0; index < 24; index++) await clickPanel(page, 'duration-plus');
-  await clickPanel(page, 'preview-test'); await expect(page.locator('#preview-status')).toContainText('Test C1 → C4');
-  await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C1'); await clickPanel(page, 'preview-cancel');
-  await expect(page.locator('#preview-status')).toContainText('Aperçu C4');
-  await clickPanel(page, 'broadcast'); await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C4');
-  await expect(page.locator('#preview-status')).toContainText('Aperçu C4');
-  await clickPanel(page, 'screen-1'); await clickPanel(page, 'camera-7'); await expect(page.locator('#preview-status')).toContainText('Aperçu C7');
-  await expect(page.locator('#preview-status')).toContainText('Sans écran cible');
-  await clickPanel(page, 'preview-toggle'); await expect(page.locator('#preview-status')).toContainText('désactivé');
+test('shows neither the off-air monitor nor the public image board in the régie', async ({ page }) => {
+  test.setTimeout(120000); const errors: string[] = []; page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/'); await expect(page.getByRole('status')).toContainText('Prêt à explorer', { timeout: 60000 }); await clickPanel(page, 'pause');
+  await page.screenshot({ path: 'test-results/regie-sans-tableaux.png' });
+  // The places of their former keys are free: nothing reacts there.
+  for (const id of ['preview-toggle', 'preview-test', 'projection-preview'] as const) await clickPanel(page, id);
+  await expect(page.locator('#projection-status')).toHaveText('Local uniquement');
+  await expect(page.locator('#preview-status')).toHaveCount(0);
+  // Projection stays available from the side panel.
+  const [popup] = await Promise.all([page.waitForEvent('popup'), page.locator('[data-projection-output="toggle"]').click()]);
+  await expect(popup.locator('#wait')).toBeHidden({ timeout: 30000 });
+  await page.locator('[data-projection-output="toggle"]').click();
+  await expect.poll(() => popup.isClosed()).toBe(true);
+  expect(errors).toEqual([]);
 });

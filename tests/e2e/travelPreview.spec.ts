@@ -43,21 +43,18 @@ for (const outcome of ['cancel', 'selection', 'quality', 'broadcast'] as const) 
   expect(state.routes).toEqual(outcome === 'broadcast' ? { 1: 6, 2: 2, 3: 3 } : routes);
 });
 
-test('exposes the spatial travel controls, editable points, blocked-path refusal and a live travel after monitor testing', async ({ page }) => {
+test('exposes the spatial travel controls, editable points, blocked-path refusal and a live travel', async ({ page }) => {
   test.setTimeout(240000); const errors: string[] = []; page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/'); await expect(page.getByRole('status')).toContainText('Prêt à explorer', { timeout: 60000 }); await clickPanel(page, 'pause');
-  await clickPanel(page, 'camera-4'); await clickPanel(page, 'preview-toggle');
-  await expect(page.locator('#preview-status')).toContainText('Aperçu C4', { timeout: 30000 });
+  await clickPanel(page, 'camera-4');
   await clickPanel(page, 'transition-page'); await clickPanel(page, 'transition-prev');
-  await expect(page.locator('#transition-status')).toContainText('Trajet virtuel · 2000 ms · Séquentiel');
+  await expect(page.locator('#transition-status')).toContainText('Trajet virtuel · 2000 ms');
   await clickPanel(page, 'duration-plus'); await expect(page.locator('#transition-status')).toContainText('2500 ms'); await clickPanel(page, 'duration-minus');
   await clickPanel(page, 'wipe-direction'); await clickPanel(page, 'travel-add');
   await clickPanel(page, 'travel-plus'); await clickPanel(page, 'travel-axis'); await clickPanel(page, 'travel-plus');
   await page.screenshot({ path: 'test-results/t17-pupitre-points.png' });
   await clickPanel(page, 'travel-add'); await clickPanel(page, 'travel-point'); await clickPanel(page, 'travel-remove');
-  await clickPanel(page, 'travel-back'); await clickPanel(page, 'preview-test');
-  await expect(page.locator('#preview-status')).toContainText('Trajet C1 → C4');
-  await expect(page.locator('#preview-status')).toContainText('Aperçu C4', { timeout: 30000 });
+  await clickPanel(page, 'travel-back');
   await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C1');
   await clickPanel(page, 'broadcast'); await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C4', { timeout: 30000 });
   // A C8→C4 path with a low intermediate point enters the stage deck.

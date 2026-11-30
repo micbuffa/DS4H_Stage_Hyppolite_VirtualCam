@@ -14,6 +14,7 @@ export class CameraEditor {
   private error: string | null = null;
   private disposed = false;
   private readonly listeners = new Set<(state: EditingSnapshot) => void>();
+  private readonly toolListeners = new Set<() => void>();
   private readonly unsubscribe: () => void;
   constructor(private readonly cameras: CameraRegistry, private readonly navigation: EditingNavigation, private readonly isLocked: (id: CameraId) => boolean = () => false) {
     this.unsubscribe = cameras.subscribe((state) => {
@@ -26,7 +27,7 @@ export class CameraEditor {
     const state = this.cameras.snapshot();
     return state.cameras.find((camera) => camera.id === state.selectedId)!;
   }
-  setMode(mode: EditingMode): void { this.assertAlive(); this.cancel(); this.mode = mode; this.error = null; this.emit(); }
+  setMode(mode: EditingMode): void { this.assertAlive(); this.cancel(); this.mode = mode; this.error = null; this.emit(); if (mode) this.toolListeners.forEach((listener) => listener()); }
   begin(): void {
     this.assertAlive();
     if (!this.mode || this.before) return;
@@ -67,7 +68,9 @@ export class CameraEditor {
   subscribe(listener: (state: EditingSnapshot) => void): () => void {
     this.listeners.add(listener); listener(this.snapshot()); return () => { this.listeners.delete(listener); };
   }
-  dispose(): void { if (this.disposed) return; this.cancel(); this.disposed = true; this.unsubscribe(); this.listeners.clear(); }
+  /** Every press on DÉPLACER or ORIENTER. */
+  subscribeTool(listener: () => void): () => void { this.toolListeners.add(listener); return () => { this.toolListeners.delete(listener); }; }
+  dispose(): void { if (this.disposed) return; this.cancel(); this.disposed = true; this.unsubscribe(); this.listeners.clear(); this.toolListeners.clear(); }
   private emit(): void { this.listeners.forEach((listener) => listener(this.snapshot())); }
   private assertAlive(): void { if (this.disposed) throw new Error('Éditeur arrêté.'); }
   private assertEditable(): void { if (this.snapshot().locked) throw new Error('Caméra participante verrouillée pendant le passage.'); }

@@ -115,7 +115,7 @@ const ready = director.initialize().catch((error: unknown) => { if (!initiallyOf
 void ready.catch((error: unknown) => { document.body.dataset.error = String(error); });
 
 Object.assign(window, { transitions: {
-  ...preview?.api(waitFor, nextFrame, ready, () => !!waiting, (progress) => { waiting?.(progress * 1000); }),
+  ...preview?.api(waitFor, nextFrame, ready, () => !!waiting, (progress) => { waiting?.(progress * Math.max(1000, director.transitionSettings().mode === 'drone-spiral' ? director.transitionSettings().durationMs : 0)); }),
   status,
   cameras: () => ({ definitions: registry.snapshot().cameras, native: [...cameras.rigs].map(([id, { root, camera }]) => ({ id, position: root.position.asArray(), rotation: root.rotationQuaternion?.asArray(), cameraPosition: camera.position.asArray(), cameraRotation: camera.rotationQuaternion?.asArray(), fov: camera.fov })) }),
   async cut(id: number, targets = [1, 2, 3]) { await ready; await director.assign(id, targets, { mode: 'cut', order: 'simultaneous' }); await nextFrame(); return status(); },
@@ -141,7 +141,7 @@ Object.assign(window, { transitions: {
     await nextFrame(); return status();
   },
   async advance(progress: number) {
-    if (waiting) waiting(progress * 1000);
+    if (waiting) waiting(progress * (director.transitionSettings().mode === 'drone-spiral' ? director.transitionSettings().durationMs : 1000));
     if (progress === 1) await waitFor(() => ['completed', 'error'].includes(director.transitionSnapshot().phase));
     else await waitFor(() => !!waiting || director.transitionSnapshot().phase === 'error');
     await nextFrame(); return status();

@@ -1,3 +1,4 @@
+import { isTravelMode } from '../../../domain/direction/transitionDefinition';
 import type { Scene } from '@babylonjs/core/scene';
 import type { TransitionDriver, TransitionCompositionPort } from '../../../application/ports/transition';
 import type { FeedRouter } from '../../../application/commands/feedRouter';
@@ -26,8 +27,8 @@ export function createTransitionDriver<T>(scene: Scene, document: Document, rout
     return { nowMs: now - hiddenMs - (hiddenAt === undefined ? 0 : now - hiddenAt), visible: !document.hidden };
   };
   return {
-    supportedModes: availableTransitionModes.filter((mode) => mode !== 'virtual-travel' || !!travel),
-    prepare: (plan, signal) => plan.settings.mode === 'virtual-travel'
+    supportedModes: availableTransitionModes.filter((mode) => !isTravelMode(mode) || !!travel),
+    prepare: (plan, signal) => isTravelMode(plan.settings.mode)
       ? travel ? router.prepareTransition(plan, travel, signal) : Promise.reject(new Error('Adaptateur de trajet indisponible.'))
       : router.prepareTransition(plan, composition, signal),
     sample,

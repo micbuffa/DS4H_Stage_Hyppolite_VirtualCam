@@ -39,7 +39,7 @@ function errorsOf(page: Page) {
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
   return errors;
 }
-const idle = /Prêt à diffuser C\d|Transition annulée/;
+const idle = /Prêt à diffuser C\d|est déjà sur|Transition annulée/;
 const route = async (page: Page) => Number((await page.locator('#route-1').textContent())!.replace(/^.*C(\d)$/, '$1'));
 
 /** Presses SORTIE until the wanted output is selected (read on the HTML companion button). */
@@ -84,7 +84,7 @@ test('runs one hundred varied transitions with preview and projection, without l
     cameras.push(cameras.shift()!);
     await clickPanel(page, `camera-${camera}`);
     await chooseEffect(page, transitionCatalog[i % transitionCatalog.length].name);
-    outcomes.effects.add(((await page.locator('#transition-status').textContent()) ?? '').replace(/^Transition préparée : /, '').split(' · ')[0]);
+    outcomes.effects.add(((await page.locator('#transition-status').textContent()) ?? '').replace(/^Effet choisi : /, '').split(' · ')[0]);
     if (i % 20 === 10) {
       const destination = Math.floor(i / 20) % 2 === 0 ? 'local' : 'external';
       await setProjection(page, true, destination); outcomes.projectionStarts[destination]++;

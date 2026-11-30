@@ -148,11 +148,11 @@ describe('PROJECTION page of the panel', () => {
     const f = fixture();
     try {
       await f.director.initialize();
-      expect(f.state('projection-page')).toMatchObject({ label: 'PROJECTION', visible: true, enabled: true });
+      expect(f.state('projection-page')).toMatchObject({ label: 'PROJECTION', visible: true, enabled: true, selected: false });
       expect(f.state('projection-orbit-left').visible).toBe(false);
       await f.panel.activate('projection-page');
       expect(f.panel.model().projectionPage).toBe(true);
-      expect(f.state('projection-page')).toMatchObject({ label: 'ÉDITION', selected: true });
+      expect(f.state('projection-page')).toMatchObject({ label: 'ÉDITION', selected: false });
       for (const command of projectionCommands) expect(f.state(`projection-${command}`).visible).toBe(true);
       for (const id of ['move', 'rotate', 'fov-minus', 'aim']) expect(f.state(id).visible).toBe(false);
       for (const id of ['broadcast', 'all', 'screen-1', 'home', 'transition-page', 'camera-4']) expect(f.state(id).visible).toBe(true);

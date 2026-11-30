@@ -3,6 +3,20 @@
 <head><meta charset="utf-8"><title>Recette de la vue générale</title><link rel="icon" href="data:,"><style>body { margin: 0; } canvas { width: 100vw; height: 100vh; display: block; } #transition-gallery-open { position: fixed; left: -9999px; } .transition-gallery { position: fixed; inset: 16px 16px auto auto; margin: 0; width: 440px; max-height: 54vh; overflow: auto; }</style></head>
 <body>
 <canvas tabindex="0"></canvas>
+<div style="position:fixed;left:0;top:0;z-index:2">        <section id="movement-list" class="movement-list" aria-label="Mouvements de caméra enregistrés" hidden>
+          <h2>Mouvements enregistrés</h2>
+          <p data-movements="status" aria-live="polite"></p>
+          <button type="button" data-movements="stop" hidden>Arrêter l’enregistrement</button>
+          <ul data-movements="rows"></ul>
+        </section>
+      <section id="movement-prompt" class="movement-prompt" role="alertdialog" aria-labelledby="movement-question" hidden>
+        <strong id="movement-question">Enregistrer le mouvement ?</strong>
+        <p>Tous les déplacements, rotations et changements de FOV seront gardés.</p>
+        <button type="button" data-movement="accept">Enregistrer</button>
+        <button type="button" data-movement="refuse">Ne pas enregistrer</button>
+      </section>
+</div>
+
 <button id="transition-gallery-open" class="gallery-open" type="button" aria-controls="transition-gallery" aria-expanded="false" hidden><span class="gallery-open-icon" aria-hidden="true"></span><span>Effets de transition</span><span class="gallery-open-current" data-gallery="current">Coupe</span></button>
 <dialog id="transition-gallery" class="transition-gallery" aria-labelledby="transition-gallery-title">
         <div class="gallery-head">

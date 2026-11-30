@@ -1,10 +1,10 @@
 import type { CameraSnapshot } from '../../domain/cameras/cameraRegistry';
 import type { DirectorSnapshot } from '../commands/routingDirector';
 import type { EditingSnapshot } from '../commands/cameraEditor';
-import { galleryCommandIds, panelButtons } from '../../domain/direction/panelLayout';
+import { galleryCommandIds, panelButtons, sideBoardButtons } from '../../domain/direction/panelLayout';
 import type { PanelButtonId } from '../../domain/direction/panelLayout';
 import { transitionNames, wipeNames } from '../../domain/direction/basicTransitions';
-import { transitionSettings } from '../../domain/direction/transitionDefinition';
+import { durationRange, transitionSettings } from '../../domain/direction/transitionDefinition';
 import { isGridTransition } from '../../domain/direction/gridTransitions';
 import { hasGraphicSettings } from '../../domain/direction/graphicTransitions';
 import type { PreviewStatus } from '../ports/preview';
@@ -30,6 +30,8 @@ export interface DirectorPanelModel {
   travelPage: boolean;
   sequencePage: boolean;
   transitionLabel: string;
+  /** False while the selected camera has no chosen effect (direct cut). */
+  effectChosen?: boolean;
   /** Passage status for the effect gallery (error first). */
   transitionMessage: string;
   /** Effects attached to cameras from the gallery (set by the panel commands). */
@@ -37,7 +39,9 @@ export interface DirectorPanelModel {
   previewLabel: string;
   projectionLabel: string;
 }
-export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorSnapshot, editing: EditingSnapshot, helpVisible: boolean, commandError: string | null, paused?: boolean, transitionPage = false, parametersPage = false, preview?: PreviewStatus, travelEditor = { point: 0, axis: 0 }, sequencePage = false, projection?: ProjectionSnapshot, projectionPage = false, outputs?: ProjectionOutputsSnapshot, receiver?: ReceiverLinkSnapshot): DirectorPanelModel {
+const spiralReason = 'La spirale se joue en même temps sur tous les écrans cibles.';
+const milliseconds = (value: number) => String(value).replace(/(\d)(\d{3})$/, '$1 $2');
+export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorSnapshot, editing: EditingSnapshot, helpVisible: boolean, commandError: string | null, paused?: boolean, transitionPage = false, parametersPage = false, preview?: PreviewStatus, travelEditor = { point: 0, axis: 0 }, sequencePage = false, projection?: ProjectionSnapshot, projectionPage = false, outputs?: ProjectionOutputsSnapshot, receiver?: ReceiverLinkSnapshot, sideBoards = true, effectChosen = true): DirectorPanelModel {
   const camera = cameras.cameras.find((entry) => entry.id === cameras.selectedId)!;
   const targets = direction.targets.join(', ') || 'aucune';
   const settings = direction.settings ?? transitionSettings();
@@ -91,7 +95,7 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
     if (travelPage && (parameterControl || id === 'wipe-direction' || id === 'cancel-transition')) visible = false;
     if (sequencePage && transitionControl) visible = false;
     if (sequenceControl) visible = transitionPage && (id === 'sequence-page' || sequencePage);
-    if (id === 'sequence-page') { label = sequencePage ? 'EFFETS' : 'SÉQUENCE'; selected = sequencePage; }
+    if (id === 'sequence-page') { label = sequencePage ? 'EFFETS' : 'SÉQUENCE'; /* Names the page to open: never highlighted as active. */ }
     if (editControl && projectionPage) visible = false;
     if (id === 'projection-output') {
       label = 'SORTIE';
@@ -116,7 +120,7 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
         reason = !open ? 'Aucune session de réception : PROJETER sur APPAREIL RÉSEAU.' : !receiver?.candidate ? 'Aucun appareil en attente d’autorisation.' : '';
       }
     }
-    if (id === 'projection-page') { label = projectionPage ? 'ÉDITION' : 'PROJECTION'; selected = projectionPage; reason = projection ? '' : 'Projection indisponible.'; }
+    if (id === 'projection-page') { label = projectionPage ? 'ÉDITION' : 'PROJECTION'; /* Names the page to open: never highlighted as active. */ reason = projection ? '' : 'Projection indisponible.'; }
     const framingCommand = id.startsWith('projection-') ? id.slice(11) : '';
     if (isProjectionCommand(framingCommand)) {
       visible = projectionPage; label = projectionCommandLabels[framingCommand];
@@ -126,28 +130,27 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
       if (framingCommand === 'target-back') detail = 'ARRIÈRE';
       reason = projection ? '' : 'Projection indisponible.';
     }
-    if (id === 'sequence-mode') { label = settings.order === 'staggered' ? 'MODE DÉCALÉ' : 'MODE SIMULTANÉ'; selected = settings.order === 'staggered'; if (travel) reason = 'Les trajets imposent une séquence successive.'; }
-    if (id === 'sequence-order') { label = 'ORDRE DES ÉCRANS'; detail = settings.screenOrder.join(' → '); if (settings.order === 'simultaneous') reason = 'Ordre utilisé en mode décalé.'; }
+    if (id === 'sequence-mode') { label = settings.order === 'staggered' ? 'MODE DÉCALÉ' : 'MODE SIMULTANÉ'; selected = settings.order === 'staggered'; if (travel) reason = 'Les trajets imposent une séquence successive.'; if (settings.mode === 'drone-spiral') reason = spiralReason; }
+    if (id === 'sequence-order') { label = 'ORDRE DES ÉCRANS'; detail = settings.screenOrder.join(' → '); if (settings.mode === 'drone-spiral') reason = spiralReason; else if (settings.order === 'simultaneous') reason = 'Ordre utilisé en mode décalé.'; }
     if (id === 'delay-minus' || id === 'delay-plus') {
       label = id === 'delay-plus' ? 'DÉLAI + 100 ms' : 'DÉLAI − 100 ms'; detail = `${settings.delayMs} ms`;
-      reason = settings.order === 'simultaneous' ? 'Délai utilisé en mode décalé.' : id === 'delay-minus' && settings.delayMs === 0 ? 'Délai minimum : 0 ms.' : id === 'delay-plus' && settings.delayMs === 1000 ? 'Délai maximum : 1 000 ms.' : '';
+      reason = settings.mode === 'drone-spiral' ? spiralReason : settings.order === 'simultaneous' ? 'Délai utilisé en mode décalé.' : id === 'delay-minus' && settings.delayMs === 0 ? 'Délai minimum : 0 ms.' : id === 'delay-plus' && settings.delayMs === 1000 ? 'Délai maximum : 1 000 ms.' : '';
     }
-    if (id === 'sequence-back') label = 'RETOUR EFFETS';
     if (id === 'sequence-cancel') { label = 'ANNULER TRANSITION'; if (!busy) reason = 'Aucune transition en cours.'; }
     if (id === 'transition-page') { label = transitionPage ? 'ÉDITION' : 'TRANSITIONS'; selected = transitionPage; }
     if (id === 'transition-prev') label = 'EFFET PRÉCÉDENT';
     if (id === 'transition-next') label = 'EFFET SUIVANT';
     if (id === 'duration-minus' || id === 'duration-plus') {
       label = id === 'duration-minus' ? 'DURÉE −' : 'DURÉE +';
-      if (settings.mode === 'cut') reason = 'La coupe est instantanée.';
-      else if (id === 'duration-minus' && settings.durationMs <= (travel ? 500 : 100)) reason = `Durée minimum : ${travel ? '500' : '100'} ms.`;
-      else if (id === 'duration-plus' && settings.durationMs >= (travel ? 10000 : 3000)) reason = `Durée maximum : ${travel ? '10 000' : '3 000'} ms.`;
+      if (settings.mode === 'cut') reason = effectChosen ? 'La coupe est instantanée.' : 'Choisir d’abord un effet.';
+      else if (id === 'duration-minus' && settings.durationMs <= durationRange(settings.mode).min) reason = `Durée minimum : ${milliseconds(durationRange(settings.mode).min)} ms.`;
+      else if (id === 'duration-plus' && settings.durationMs >= durationRange(settings.mode).max) reason = `Durée maximum : ${milliseconds(durationRange(settings.mode).max)} ms.`;
     }
     if (id === 'wipe-direction') {
       label = isGridTransition(settings.mode) || hasGraphicSettings(settings.mode) ? parametersPage ? 'RETOUR EFFETS' : isGridTransition(settings.mode) ? 'RÉGLAGES GRILLE' : 'RÉGLAGES EFFET' : 'DIRECTION';
       if (travel) { label = 'POINTS DU TRAJET'; detail = `${settings.waypoints.length} / 3 points`; }
       else if (settings.mode === 'wipe') detail = wipeNames[settings.parameters.direction];
-      else if (!isGridTransition(settings.mode) && !hasGraphicSettings(settings.mode)) reason = settings.mode === 'split' ? 'Les cadrages sont conservés ; régler la durée du passage.' : 'Aucun réglage supplémentaire pour ce passage.';
+      else if (!isGridTransition(settings.mode) && !hasGraphicSettings(settings.mode)) reason = settings.mode === 'cut' ? effectChosen ? 'La coupe n’a pas de réglage.' : 'Choisir d’abord un effet.' : settings.mode === 'dissolve' || settings.mode === 'dip-black' || settings.mode === 'split' || settings.mode === 'drone-spiral' ? 'Seule la durée se règle pour cet effet.' : 'Aucun réglage supplémentaire pour cet effet.';
     }
     if (id === 'grid-size') {
       label = settings.mode === 'glitch' ? 'BANDES' : settings.mode === 'luma-wipe' ? 'DÉTAIL DU MASQUE' : 'GRILLE';
@@ -185,23 +188,25 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
     if (id.startsWith('camera-') && busy && transition?.plan?.participants.includes(Number(id.slice(7)) as typeof camera.id)) {
       onAir = true; detail = [selected ? 'SÉLECTION' : '', 'EN TRANSITION'].filter(Boolean).join('\n');
     }
-    visible = !!visible;
+    visible = !!visible && (sideBoards || !sideBoardButtons.includes(id));
     return { id, label, detail, selected, onAir, reason, enabled: !reason, visible, onPanel: !galleryCommandIds.has(id) };
   });
   const error = commandError ?? editing.error ?? direction.error ?? preview?.error;
+  // Nothing would change on air: say so instead of announcing a broadcast.
+  const alreadyShown = direction.targets.length > 0 && settings.mode !== 'drone-spiral' && direction.targets.every((id) => direction.routes[id] === camera.id);
   const passing = transition?.phase === 'transitioning' || transition?.phase === 'presenting';
   const activity = busy && passing ? `${transition!.plan!.steps.map((step) => `${step.from === null ? 'Sans signal' : `C${step.from}`} → C${transition!.plan!.destination}`).filter((line, index, array) => array.indexOf(line) === index).join(', ')} : ${Math.round((transition!.frame?.progress ?? 0) * 100)} %`
-    : busy ? `Préparation de C${direction.pending}…` : transition?.phase === 'cancelled' ? 'Transition annulée · Direct restauré.' : editing.dragging ? 'Geste en cours · Échap annule.' : editing.mode ? `${editing.mode === 'move' ? 'Déplacement monde' : 'Rotation locale'} · Échap quitte.` : `Prêt à diffuser C${camera.id}.`;
+    : busy ? `Préparation de C${direction.pending}…` : transition?.phase === 'cancelled' ? 'Transition annulée · Direct restauré.' : editing.dragging ? 'Geste en cours · Échap annule.' : editing.mode ? `${editing.mode === 'move' ? 'Déplacement monde' : 'Rotation locale'} · Échap quitte.` : alreadyShown ? `C${camera.id} est déjà sur ${direction.targets.length > 1 ? 'les écrans cibles' : 'l’écran cible'}.` : `Prêt à diffuser C${camera.id}.`;
   // Passage status, also shown in the effect gallery while the 3D panel may display the projection page.
-  const transitionMessage = sequencePage ? busy ? `${sequence.progress || activity}\nRoutes validées à la fin du passage` : `${transition?.phase === 'cancelled' ? 'Transition annulée · Direct restauré.\n' : ''}${sequence.prepared}`
-    : `${activity}${travel ? `\nTrajets successifs · ${settings.durationMs} ms${travelPage ? ` · Point ${point ? pointIndex + 1 : 0}/${settings.waypoints.length}` : ''}` : ''}\nCibles : ${targets}${paused ? ' · Concert en pause' : ''}`;
+  const transitionMessage = sequencePage ? busy ? `${sequence.progress || activity}\nAffectations mises à jour à la fin` : `${transition?.phase === 'cancelled' ? 'Transition annulée · Direct restauré.\n' : ''}${sequence.prepared}`
+    : `${activity}${travel ? `\n${direction.targets.length > 1 ? 'Trajets successifs' : 'Trajet'} · ${settings.durationMs} ms${travelPage ? ` · Point ${point ? pointIndex + 1 : 0}/${settings.waypoints.length}` : ''}` : ''}\nCibles : ${targets}${paused ? ' · Concert en pause' : ''}`;
   return {
     buttons, selected: `Sélection : C${camera.id} · FOV ${camera.fovDegrees}°`,
-    transitionPage, projectionPage, travelPage, sequencePage, transitionLabel: `${transitionNames[settings.mode] ?? settings.mode} · ${settings.durationMs} ms · ${travel ? 'Séquentiel' : sequence.effective}`,
+    transitionPage, projectionPage, travelPage, sequencePage, transitionLabel: `${transitionNames[settings.mode] ?? settings.mode} · ${settings.mode === 'cut' ? 'instantanée' : `${settings.durationMs} ms`}${direction.targets.length > 1 ? ` · ${travel ? 'Séquentiel' : sequence.effective}` : ''}`,
     previewLabel: previewLabel(preview),
-    projectionLabel: projectionLabel(projection),
+    projectionLabel: sideBoards ? projectionLabel(projection) : projectionLabel(projection).replace('Aperçu général désactivé\n', ''),
     routes: ([1, 2, 3] as const).map((id) => `Écran ${id} ← ${direction.routes[id] === null ? 'Sans signal' : `C${direction.routes[id]}`}`),
-    message: error ?? (projectionPage ? projectionMessage(projection, targets, outputs, receiver) : transitionMessage), transitionMessage: error ?? transitionMessage, error: !!error, helpVisible,
+    message: error ?? (projectionPage ? projectionMessage(projection, targets, sideBoards, outputs, receiver) : transitionMessage), transitionMessage: error ?? transitionMessage, error: !!error, helpVisible,
   };
 }
 
@@ -213,10 +218,10 @@ export function receiverLine(receiver: ReceiverLinkSnapshot | undefined): string
   return receiver.notice;
 }
 
-function projectionMessage(projection: ProjectionSnapshot | undefined, targets: string, outputs?: ProjectionOutputsSnapshot, receiver?: ReceiverLinkSnapshot): string {
+function projectionMessage(projection: ProjectionSnapshot | undefined, targets: string, sideBoards: boolean, outputs?: ProjectionOutputsSnapshot, receiver?: ReceiverLinkSnapshot): string {
   if (!projection) return 'Projection indisponible.';
   const live = projection.witness === 'En projection' ? ' · mouvements visibles en direct' : '';
   const idle = !isPublic(projection.session) && !isProjectionPending(projection.session) && outputs?.availability && outputs.availability.status !== 'screens-available' ? ` · ${outputs.availability.message}` : '';
   const first = projection.notice ?? projection.session.reason ?? `${projection.witness}${live}${projection.moving ? ' · cadrage en mouvement' : ''}${idle}`;
-  return `${first}\n${receiverLine(receiver) ?? `Aperçu : glisser gauche = orbite, droit = cible, molette = zoom · Cibles : ${targets}`}`;
+  return `${first}\n${receiverLine(receiver) ?? `${sideBoards ? 'Aperçu : glisser gauche = orbite, droit = cible, molette = zoom · ' : ''}Cibles : ${targets}`}`;
 }

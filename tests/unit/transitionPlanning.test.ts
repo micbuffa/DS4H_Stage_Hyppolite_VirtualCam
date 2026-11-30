@@ -6,8 +6,8 @@ import { sourceBudget } from '../../src/domain/rendering/sourceBudget';
 import type { SourceConsumer } from '../../src/domain/rendering/sourceBudget';
 
 it('defines the full catalogue without enabling an effect in the renderer', () => {
-  expect(transitionModes).toHaveLength(12);
-  expect(new Set(transitionModes).size).toBe(12);
+  expect(transitionModes).toHaveLength(13);
+  expect(new Set(transitionModes).size).toBe(13);
   expect(transitionSettings()).toMatchObject({ mode: 'cut', durationMs: 0 });
   expect(transitionSettings({ mode: 'dissolve' }).durationMs).toBe(600);
   expect(transitionSettings({ mode: 'virtual-travel' })).toMatchObject({ durationMs: 2000, order: 'staggered' });

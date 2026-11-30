@@ -136,6 +136,7 @@ Apprendre à choisir un plan, le moment du changement et son traitement visuel. 
 | Zoom de transition / `zoom` | Transformation de l'image accompagnant le remplacement par B | Accent dynamique, sans modifier le FOV des caméras |
 | Volet de luminance / `luma-wipe` | Un masque procédural de luminance révèle B | Apparition par zones claires ou sombres |
 | Trajet virtuel / `virtual-travel` | Un point de vue temporaire rejoint le cadrage B depuis A | Déplacement continu dans le concert |
+| Spirale aérienne / `drone-spiral` | Vue aérienne, tour complet autour de l'artiste en descendant, plan large tenu, puis avancée jusqu'au cadrage B | Grand mouvement d'ouverture ; voir la [décision 0008](docs/decisions/0008-spirale-aerienne.md) |
 | Écran partagé / `split` | A et B apparaissent côte à côte, puis B occupe tout l'écran | Montrer deux musiciens pendant le passage |
 
 Paramètres des grilles T14 : 8 × 4 cases, graine 0 et intensité 0,3 par défaut. Borner la grille à 1…32 colonnes et 1…18 lignes, la graine entière à 0…2³²−1 et l'intensité à 0…1. Le pupitre propose les grilles 4 × 2, 8 × 4, 16 × 9 et 32 × 18, des touches de graine −/+ et une intensité par pas de 0,1 avec retour à zéro après 1. La page RÉGLAGES GRILLE remplace les commandes effet/durée ; RETOUR EFFETS les retrouve et ANNULER TRANSITION reste accessible.
@@ -186,6 +187,8 @@ Le trajet emploie une caméra temporaire hors numérotation 1…9, sans commande
 Prévoir un trajet direct et des points de passage réglables avant lancement. Valider l'enveloppe du mouvement contre le sol et les volumes d'obstacles explicitement déclarés (plateau, structures, écrans et pupitre), avec une marge documentée. Refuser un trajet bloqué et proposer une coupe ou un effet 2D ; ne jamais changer silencieusement de mode. Les occultations par d'autres objets restent possibles et doivent être visibles en prévisualisation. Le système ne promet pas une recherche automatique universelle de chemin ni une visibilité permanente du sujet.
 
 Pour les effets 2D, le mode simultané lance toutes les cibles sur la même horloge, chacune depuis sa source A vers B. Le mode décalé utilise par défaut Centre → Gauche → Droite, filtré selon les cibles ; le panneau permet de choisir l'ordre. Chaque passage commence après la fin du précédent et un délai réglable de 0 à 1 000 ms, par pas de 100 ms, nul par défaut. Le trajet virtuel impose cette séquence même si « SIMULTANÉ » avait été choisi, avec explication avant lancement. L'opération complète reste unique et annulable jusqu'à sa dernière présentation.
+
+La spirale aérienne (ajout du 30 novembre 2026) emploie la même caméra temporaire et le même plafond de cinq captations. Elle dure 8 500 ms par défaut, de 4 000 à 10 000 ms par pas de 500 ms. Toutes les cibles montrent simultanément la même vue, puis B. Elle part de sa propre vue aérienne, sans raccord avec A, et finit exactement sur B. La courbe complète est validée contre les obstacles déclarés avant lancement.
 
 #### 5.4.6 Situations de réalisation à enseigner
 

@@ -448,3 +448,14 @@ Pupitre : deux touches, `projection-receiver` (AUTORISER / NOUVEAU CODE) et `pro
 - **Infrastructure.** `createGeneralView` libère l'ancienne RTT avant de créer la nouvelle (jamais deux passes), suit `allocations()` et `copiesPerSecond`. La texture d'un bail suit la reconstruction. `createWindowDestination` affiche « Projection interrompue » pendant une pause, `createPeerSender` dimensionne le canvas de capture sur l'image reçue et lit `encoding()`. Le runtime relie `engine.onContextLostObservable` et `onContextRestoredObservable`, ainsi que `visibilitychange`, aux pauses, et les retire au `dispose`. Il expose `onDiagnostics` (mesures en lecture seule). `attachProjectionButtons` relie le bouton **Profil** du panneau HTML.
 - **Page réceptrice.** La phase `paused` masque la vidéo et explique l'interruption ; elle revient en lecture sans nouvel appairage.
 
+## Spirale aérienne (30 novembre 2026)
+
+`domain/cameras/spiralShot` calcule le mouvement (`spiralPose`) et le valide contre les obstacles (`createSpiralPath`, qui produit un `TravelPath` de nature `spiral`). `isTravelMode` et `durationRange` (`transitionDefinition`) remplacent les tests répétés sur `virtual-travel`. `createTravelPass` regroupe les écrans en étapes : une par écran pour le trajet, une seule pour toutes les cibles de la spirale. Aucun nouveau propriétaire de ressource ni changement de plafond. Voir la [décision 0008](docs/decisions/0008-spirale-aerienne.md).
+
+## Retrait des tableaux latéraux (30 novembre 2026)
+
+À la demande de l'utilisateur, l'application n'affiche plus le moniteur hors direct (T16) ni l'aperçu de projection (T20). `RuntimeOptions.sideBoards`, faux par défaut, désactive leurs groupes, les touches `sideBoardButtons` et leurs volumes d'obstacles. Le code et ses contrats restent couverts par les tests ; la fixture `projection.ts` active l'option pour exercer les commandes du pupitre.
+
+## Mouvements de caméra enregistrés (30 novembre 2026)
+
+`domain/cameras/cameraMovement` construit, valide, sérialise et rejoue un mouvement (poses et FOV) dans le cap de la caméra choisie. `application/commands/cameraRecorder` propose l'enregistrement à chaque appui sur DÉPLACER ou ORIENTER (`CameraEditor.subscribeTool`), écoute le registre, écarte les gestes annulés et rejoue par `tick`. Une caméra rejouée est verrouillée en édition ; un passage qui la verrouille arrête le mouvement. `infrastructure/browser/movements/attachMovementList` porte la question, la liste et le stockage local versionné.

@@ -11,7 +11,10 @@ export function sequencePanelModel(direction: DirectorSnapshot) {
   const active = direction.transition;
   return {
     effective, order, total,
-    prepared: `${settings.mode === 'virtual-travel' ? 'Trajets successifs' : effective} · ${order}\nDélai ${settings.order === 'staggered' ? settings.delayMs : 0} ms · Total ${total} ms`,
+    prepared: !direction.targets.length ? 'Cocher au moins un écran cible.'
+      : !planned?.steps.length ? `C${direction.selectedId} est déjà sur ${direction.targets.length > 1 ? 'les écrans cibles' : 'l’écran cible'}.`
+      : settings.order === 'staggered' ? `${settings.mode === 'virtual-travel' ? 'Trajets successifs' : effective} · ${order}\nDélai ${settings.delayMs} ms · Total ${total} ms`
+      : `${effective} · ${planned.steps.length > 1 ? 'écrans' : 'écran'} ${planned.steps.map((step) => step.screen).sort().join(', ')}\nTotal ${total} ms`,
     progress: active?.frame ? active.frame.screens.map((step) => `É${step.screen} ${Math.round(step.progress * 100)} %`).join(' · ') : '',
   };
 }

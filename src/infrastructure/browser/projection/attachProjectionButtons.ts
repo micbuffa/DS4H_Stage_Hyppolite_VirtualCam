@@ -20,8 +20,7 @@ export interface ProjectionProfileActions {
  */
 export function attachProjectionButtons(document: Document, actions: ProjectionFramingActions & { subscribe(listener: () => void): () => void }, outputs?: ProjectionOutputActions, profiles?: ProjectionProfileActions): () => void {
   const group = document.getElementById('projection-controls');
-  if (!group) return () => undefined;
-  const buttons = [...group.querySelectorAll<HTMLButtonElement>('button[data-projection-command]')];
+  const buttons = [...group?.querySelectorAll<HTMLButtonElement>('button[data-projection-command]') ?? []];
   const click = (event: Event) => {
     const command = (event.currentTarget as HTMLButtonElement).dataset.projectionCommand ?? '';
     if (isProjectionCommand(command)) runProjectionCommand(actions, command);

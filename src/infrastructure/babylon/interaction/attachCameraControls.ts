@@ -4,7 +4,7 @@ import { resetObserver } from '../cameras/createObserver';
 import type { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
 import type { CameraRegistry } from '../../../domain/cameras/cameraRegistry';
 
-export function attachCameraControls(canvas: HTMLCanvasElement, registry: CameraRegistry, observer: ArcRotateCamera, editing?: { cancel(): void; reset(): void; snapshot(): { dragging: boolean } }): () => void {
+export function attachCameraControls(canvas: HTMLCanvasElement, registry: CameraRegistry, observer: ArcRotateCamera, editing?: { cancel(): void; reset(): void; snapshot(): { dragging: boolean } }, editingHandle: (x: number, y: number) => boolean = () => false): () => void {
   const scene = observer.getScene();
   const document = canvas.ownerDocument;
   const host = document.defaultView!;
@@ -23,6 +23,8 @@ export function attachCameraControls(canvas: HTMLCanvasElement, registry: Camera
     }
     if (info.skipOnPointerObservable || editing?.snapshot().dragging) return;
     if (info.type !== PointerEventTypes.POINTERDOWN || info.event.button !== 0) return;
+    // A camera behind an editing arrow must not be selected instead of moving the current one.
+    if (editingHandle(info.localPosition.x, info.localPosition.y)) return;
     const hit = scene.pick(info.localPosition.x, info.localPosition.y,
       (mesh) => mesh.isPickable && mesh.isEnabled() && mesh.isVisible && mesh.metadata?.category === 'camera-helper', false, observer);
     const id: unknown = hit?.pickedMesh?.metadata?.cameraId;

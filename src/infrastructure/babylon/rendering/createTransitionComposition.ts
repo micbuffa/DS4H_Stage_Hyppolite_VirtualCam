@@ -1,3 +1,4 @@
+import { isTravelMode } from '../../../domain/direction/transitionDefinition';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import '@babylonjs/core/Shaders/ShadersInclude/helperFunctions';
 import type { Scene } from '@babylonjs/core/scene';
@@ -14,7 +15,7 @@ import { watchSceneReadiness } from '../engine/watchSceneReadiness';
 export interface TransitionSurfaces { screens: readonly { definition: { id: ScreenId }; surface: Mesh; material: StandardMaterial }[] }
 export function createTransitionComposition(scene: Scene, screens: TransitionSurfaces, shaders = { vertex: transitionVertex, fragment: transitionFragment }): TransitionCompositionPort<BaseTexture> {
   return { async prepare(plan, sources, signal): Promise<PreparedTransition> {
-    if (plan.settings.mode === 'virtual-travel') throw new Error('Ce compositeur ne prend en charge que les effets 2D.');
+    if (isTravelMode(plan.settings.mode)) throw new Error('Ce compositeur ne prend en charge que les effets 2D.');
     const entries: { screen: typeof screens.screens[number]; shader: ShaderMaterial; bound: boolean }[] = [];
     let settled = false;
     let fault: Error | undefined;

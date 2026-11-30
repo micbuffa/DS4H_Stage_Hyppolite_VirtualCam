@@ -14,6 +14,7 @@ import type { PreviewActions } from '../ports/preview';
 import { boundedPose } from '../../domain/cameras/cameraEditing';
 import type { Position3 } from '../../domain/cameras/cameraDefinition';
 import { nextScreenOrder } from '../../domain/direction/screenSequence';
+import { durationRange, isTravelMode } from '../../domain/direction/transitionDefinition';
 import type { TransitionOrder, TransitionSettings } from '../../domain/direction/transitionDefinition';
 import type { CameraId } from '../../domain/cameras/cameraDefinition';
 import type { ProjectionSnapshot } from './projectionController';
@@ -41,12 +42,12 @@ export class DirectorPanel {
   private travelPoint = 0;
   private travelAxis = 0;
   private commandError: string | null = null;
-  /** Effect attached to each camera from the gallery; a camera without one is reached by a cut. */
+  /** Effect chosen for each camera in the gallery; a camera without one is reached by a direct cut. */
   private readonly cameraEffects = new Map<CameraId, AttachedEffect>();
   private effectCamera: CameraId;
   private disposed = false;
   private readonly unsubscribe: Array<() => void>;
-  constructor(private readonly cameras: CameraRegistry, private readonly director: RoutingDirector, private readonly editor: CameraEditor, private readonly view: DirectorPanelView, private readonly goHome: () => void, private readonly show?: ShowClock, private readonly preview?: PreviewActions, private readonly projection?: ProjectionPanelActions, private readonly outputs?: ProjectionOutputActions, private readonly receiver?: ReceiverLinkActions) {
+  constructor(private readonly cameras: CameraRegistry, private readonly director: RoutingDirector, private readonly editor: CameraEditor, private readonly view: DirectorPanelView, private readonly goHome: () => void, private readonly show?: ShowClock, private readonly preview?: PreviewActions, private readonly projection?: ProjectionPanelActions, private readonly outputs?: ProjectionOutputActions, private readonly receiver?: ReceiverLinkActions, private readonly sideBoards = true) {
     this.effectCamera = cameras.snapshot().selectedId;
     this.unsubscribe = [cameras.subscribe(() => { this.followSelection(); this.refresh(); }), director.subscribe(() => this.refresh()), editor.subscribe(() => this.refresh())];
     if (preview) this.unsubscribe.push(preview.subscribe(() => this.refresh()));
@@ -54,8 +55,8 @@ export class DirectorPanel {
     if (outputs) this.unsubscribe.push(outputs.subscribe(() => this.refresh()));
     if (receiver) this.unsubscribe.push(receiver.subscribe(() => this.refresh()));
   }
-  model(): DirectorPanelModel { return { ...this.baseModel(), cameraEffects: [...this.cameraEffects].sort(([a], [b]) => a - b).map(([camera, effect]) => ({ camera, name: transitionNames[effect.mode] ?? effect.mode })) }; }
-  private baseModel(): DirectorPanelModel { return directorPanelModel(this.cameras.snapshot(), this.director.snapshot(), this.editor.snapshot(), this.helpVisible, this.commandError, this.show?.paused, this.transitionPage, this.parametersPage, this.preview?.snapshot(), { point: this.travelPoint, axis: this.travelAxis }, this.sequencePage, this.projection?.snapshot(), this.projectionPage, this.outputs?.snapshot(), this.receiver?.snapshot()); }
+  model(): DirectorPanelModel { return { ...this.baseModel(), effectChosen: this.selectedEffect() !== null, cameraEffects: [...this.cameraEffects].sort(([a], [b]) => a - b).map(([camera, effect]) => ({ camera, name: transitionNames[effect.mode] ?? effect.mode })) }; }
+  private baseModel(): DirectorPanelModel { return directorPanelModel(this.cameras.snapshot(), this.director.snapshot(), this.editor.snapshot(), this.helpVisible, this.commandError, this.show?.paused, this.transitionPage, this.parametersPage, this.preview?.snapshot(), { point: this.travelPoint, axis: this.travelAxis }, this.sequencePage, this.projection?.snapshot(), this.projectionPage, this.outputs?.snapshot(), this.receiver?.snapshot(), this.sideBoards, this.selectedEffect() !== null); }
   async activate(id: PanelButtonId): Promise<void> {
     if (this.disposed) return;
     const button = this.model().buttons.find((entry) => entry.id === id);
@@ -88,8 +89,9 @@ export class DirectorPanel {
         case 'broadcast':
           await this.director.broadcast();
           break;
-        case 'move': this.editor.setMode('move'); break;
-        case 'rotate': this.editor.setMode('rotate'); break;
+        // Second press on the active tool: no tool any more.
+        case 'move':
+        case 'rotate': this.editor.setMode(this.editor.snapshot().mode === id ? null : id); break;
         case 'fov-minus': this.editor.adjustFov(-5); break;
         case 'fov-plus': this.editor.adjustFov(5); break;
         case 'aim': this.editor.aim(); break;
@@ -101,7 +103,6 @@ export class DirectorPanel {
         // Opens or closes the HTML effect gallery; the 3D panel keeps its editing or projection page.
         case 'transition-page': this.transitionPage = !this.transitionPage; this.parametersPage = false; this.sequencePage = false; break;
         case 'sequence-page': this.sequencePage = !this.sequencePage; this.parametersPage = false; break;
-        case 'sequence-back': this.sequencePage = false; break;
         case 'sequence-mode': {
           const current = this.director.transitionSettings();
           this.director.configureTransition({ ...current, order: current.order === 'simultaneous' ? 'staggered' : 'simultaneous' }); break;
@@ -122,7 +123,7 @@ export class DirectorPanel {
         case 'duration-minus':
         case 'duration-plus': {
           const current = this.director.transitionSettings();
-          this.director.configureTransition({ ...current, durationMs: current.durationMs + (id === 'duration-plus' ? 1 : -1) * (current.mode === 'virtual-travel' ? 500 : 100) }); break;
+          this.director.configureTransition({ ...current, durationMs: current.durationMs + (id === 'duration-plus' ? 1 : -1) * durationRange(current.mode).step }); break;
         }
         case 'wipe-direction': {
           const current = this.director.transitionSettings();
@@ -168,7 +169,7 @@ export class DirectorPanel {
         case 'travel-cancel':
         case 'cancel-transition': this.director.cancelTransition(); break;
       }
-      // Duration and effect settings belong to the selected camera's attached effect.
+      // Duration and effect settings belong to the selected camera's chosen effect.
       if (attachedSettings.has(id) && this.cameraEffects.has(this.effectCamera)) this.attachEffect();
     } catch (error) {
       // Routing failures already have a readable, source-specific projection.
@@ -177,11 +178,13 @@ export class DirectorPanel {
     }
     this.refresh();
   }
-  /** Current passage, for the HTML effect gallery. */
+  /** Prepared passage (the cut when no effect is chosen). */
   transitionMode(): AvailableTransitionMode { return this.director.transitionSettings().mode as AvailableTransitionMode; }
-  /** Camera whose attached effect the gallery shows and edits: the selected camera. */
+  /** Effect chosen for the selected camera; null by default: it is reached by a direct cut. */
+  selectedEffect(): AvailableTransitionMode | null { return this.cameraEffects.get(this.effectCamera)?.mode ?? null; }
+  /** Camera whose effect the gallery shows and edits: the selected camera. */
   effectCameraId(): CameraId { return this.effectCamera; }
-  /** Gallery card: attaches the effect to the selected camera (same rules as EFFET PRÉCÉDENT / SUIVANT). */
+  /** First click on a gallery card: chooses this effect for the selected camera. */
   selectTransition(mode: AvailableTransitionMode): void {
     if (this.disposed) return;
     this.commandError = null;
@@ -192,7 +195,7 @@ export class DirectorPanel {
     } catch (error) { this.commandError = error instanceof Error ? error.message : 'Commande impossible.'; }
     this.refresh();
   }
-  /** Double click on the chosen card: the selected camera loses its effect and is reached by a cut again. */
+  /** Second click on the chosen card: the selected camera has no chosen effect any more (direct cut). */
   clearTransition(): void {
     if (this.disposed) return;
     this.commandError = null;
@@ -201,22 +204,21 @@ export class DirectorPanel {
     this.refresh();
   }
   dispose(): void { if (this.disposed) return; this.disposed = true; this.unsubscribe.forEach((remove) => remove()); }
-  /** Entering the travel keeps the previous order and its 2 s; leaving it restores both, a cut resets to 600 ms. */
+  /** Entering a 3D passage keeps the previous order and takes its own duration; leaving restores 600 ms and the order. */
   private applyTransitionMode(mode: AvailableTransitionMode): void {
     const current = this.director.transitionSettings();
     if (mode === current.mode) return;
-    const travel = mode === 'virtual-travel', wasTravel = current.mode === 'virtual-travel';
+    const travel = isTravelMode(mode), wasTravel = isTravelMode(current.mode);
     if (travel && !wasTravel) this.orderBeforeTravel = current.order;
     this.director.configureTransition({ ...current, mode, order: !travel && wasTravel ? this.orderBeforeTravel : current.order,
-      durationMs: travel !== wasTravel ? travel ? 2000 : 600 : mode === 'cut' || current.mode === 'cut' ? 600 : current.durationMs });
+      durationMs: travel || wasTravel || mode === 'cut' || current.mode === 'cut' ? durationRange(mode).initial : current.durationMs });
   }
-  /** Stores the prepared passage as the selected camera's effect; a cut means no effect. */
+  /** Stores the prepared passage as the selected camera's effect, an explicitly chosen cut included. */
   private attachEffect(): void {
     const { mode, durationMs, parameters } = this.director.transitionSettings();
-    if (mode === 'cut') this.cameraEffects.delete(this.effectCamera);
-    else this.cameraEffects.set(this.effectCamera, { mode: mode as AvailableTransitionMode, durationMs, parameters });
+    this.cameraEffects.set(this.effectCamera, { mode: mode as AvailableTransitionMode, durationMs, parameters });
   }
-  /** A new selection prepares its own effect (or a cut); sequence and travel points stay shared. */
+  /** A new selection prepares its own effect (a direct cut without one); sequence and travel points stay shared. */
   private followSelection(): void {
     const id = this.cameras.snapshot().selectedId;
     if (id === this.effectCamera || this.disposed) return;

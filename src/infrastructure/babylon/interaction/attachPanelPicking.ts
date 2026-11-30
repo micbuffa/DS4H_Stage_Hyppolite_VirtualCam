@@ -6,7 +6,7 @@ import type { createDirectorPanel } from '../ui/createDirectorPanel';
 import type { PanelButtonId } from '../../../domain/direction/panelLayout';
 import { PanelGesture } from '../../../domain/direction/panelGesture';
 
-export function attachPanelPicking(canvas: HTMLCanvasElement, observer: Camera, panel: ReturnType<typeof createDirectorPanel>, commands: DirectorPanel) {
+export function attachPanelPicking(canvas: HTMLCanvasElement, observer: Camera, panel: ReturnType<typeof createDirectorPanel>, commands: DirectorPanel, editing: (x: number, y: number) => boolean = () => false) {
   const scene = observer.getScene();
   const host = canvas.ownerDocument.defaultView!;
   const gesture = new PanelGesture();
@@ -32,6 +32,8 @@ export function attachPanelPicking(canvas: HTMLCanvasElement, observer: Camera, 
       panel.hover(button); canvas.style.cursor = button ? 'pointer' : '';
     }
     if (info.type !== PointerEventTypes.POINTERDOWN || !hit?.hit) return;
+    // An editing arrow drawn over the panel is grabbed, not the key behind it.
+    if (event.button === 0 && editing(point.x, point.y)) return;
     // The physical case also consumes clicks: never start an orbit through the panel.
     info.skipOnPointerObservable = true;
     if (event.button !== 0) return;

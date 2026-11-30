@@ -11,6 +11,8 @@ export interface TravelPose {
   readonly far: number;
 }
 export interface TravelPath {
+  /** Straight legs by default; a spiral follows its own validated curve (spiralShot). */
+  readonly kind?: 'spiral';
   readonly from: TravelPose;
   readonly to: TravelPose;
   readonly points: readonly Position3[];
@@ -34,7 +36,7 @@ export function travelWaypoints(points: readonly Position3[] = []): readonly Pos
 }
 
 /** Shortest-arc SLERP; opposite quaternion signs describe the same orientation. */
-function interpolateRotation(from: Rotation4, to: Rotation4, progress: number): Rotation4 {
+export function interpolateRotation(from: Rotation4, to: Rotation4, progress: number): Rotation4 {
   const dot = from.reduce((sum, value, i) => sum + value * to[i], 0);
   const sign = dot < 0 ? -1 : 1, cosine = Math.min(1, Math.abs(dot));
   const angle = Math.acos(cosine), sine = Math.sin(angle);

@@ -1,7 +1,7 @@
 import type { Position3 } from '../cameras/cameraDefinition';
 import { travelWaypoints } from '../cameras/travelPath';
 
-export const transitionModes = ['cut', 'dissolve', 'dip-black', 'wipe', 'rolling-cubes', 'mosaic', 'grid-morph', 'glitch', 'zoom', 'luma-wipe', 'virtual-travel', 'split'] as const;
+export const transitionModes = ['cut', 'dissolve', 'dip-black', 'wipe', 'rolling-cubes', 'mosaic', 'grid-morph', 'glitch', 'zoom', 'luma-wipe', 'virtual-travel', 'split', 'drone-spiral'] as const;
 export type TransitionMode = typeof transitionModes[number];
 export type TransitionOrder = 'simultaneous' | 'staggered';
 export type WipeDirection = 'left' | 'right' | 'up' | 'down';
@@ -25,6 +25,15 @@ export interface TransitionInput {
   parameters?: Partial<{ direction: string; columns: number; rows: number; seed: number; strength: number }>;
 }
 
+/** 3D passages filmed by the temporary camera; the other modes combine the two images. */
+export function isTravelMode(mode: TransitionMode): boolean { return mode === 'virtual-travel' || mode === 'drone-spiral'; }
+export function durationRange(mode: TransitionMode): Readonly<{ min: number; max: number; step: number; initial: number }> {
+  if (mode === 'virtual-travel') return { min: 500, max: 10000, step: 500, initial: 2000 };
+  // Same pace as the reference clip; shorter than 4 s the full turn becomes unreadable.
+  if (mode === 'drone-spiral') return { min: 4000, max: 10000, step: 500, initial: 8500 };
+  return { min: 100, max: 3000, step: 100, initial: 600 };
+}
+
 function bounded(value: number, min: number, max: number, step?: number): number {
   if (!Number.isFinite(value)) throw new Error('Paramètre de transition non fini.');
   const clamped = Math.max(min, Math.min(max, value));
@@ -36,7 +45,8 @@ export function transitionSettings(input: TransitionInput = {}): TransitionSetti
   const mode = input.mode ?? 'cut';
   if (!transitionModes.includes(mode as TransitionMode)) throw new Error('Mode de transition inconnu.');
   const travel = mode === 'virtual-travel';
-  const duration = bounded(input.durationMs ?? (travel ? 2000 : 600), travel ? 500 : 100, travel ? 10000 : 3000, travel ? 500 : 100);
+  const range = durationRange(mode as TransitionMode);
+  const duration = bounded(input.durationMs ?? range.initial, range.min, range.max, range.step);
   const order = input.order ?? 'simultaneous';
   if (order !== 'simultaneous' && order !== 'staggered') throw new Error('Ordre de transition invalide.');
   const screens = input.screenOrder ?? [3, 1, 2];
@@ -48,7 +58,8 @@ export function transitionSettings(input: TransitionInput = {}): TransitionSetti
   if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('Graine de transition invalide.');
   return Object.freeze({
     mode: mode as TransitionMode, durationMs: mode === 'cut' ? 0 : duration,
-    order: travel ? 'staggered' : order,
+    // One viewpoint shared by every target: the spiral shows the same image on all of them.
+    order: travel ? 'staggered' : mode === 'drone-spiral' ? 'simultaneous' : order,
     screenOrder: Object.freeze([...screens]) as readonly (1 | 2 | 3)[],
     delayMs: bounded(input.delayMs ?? 0, 0, 1000, 100),
     waypoints: travelWaypoints(input.waypoints),

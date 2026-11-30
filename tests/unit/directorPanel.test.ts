@@ -46,7 +46,7 @@ it('disables empty/pending broadcasts and pause, and displays their reasons', as
     f.feeds.find((feed) => feed.id === 4)!.resolve(); await cut;
     expect(f.state('broadcast').enabled).toBe(true);
     expect(f.panel.model().error).toBe(false);
-    expect(f.panel.model().message).toContain('Prêt à diffuser C4');
+    expect(f.panel.model().message).toContain('C4 est déjà sur les écrans cibles');
   } finally { f.dispose(); }
 });
 it('maps all editing, aid, home and help commands without changing screen assignments', async () => {
@@ -109,7 +109,7 @@ it('paginates transition controls and prepares bounded mode, duration and direct
     for (const id of ['transition-page', 'transition-next', 'duration-plus', 'wipe-direction', 'cancel-transition', 'sequence-page']) expect(f.state(id).onPanel).toBe(false);
     for (const id of ['move', 'broadcast', 'camera-4', 'projection-page']) expect(f.state(id).onPanel).toBe(true);
     expect(f.state('duration-plus').enabled).toBe(false);
-    await f.panel.activate('transition-next'); expect(f.panel.model().transitionLabel).toBe('Fondu enchaîné · 600 ms · Simultané');
+    await f.panel.activate('transition-next'); expect(f.panel.model().transitionLabel).toBe('Fondu enchaîné · 600 ms');
     await f.panel.activate('duration-plus'); expect(f.director.transitionSettings().durationMs).toBe(700);
     await f.panel.activate('duration-minus'); expect(f.director.transitionSettings().durationMs).toBe(600);
     await f.panel.activate('transition-next'); await f.panel.activate('transition-next');
@@ -144,13 +144,13 @@ it('exposes grid settings on a separate page and preserves the direct', async ()
   } finally { f.dispose(); }
 });
 
-it('cycles twelve available modes and exposes only relevant complementary settings without touching the direct', async () => {
+it('cycles thirteen available modes and exposes only relevant complementary settings without touching the direct', async () => {
   const f = fixture();
   try {
     await f.director.initialize(); await f.panel.activate('transition-page');
     const modes = new Set<string>();
-    for (let index = 0; index < 12; index++) { modes.add(f.director.transitionSettings().mode); await f.panel.activate('transition-next'); }
-    expect(modes.size).toBe(12); expect(modes.has('virtual-travel')).toBe(true);
+    for (let index = 0; index < 13; index++) { modes.add(f.director.transitionSettings().mode); await f.panel.activate('transition-next'); }
+    expect(modes.size).toBe(13); expect(modes.has('virtual-travel') && modes.has('drone-spiral')).toBe(true);
     expect(f.director.transitionSettings().mode).toBe('cut');
     f.director.configureTransition({ mode: 'zoom' }); await f.panel.activate('wipe-direction');
     expect(f.state('grid-size')).toMatchObject({ visible: true, enabled: false }); expect(f.state('seed-plus').enabled).toBe(false);
@@ -170,12 +170,17 @@ it('offers travel duration bounds and restores 2D duration/order when leaving th
   try {
     await f.director.initialize(); await f.panel.activate('transition-page'); await f.panel.activate('transition-prev');
     expect(f.director.transitionSettings()).toMatchObject({ mode: 'virtual-travel', durationMs: 2000, order: 'staggered' });
-    expect(f.panel.model().transitionLabel).toContain('Séquentiel'); expect(f.panel.model().message).toContain('Trajets successifs');
+    expect(f.panel.model().transitionLabel).toBe('Trajet virtuel · 2000 ms'); expect(f.panel.model().message).toContain('Trajet · 2000 ms');
+    await f.panel.activate('all'); expect(f.panel.model().transitionLabel).toContain('Séquentiel'); expect(f.panel.model().message).toContain('Trajets successifs');
     await f.panel.activate('duration-plus'); expect(f.director.transitionSettings().durationMs).toBe(2500);
     for (let i = 0; i < 4; i++) await f.panel.activate('duration-minus');
     expect(f.director.transitionSettings().durationMs).toBe(500); expect(f.state('duration-minus').enabled).toBe(false);
     for (let i = 0; i < 19; i++) await f.panel.activate('duration-plus');
     expect(f.director.transitionSettings().durationMs).toBe(10000); expect(f.state('duration-plus').enabled).toBe(false);
+    await f.panel.activate('transition-prev'); expect(f.director.transitionSettings()).toMatchObject({ mode: 'drone-spiral', durationMs: 8500, order: 'simultaneous' });
+    expect(f.state('wipe-direction').enabled).toBe(false); expect(f.state('travel-add').visible).toBe(false);
+    for (let i = 0; i < 9; i++) await f.panel.activate('duration-minus');
+    expect(f.director.transitionSettings().durationMs).toBe(4000); expect(f.state('duration-minus').reason).toBe('Durée minimum : 4 000 ms.');
     await f.panel.activate('transition-prev'); expect(f.director.transitionSettings()).toMatchObject({ mode: 'split', durationMs: 600, order: 'simultaneous' });
   } finally { f.dispose(); }
 });
@@ -208,7 +213,7 @@ it('configures sequence order and bounded delay independently of the direct and 
   try {
     await f.director.initialize(); f.cameras.select(4); const routes = f.director.snapshot().routes;
     await f.panel.activate('transition-page'); await f.panel.activate('sequence-page');
-    expect(f.panel.model().sequencePage).toBe(true); expect(f.state('transition-next').visible).toBe(false);
+    expect(f.panel.model().sequencePage).toBe(true); expect(f.state('sequence-page')).toMatchObject({ label: 'EFFETS', selected: false }); expect(f.state('transition-next').visible).toBe(false);
     expect(f.state('delay-plus').enabled).toBe(false); await f.panel.activate('sequence-mode');
     expect(f.director.transitionSettings().order).toBe('staggered'); expect(f.state('delay-minus').enabled).toBe(false);
     for (let i = 0; i < 10; i++) await f.panel.activate('delay-plus');
@@ -217,9 +222,11 @@ it('configures sequence order and bounded delay independently of the direct and 
     const orders = new Set<string>();
     for (let i = 0; i < 6; i++) { orders.add(f.director.transitionSettings().screenOrder.join()); await f.panel.activate('sequence-order'); }
     expect(orders.size).toBe(6); expect(f.panel.model().message).toContain('Total');
-    await f.panel.activate('sequence-back'); await f.panel.activate('transition-prev'); // travel
+    await f.panel.activate('sequence-page'); await f.panel.activate('transition-prev'); // travel
     await f.panel.activate('sequence-page'); expect(f.state('sequence-mode').enabled).toBe(false);
-    await f.panel.activate('sequence-back'); await f.panel.activate('transition-prev'); // split
+    await f.panel.activate('sequence-page'); await f.panel.activate('transition-prev'); // spiral
+    await f.panel.activate('sequence-page'); expect(f.state('sequence-mode').enabled).toBe(false);
+    await f.panel.activate('sequence-page'); await f.panel.activate('transition-prev'); // split
     expect(f.director.transitionSettings().order).toBe('staggered');
     expect(f.director.snapshot().routes).toEqual(routes); expect(f.state('broadcast').enabled).toBe(true);
     await f.panel.activate('transition-page'); expect(f.state('sequence-page').visible).toBe(false);
@@ -237,5 +244,42 @@ it('maps cancellation without presenting it as a command error', async () => {
     expect(f.panel.model().error).toBe(false);
     expect(f.panel.model().message).toContain('Transition annulée');
     expect(f.director.snapshot().routes).toEqual({ 1: 1, 2: 1, 3: 1 });
+  } finally { f.dispose(); }
+});
+
+it('toggles DÉPLACER and ORIENTER: none by default, one press selects, a second press deselects', async () => {
+  const f = fixture();
+  try {
+    await f.director.initialize();
+    const selected = () => [f.state('move').selected, f.state('rotate').selected];
+    expect(selected()).toEqual([false, false]);
+    await f.panel.activate('move'); expect(selected()).toEqual([true, false]);
+    await f.panel.activate('move'); expect(selected()).toEqual([false, false]);
+    await f.panel.activate('rotate'); expect(selected()).toEqual([false, true]);
+    await f.panel.activate('move'); expect(selected()).toEqual([true, false]);
+    await f.panel.activate('rotate'); await f.panel.activate('rotate'); expect(selected()).toEqual([false, false]);
+    expect(f.editor.snapshot()).toMatchObject({ mode: null, dragging: false });
+  } finally { f.dispose(); }
+});
+
+it('keeps every effect text consistent with the real state', async () => {
+  const f = fixture();
+  try {
+    await f.director.initialize(); await f.panel.activate('transition-page');
+    // C1 is on air everywhere, and nothing is chosen.
+    expect(f.panel.model().message).toContain('C1 est déjà sur l’écran cible.');
+    for (const id of ['duration-plus', 'wipe-direction']) expect(f.state(id).reason).toBe('Choisir d’abord un effet.');
+    await f.panel.activate('sequence-page'); expect(f.panel.model().message).toBe('C1 est déjà sur l’écran cible.');
+    await f.panel.activate('screen-1'); expect(f.panel.model().message).toBe('Cocher au moins un écran cible.');
+    await f.panel.activate('all'); f.cameras.select(4);
+    expect(f.panel.model().message).toBe('Simultané · écrans 1, 2, 3\nTotal 0 ms');
+    await f.panel.activate('sequence-page'); expect(f.panel.model().message).toContain('Prêt à diffuser C4.');
+    f.panel.selectTransition('cut'); expect(f.panel.model().transitionLabel).toBe('Coupe · instantanée · Simultané');
+    expect(f.state('duration-plus').reason).toBe('La coupe est instantanée.'); expect(f.state('wipe-direction').reason).toBe('La coupe n’a pas de réglage.');
+    f.panel.selectTransition('dissolve'); expect(f.state('wipe-direction').reason).toBe('Seule la durée se règle pour cet effet.');
+    f.panel.selectTransition('drone-spiral');
+    for (const id of ['sequence-mode', 'sequence-order', 'delay-plus']) expect(f.state(id).reason).toBe('La spirale se joue en même temps sur tous les écrans cibles.');
+    f.panel.clearTransition(); await f.panel.activate('broadcast');
+    expect(f.panel.model().message).toContain('C4 est déjà sur les écrans cibles.');
   } finally { f.dispose(); }
 });

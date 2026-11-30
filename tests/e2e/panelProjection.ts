@@ -27,7 +27,8 @@ export async function clickPanel(page: Page, id: PanelButtonId) {
   if (id === 'transition-page') { await page.locator('#transition-gallery-open').dispatchEvent('click'); return; }
   if (id === 'transition-prev' || id === 'transition-next') {
     const modes = await page.locator('#transition-gallery [data-transition-mode]').evaluateAll((cards) => cards.map((card) => ({ mode: (card as HTMLElement).dataset.transitionMode!, on: card.getAttribute('aria-pressed') === 'true' })));
-    const index = modes.findIndex((card) => card.on);
+    // Nothing chosen: start from the cut, as the prepared passage does.
+    const index = Math.max(0, modes.findIndex((card) => card.on));
     await page.locator(`#transition-gallery [data-transition-mode="${modes[(index + (id === 'transition-next' ? 1 : -1) + modes.length) % modes.length].mode}"]`).click();
     return;
   }
@@ -42,6 +43,7 @@ export async function clickPanel(page: Page, id: PanelButtonId) {
 export async function chooseEffect(page: Page, name: string) {
   if ((await page.locator('#transition-gallery-open').getAttribute('aria-expanded')) !== 'true') await clickPanel(page, 'transition-page');
   const card = page.locator(`#transition-gallery [data-transition-mode]`).filter({ has: page.locator('.effect-name', { hasText: new RegExp(`^${name}$`) }) });
-  await card.click();
-  await page.locator('#transition-status').filter({ hasText: `Transition préparée : ${name} ·` }).waitFor({ state: 'attached', timeout: 30_000 });
+  // A click on an already chosen effect would remove it.
+  if ((await card.getAttribute('aria-pressed')) !== 'true') await card.click();
+  await page.locator('#transition-status').filter({ hasText: `Effet choisi : ${name} ·` }).waitFor({ state: 'attached', timeout: 30_000 });
 }

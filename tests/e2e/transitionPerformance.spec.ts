@@ -15,7 +15,7 @@ const warmup = Number(process.env.CONCERT_WARMUP_S ?? 10), seconds = Number(proc
 const call = <T = unknown>(page: Page, name: string, ...args: unknown[]) =>
   page.evaluate(([method, values]) => (window as unknown as Record<string, (...input: unknown[]) => T>)[method as string](...(values as unknown[])), [name, args] as const);
 interface Frames { fps: number; averageMs: number; p95Ms: number; samples: number; drawCalls: number; cpuFrameMs: number; maxTargets: number; peakTargets: string[]; gpu: string }
-const idle = /Prêt à diffuser C\d|Transition annulée/;
+const idle = /Prêt à diffuser C\d|est déjà sur|Transition annulée/;
 
 /** Back-to-back passages on screen 1 until `until()` is true; a refused travel tries the next camera. */
 async function runPassages(page: Page, until: () => boolean, effect: string) {

@@ -28,12 +28,17 @@ export function createCameraGizmos(scene: Scene, cameras: ReturnType<typeof crea
     }));
     gizmo.onDragEndObservable.add(() => safely(() => editor.finish()));
   }
+  // A newly attached gizmo keeps the size of its previous camera until it has been drawn. Its layer reads the
+  // pointer before the panel: no grip until then, or it would steal the click of a panel key.
+  let undrawn = 0;
+  const settle = scene.onAfterRenderObservable.add(() => { if (undrawn > 0 && --undrawn === 0) layer.pickingEnabled = true; });
   const sync = () => {
     const state = editor.snapshot();
     if (!state.dragging) { move.releaseDrag(); rotate.releaseDrag(); }
     const root = cameras.rigs.get(registry.snapshot().selectedId)!.root;
     const moveNode = state.mode === 'move' && !state.locked ? root : null;
     const rotateNode = state.mode === 'rotate' && !state.locked ? root : null;
+    if (move.attachedNode !== moveNode || rotate.attachedNode !== rotateNode) { undrawn = 3; layer.pickingEnabled = false; }
     if (move.attachedNode !== moveNode) move.attachedNode = moveNode;
     if (rotate.attachedNode !== rotateNode) rotate.attachedNode = rotateNode;
   };
@@ -44,9 +49,13 @@ export function createCameraGizmos(scene: Scene, cameras: ReturnType<typeof crea
     if (disposed) return;
     disposed = true; editor.cancel();
     unsubscribeEditor(); unsubscribeCameras();
+    scene.onAfterRenderObservable.remove(settle);
     scene.onDisposeObservable.remove(onDispose);
     move.dispose(); rotate.dispose(); layer.dispose();
   };
   const onDispose = scene.onDisposeObservable.add(dispose);
-  return { move, rotate, layer, dispose };
+  /** Editing handle under the pointer: the drawn arrows and rings, or their wider invisible grips as well. */
+  const isOver = (x: number, y: number, grips = true): boolean => !disposed && editor.snapshot().mode !== null && layer.pickingEnabled &&
+    !!layer.utilityLayerScene.pick(x, y, (mesh) => mesh.isPickable && mesh.isEnabled() && mesh.isVisible && (grips || mesh.visibility > 0), false, scene.activeCamera)?.hit;
+  return { move, rotate, layer, isOver, dispose };
 }

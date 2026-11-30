@@ -7,26 +7,27 @@ export interface TransitionCatalogEntry {
   readonly mode: AvailableTransitionMode;
   readonly name: string;
   readonly family: TransitionFamily;
-  /** One sentence for the director: what the audience sees between camera A and camera B. */
+  /** One sentence for the director: what the audience sees between the two images. */
   readonly description: string;
 }
 
 const details: Record<AvailableTransitionMode, Pick<TransitionCatalogEntry, 'family' | 'description'>> = {
-  cut: { family: 'Essentiels', description: 'B remplace A instantanément.' },
-  dissolve: { family: 'Essentiels', description: 'A s’efface pendant que B apparaît par transparence.' },
-  'dip-black': { family: 'Essentiels', description: 'A descend au noir, puis B en sort.' },
-  wipe: { family: 'Essentiels', description: 'B glisse depuis un bord et recouvre A.' },
-  'rolling-cubes': { family: 'Grilles', description: 'Des blocs tournent d’un quart de tour pour montrer B.' },
-  mosaic: { family: 'Grilles', description: 'B se révèle case par case, par petits fondus.' },
-  'grid-morph': { family: 'Grilles', description: 'Chaque case se déforme pendant le remplacement.' },
-  glitch: { family: 'Graphiques', description: 'Des bandes horizontales se décalent pendant le mélange.' },
-  zoom: { family: 'Graphiques', description: 'Les images se rapprochent autour de leur centre.' },
-  'luma-wipe': { family: 'Graphiques', description: 'B apparaît d’abord dans les zones claires d’un masque.' },
-  split: { family: 'Graphiques', description: 'A et B côte à côte, puis B prend tout l’écran.' },
-  'virtual-travel': { family: 'Trajet', description: 'Un point de vue se déplace en 3D de A jusqu’à B.' },
+  cut: { family: 'Essentiels', description: 'La nouvelle image remplace l’ancienne instantanément.' },
+  dissolve: { family: 'Essentiels', description: 'L’ancienne image s’efface pendant que la nouvelle apparaît.' },
+  'dip-black': { family: 'Essentiels', description: 'L’ancienne image descend au noir, puis la nouvelle en sort.' },
+  wipe: { family: 'Essentiels', description: 'La nouvelle image se découvre depuis un bord.' },
+  'rolling-cubes': { family: 'Grilles', description: 'Des blocs tournent d’un quart de tour pour montrer la nouvelle image.' },
+  mosaic: { family: 'Grilles', description: 'La nouvelle image se révèle case par case, par petits fondus.' },
+  'grid-morph': { family: 'Grilles', description: 'Chaque case se déforme pendant que la nouvelle image arrive.' },
+  glitch: { family: 'Graphiques', description: 'Des bandes horizontales se décalent pendant que la nouvelle image arrive.' },
+  zoom: { family: 'Graphiques', description: 'Les images se rapprochent de leur centre pendant le fondu.' },
+  'luma-wipe': { family: 'Graphiques', description: 'La nouvelle image apparaît d’abord dans les zones claires d’un masque.' },
+  split: { family: 'Graphiques', description: 'Les deux images côte à côte, puis la nouvelle prend tout l’écran.' },
+  'drone-spiral': { family: 'Trajet', description: 'Un tour complet autour de l’artiste descend sur le public, puis avance jusqu’à la caméra choisie.' },
+  'virtual-travel': { family: 'Trajet', description: 'Un point de vue se déplace en 3D, de l’ancienne caméra à la nouvelle.' },
 };
 
-/** Every passage offered by the panel, in the order of EFFET SUIVANT. */
+/** Every effect of the gallery, in display order. */
 export const transitionCatalog: readonly TransitionCatalogEntry[] = availableTransitionModes.map((mode) => ({ mode, name: transitionNames[mode]!, ...details[mode] }));
 
 export function isAvailableTransitionMode(value: unknown): value is AvailableTransitionMode {

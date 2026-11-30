@@ -61,10 +61,10 @@ test('performs the multi-screen directing exercise entirely through the physical
   test.setTimeout(180000); const errors: string[] = []; page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/'); await expect(page.getByRole('status')).toContainText('Prêt à explorer');
   await clickPanel(page, 'pause');
-  await clickPanel(page, 'camera-4'); await clickPanel(page, 'transition-page'); await clickPanel(page, 'transition-prev'); await clickPanel(page, 'transition-prev');
+  await clickPanel(page, 'camera-4'); await clickPanel(page, 'transition-page'); for (let i = 0; i < 3; i++) await clickPanel(page, 'transition-prev');
   await expect(page.locator('#transition-status')).toContainText('Écran partagé');
   await clickPanel(page, 'broadcast'); await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C4');
-  await clickPanel(page, 'transition-next'); await clickPanel(page, 'transition-next'); // travel, then cut
+  for (let i = 0; i < 3; i++) await clickPanel(page, 'transition-next'); // spiral, travel, then cut
   await clickPanel(page, 'camera-1'); await clickPanel(page, 'broadcast'); await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C1');
   await clickPanel(page, 'transition-page');
   await clickPanel(page, 'screen-1'); await clickPanel(page, 'screen-2'); await clickPanel(page, 'camera-2'); await clickPanel(page, 'broadcast');
@@ -85,7 +85,7 @@ test('performs the multi-screen directing exercise entirely through the physical
   await clickPanel(page, 'sequence-order'); await expect(page.locator('#panel-message')).toContainText('1 → 2 → 3');
   await clickPanel(page, 'broadcast'); await expect(page.locator('#feed-status')).toHaveText('Écran 1 ← C4 · Écran 2 ← C4 · Écran 3 ← C4', { timeout: 30000 });
   await clickPanel(page, 'sequence-mode'); await expect(page.locator('#transition-status')).toContainText('Simultané');
-  await clickPanel(page, 'sequence-back'); await clickPanel(page, 'transition-prev');
+  await clickPanel(page, 'sequence-page'); await clickPanel(page, 'transition-prev');
   for (const id of [5, 9] as const) {
     await clickPanel(page, `camera-${id}`); await clickPanel(page, 'broadcast');
     await expect(page.locator('#feed-status')).toHaveText(`Écran 1 ← C${id} · Écran 2 ← C${id} · Écran 3 ← C${id}`);

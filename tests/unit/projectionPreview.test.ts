@@ -1,3 +1,5 @@
+import { sideBoardButtons } from '../../src/domain/direction/panelLayout';
+import { createConcertTravelObstacles } from '../../src/domain/concert/travelObstacles';
 import { describe, expect, it, vi } from 'vitest';
 import { routingFixture } from '../helpers/routingFixture';
 import { CameraEditor } from '../../src/application/commands/cameraEditor';
@@ -82,5 +84,26 @@ describe('general preview on the panel', () => {
       expect(panel.model().buttons.find((entry) => entry.id === 'projection-preview')).toMatchObject({ enabled: false, reason: 'Projection indisponible.' });
       expect(projectionLabel()).toBe('Projection indisponible\nLocal uniquement');
     } finally { panel.dispose(); editor.dispose(); f.director.dispose(); }
+  });
+
+  it('removes the keys, texts and obstacles of the side boards when they are absent', async () => {
+    const f = routingFixture();
+    const editor = new CameraEditor(f.cameras, { suspend: vi.fn(), resume: vi.fn() });
+    const projection = new ProjectionController({ view: new View(), destinations: [], clock, obstacles: [] });
+    const panel = new DirectorPanel(f.cameras, f.director, editor, { render: vi.fn() }, vi.fn(), undefined, undefined, projection, undefined, undefined, false);
+    try {
+      for (const id of sideBoardButtons) {
+        expect(panel.model().buttons.find((entry) => entry.id === id)?.visible).toBe(false);
+        await panel.activate(id);
+      }
+      expect(projection.snapshot().session.preview).toBe(false);
+      expect(panel.model().projectionLabel).toBe('Local uniquement');
+      await panel.activate('projection-page');
+      expect(panel.model().message).not.toContain('Aperçu');
+      expect(panel.model().buttons.find((entry) => entry.id === 'broadcast')?.visible).toBe(true);
+      const ids = createConcertTravelObstacles(undefined, undefined, false).map((obstacle) => obstacle.id);
+      expect(ids).toContain('panel');
+      for (const id of ['preview', 'preview-bridge', 'projection-preview']) expect(ids).not.toContain(id);
+    } finally { panel.dispose(); projection.dispose(); editor.dispose(); f.director.dispose(); }
   });
 });

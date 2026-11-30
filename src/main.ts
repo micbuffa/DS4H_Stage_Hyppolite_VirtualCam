@@ -1,6 +1,7 @@
 import './style.css';
 import { createApplication } from './app/createApplication';
 import { createBrowserHost } from './app/browserHost';
+import { attachDraggablePanel } from './infrastructure/browser/attachDraggablePanel';
 import { createBabylonRuntime } from './infrastructure/babylon/engine/createBabylonRuntime';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#renderCanvas');
@@ -12,6 +13,8 @@ try {
   // Receiver mode: the local service (`npm run receiver`) is only contacted when projecting to a device.
   const receiverService = import.meta.env.VITE_RECEIVER_SERVICE as string | undefined;
   const app = createApplication(() => createBabylonRuntime(canvas, undefined, receiverService ? { receiverService } : {}), createBrowserHost(window));
+  const panel = document.querySelector<HTMLElement>('#state-panel');
+  const detachPanel = panel ? attachDraggablePanel(panel, () => window.localStorage) : () => undefined;
   canvas.focus({ preventScroll: true });
   let detached = false;
   status.textContent = 'Préparation des shaders et du rendu…';
@@ -25,7 +28,7 @@ try {
     status.dataset.state = 'error';
     if (feedStatus) feedStatus.textContent = 'Flux indisponible · Rechargez la page.';
   });
-  import.meta.hot?.dispose(() => { detached = true; app.dispose(); });
+  import.meta.hot?.dispose(() => { detached = true; detachPanel(); app.dispose(); });
 } catch (error) {
   status.textContent = error instanceof Error ? error.message : 'La vue 3D est indisponible.';
   status.dataset.state = 'error';

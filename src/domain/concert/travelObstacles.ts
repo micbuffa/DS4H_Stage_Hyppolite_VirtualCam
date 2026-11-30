@@ -22,7 +22,7 @@ function panelBox(id: string, label: string, min: Position3, max: Position3): Tr
 }
 
 /** Explicit envelopes of fixed structures, not arbitrary mesh-name discovery. */
-export function createConcertTravelObstacles(stage: StageDefinition = stageLayout, screens: readonly ScreenDefinition[] = screenLayout): readonly TravelObstacle[] {
+export function createConcertTravelObstacles(stage: StageDefinition = stageLayout, screens: readonly ScreenDefinition[] = screenLayout, sideBoards = true): readonly TravelObstacle[] {
   validateConcertLayout(stage, screens);
   const { width, depth, height, centerZ, roofY, groundSize } = stage;
   const front = centerZ - depth / 2, back = centerZ + depth / 2;
@@ -52,6 +52,8 @@ export function createConcertTravelObstacles(stage: StageDefinition = stageLayou
   }
   obstacles.push(
     panelBox('panel', 'pupitre', [-panelPlacement.width / 2, -panelPlacement.height / 2, -0.5], [panelPlacement.width / 2, panelPlacement.height / 2, 0.2]),
+  );
+  if (sideBoards) obstacles.push(
     panelBox('preview', 'moniteur hors direct', [previewPlacement.x - 2.15, -3.15, -0.5], [previewPlacement.x + 2.15, 3.15, 0.2]),
     panelBox('preview-bridge', 'raccord du pupitre', [previewPlacement.x + 2.15, -3.1, -0.175], [-panelPlacement.width / 2, -2.8, 0.175]),
     panelBox('projection-preview', 'aperçu de projection', [projectionPreviewPlacement.x - 2.15, -3.85, -0.5], [projectionPreviewPlacement.x + 2.15, 3.15, 0.2]),

@@ -59,3 +59,47 @@ test('excludes the spatial panel from each of three distinct GPU feeds', async (
   const included = JSON.parse((await body.getAttribute('data-hashes'))!) as string[];
   expect(included.every((hash, index) => hash !== excluded[index])).toBe(true);
 });
+
+test('folds and unfolds the state panel, keeping the selection and navigation visible', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.goto('/'); await expect(page.getByRole('status')).toContainText('Prêt à explorer', { timeout: 60000 });
+  const project = page.locator('[data-projection-output="toggle"]'), aside = page.locator('aside[aria-label="État de la régie"]');
+  await expect(project).toBeVisible(); const open = (await aside.boundingBox())!.height;
+  await page.locator('#state-details summary').click();
+  await expect(project).toBeHidden(); await expect(page.locator('#panel-message')).toBeHidden();
+  await expect(page.locator('#selected-camera')).toBeVisible(); await expect(page.locator('#home-view')).toBeVisible();
+  expect((await aside.boundingBox())!.height).toBeLessThan(open / 2);
+  await page.screenshot({ path: 'test-results/etat-plie.png' });
+  // The folded line still follows the selection.
+  await clickPanel(page, 'camera-4'); await expect(page.locator('#selected-camera')).toContainText('C4');
+  await page.locator('#state-details summary').focus(); await page.keyboard.press('Enter');
+  await expect(project).toBeVisible();
+});
+
+test('drags the state panel anywhere on screen, folded or not, and remembers its place', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.goto('/'); await expect(page.getByRole('status')).toContainText('Prêt à explorer', { timeout: 60000 });
+  const panel = page.locator('#state-panel'), summary = page.locator('#state-details summary'), project = page.locator('[data-projection-output="toggle"]');
+  const box = async () => (await panel.boundingBox())!;
+  const drag = async (dx: number, dy: number) => {
+    const { x, y } = (await summary.boundingBox())!; await page.mouse.move(x + 60, y + 6); await page.mouse.down();
+    await page.mouse.move(x + 60 + dx / 2, y + 6 + dy / 2); await page.mouse.move(x + 60 + dx, y + 6 + dy); await page.mouse.up();
+  };
+  const home = await box();
+  // Click still folds; a drag does not.
+  await summary.click(); await expect(project).toBeHidden();
+  const folded = await box(); await drag(500, -420);
+  await expect(project).toBeHidden();
+  const moved = await box(); expect(moved.x).toBeCloseTo(folded.x + 500, 0); expect(moved.y).toBeCloseTo(folded.y - 420, 0);
+  await page.screenshot({ path: 'test-results/etat-deplace.png' });
+  // The buttons of the moved panel still work, and the 3D panel too.
+  await page.locator('#home-view').click(); await clickPanel(page, 'camera-4'); await expect(page.locator('#selected-camera')).toContainText('C4');
+  // Never off screen: dragged out, then unfolded near the bottom.
+  await drag(3000, 3000); await summary.click(); await expect(project).toBeVisible();
+  await expect.poll(async () => { const b = await box(); return b.x >= 0 && b.y >= 0 && b.x + b.width <= 1280 && b.y + b.height <= 720; }).toBe(true);
+  const kept = await box(); await page.reload(); await expect(page.getByRole('status')).toContainText('Prêt à explorer', { timeout: 60000 });
+  await expect.poll(async () => Math.abs((await box()).x - kept.x)).toBeLessThan(2);
+  // Double click on its background returns it to its place.
+  const b = await box(); await page.mouse.dblclick(b.x + b.width - 6, b.y + b.height - 6);
+  await expect.poll(async () => Math.abs((await box()).x - home.x)).toBeLessThan(2);
+});

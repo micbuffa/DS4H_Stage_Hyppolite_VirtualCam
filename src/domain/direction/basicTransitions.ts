@@ -1,8 +1,8 @@
 import type { TransitionMode, WipeDirection } from './transitionDefinition';
 
 export const basicTransitionModes = ['cut', 'dissolve', 'dip-black', 'wipe'] as const;
-export const availableTransitionModes = [...basicTransitionModes, 'rolling-cubes', 'mosaic', 'grid-morph', 'glitch', 'zoom', 'luma-wipe', 'split', 'virtual-travel'] as const;
-export const transitionNames: Partial<Record<TransitionMode, string>> = { cut: 'Coupe', dissolve: 'Fondu enchaîné', 'dip-black': 'Fondu au noir', wipe: 'Volet', 'rolling-cubes': 'Rolling Cubes', mosaic: 'Mosaïque', 'grid-morph': 'Grid Morph', glitch: 'Glitch', zoom: 'Zoom', 'luma-wipe': 'Volet de luminance', split: 'Écran partagé', 'virtual-travel': 'Trajet virtuel' };
+export const availableTransitionModes = [...basicTransitionModes, 'rolling-cubes', 'mosaic', 'grid-morph', 'glitch', 'zoom', 'luma-wipe', 'split', 'drone-spiral', 'virtual-travel'] as const;
+export const transitionNames: Partial<Record<TransitionMode, string>> = { cut: 'Coupe', dissolve: 'Fondu enchaîné', 'dip-black': 'Fondu au noir', wipe: 'Volet', 'rolling-cubes': 'Rolling Cubes', mosaic: 'Mosaïque', 'grid-morph': 'Grid Morph', glitch: 'Glitch', zoom: 'Zoom', 'luma-wipe': 'Volet de luminance', split: 'Écran partagé', 'drone-spiral': 'Spirale aérienne', 'virtual-travel': 'Trajet virtuel' };
 export const wipeDirections: readonly WipeDirection[] = ['left', 'right', 'up', 'down'];
 export const wipeNames: Record<WipeDirection, string> = { left: 'Depuis la gauche', right: 'Depuis la droite', up: 'Depuis le haut', down: 'Depuis le bas' };
 
