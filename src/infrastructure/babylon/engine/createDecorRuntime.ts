@@ -1,3 +1,4 @@
+import { captureStageThumbnail } from './captureStageThumbnail';
 import '@babylonjs/core/Culling/ray';
 import { mergeStaticDecor } from '../models/decors/mergeStaticDecor';
 import { Engine } from '@babylonjs/core/Engines/engine';
@@ -84,6 +85,7 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
   let disposed=false;
   return {
     ready:readiness.ready,resetView(){wake();resetView();},
+    captureThumbnail(asset) { return captureStageThumbnail(engine,asset); },
     sync(document) {
       wake();
       if(dragging)restore();

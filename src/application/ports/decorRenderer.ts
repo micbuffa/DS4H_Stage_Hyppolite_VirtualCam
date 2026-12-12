@@ -1,9 +1,11 @@
+import type { StageAsset } from '../../../packages/stage-kit/src';
 import type { DecorDocument, DecorObject } from '../../domain/decors/decorDocument';
 export type DecorTool = 'move' | 'rotate' | 'scale' | 'none';
 export interface DecorRenderer {
   sync(document: DecorDocument): void;
   select(id: string | undefined, tool: DecorTool): void;
   resetView(): void;
+  captureThumbnail(asset: StageAsset): Promise<string>;
   ready: Promise<void>;
   dispose(): void;
 }

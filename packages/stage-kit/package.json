@@ -1,0 +1,12 @@
+{
+  "name": "@aya/stage-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "@babylonjs/core": ">=8.56.0 <10"
+  }
+}

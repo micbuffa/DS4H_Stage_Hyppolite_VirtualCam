@@ -6,7 +6,7 @@ export default defineConfig(({ mode }) => ({
   optimizeDeps: {
     entries: mode === 'e2e' ? ['index.html', 'decors.html', 'tests/e2e/fixtures/*.html'] : ['index.html', 'decors.html'],
   },
-  build: { rollupOptions: { input: { main: 'index.html', decors: 'decors.html' } } },
+  build: { rollupOptions: { input: { main: 'index.html', decors: 'decors.html', stageViewer: 'stage-viewer.html' } } },
   test: {
     include: ['tests/unit/**/*.test.ts', 'tests/integration/**/*.test.ts'],
     environment: 'node',

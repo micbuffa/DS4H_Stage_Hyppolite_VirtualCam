@@ -1,0 +1,30 @@
+import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+import {parseStageAsset} from '../../packages/stage-kit/src/stageAsset';
+
+test('nouveaux décors, historique, export avec imagette et chargement indépendant',async({page},testInfo)=>{
+ test.setTimeout(150000);
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('/decors.html',{waitUntil:'domcontentloaded'});
+ await expect(page.locator('#decor-status')).toContainText('Prêt',{timeout:60000});
+ for(const kind of ['cylinder_screen','carpet','glowstick'])await page.locator('[data-add="'+kind+'"]').click();
+ await expect(page.locator('#objects option')).toHaveCount(9);
+ await page.locator('#decor-canvas').focus();await page.keyboard.press('Control+z');
+ await expect(page.locator('#objects option')).toHaveCount(8);
+ await page.keyboard.press('Control+Shift+z');await expect(page.locator('#objects option')).toHaveCount(9);
+ await page.locator('#objects').selectOption({index:8});
+ await page.locator('#decor-canvas').focus();await page.keyboard.press('r');
+ await expect(page.locator('[data-tool="rotate"]')).toHaveAttribute('aria-pressed','true');
+ await page.locator('#stage-name').fill('Stage de recette');await page.locator('#include-performers').uncheck();
+ const pending=page.waitForEvent('download');await page.locator('#export-stage').click();
+ const download=await pending;const path=testInfo.outputPath('stage.json');await download.saveAs(path);
+ const asset=parseStageAsset(await readFile(path,'utf8'));
+ expect(asset.include).toEqual({performers:false,audience:false});expect(asset.thumbnail).toMatch(/^data:image\/png;base64,/);
+ expect(asset.thumbnail.length).toBeGreaterThan(10000);
+ expect(asset.content.objects.map(o=>o.kind)).toEqual(expect.arrayContaining(['cylinder_screen','carpet','glowstick']));
+ await page.goto('/stage-viewer.html',{waitUntil:'domcontentloaded'});
+ await page.locator('#file').setInputFiles(path);
+ await expect(page.locator('#status')).toContainText('Stage de recette',{timeout:60000});
+ await page.screenshot({path:testInfo.outputPath('viewer.png')});
+ expect(errors).toEqual([]);
+});

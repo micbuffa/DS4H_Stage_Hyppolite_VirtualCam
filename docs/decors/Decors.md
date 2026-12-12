@@ -29,7 +29,7 @@ Chaque fonctionnalité future comprend ses tests unitaires, écrits lors de son 
 Les tests unitaires ne valident pas seuls un rendu visuel, un geste souris réel ou les performances d’un casque : prévoir aussi les contrôles d’intégration et manuels indiqués.
 Les étapes complètes ci-dessous ne sont pas déclarées terminées. Le prototype en couvre un sous-ensemble ; voir VALIDATION_PROTOTYPE.md.
 
-## T0 [CURRENT] - Comprendre et établir la référence
+## T0 - Comprendre et établir la référence
 Actions : lire les articles, regarder les vidéos, tester la démonstration ; relever les entrées/sorties WAM ; identifier le dépôt de développement et celui d’intégration ; inventorier les scripts et versions existants.
 Livrable : notes d’expérimentation, procédure de lancement vérifiée et exemple réel de chargement/export.
 Critères : chaque dépôt a un rôle confirmé ; le comportement de référence et les erreurs observées sont consignés.
@@ -100,7 +100,7 @@ Tests unitaires : schéma/version ; transformations et ports conservés ; ressou
 Intégration : chargement réel dans le logiciel cible ; vérifier l’absence de régression des interfaces WAM existantes.
 Dépendance : T7, T8 et contrat validé.
 
-## T10 - Validation et optimisation casque
+## T10 [CURRENT] - Validation et optimisation casque
 Actions : mesurer sur PC puis Meta Quest 3 ; ajuster géométrie, textures, instances, éclairages et ombres.
 Critères : budgets de triangles, draw calls, mémoire, temps de chargement et fréquence d’affichage fixés après référence sur matériel réel ; résultats datés avec navigateur et matériel.
 Tests unitaires : choix des profils de qualité ; comptage et limites du catalogue lorsque les budgets sont approuvés ; activation/désactivation des détails.
@@ -109,3 +109,8 @@ Dépendance : T9.
 
 ## Première action recommandée
 Terminer T0 avant d’écrire la scène : tester l’éditeur et faire confirmer par M. Buffa quel dépôt reçoit les modifications. Les fichiers de cette livraison constituent la préparation documentaire.
+
+
+## T9a [DONE] - Intégration desktop statique demandée le 20 novembre
+
+Export wam-stage v1 avec imagette et options, rendu partagé, visualiseur indépendant et catalogue Stages de WAM validés sur PC. Tests métier/intégration et deux recettes navigateur ciblées exécutés. T9a ne clôture pas les ports audio de T8 ni la persistance du logiciel cible, explicitement différés par M. Buffa. Le reste de ce document conserve la portée du plan initial. T10 est la prochaine étape : non commencée sur casque, matériel réel requis. Voir INTEGRATION_WAM.md et ../validation/AYA_WAM_PC.md.
