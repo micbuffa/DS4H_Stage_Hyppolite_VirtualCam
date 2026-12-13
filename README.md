@@ -62,7 +62,7 @@ Les documents du futur éditeur de décors sont regroupés dans [docs/decors/](d
 ## Atelier de décors - prototype Aya
 Après démarrage du serveur Vite, ouvrir /decors.html. Cette page est indépendante du laboratoire de caméras.
 Configurations, catalogue, gizmos, valeurs numériques, couleurs, spots RGB, public statique, sauvegarde locale explicite et export/import du JSON du prototype.
-Intégration WAM JAM Party et performances casque non validées.
+Intégration desktop WAM JAM Party validée ; performances casque restant à mesurer sur matériel réel.
 Voir [le parcours de démonstration](docs/decors/POINT_PROF.md), [l’étude](docs/decors/ETUDE_EXISTANT.md) et [la décision 0005](docs/decisions/0005-atelier-decors-experimental.md).
 Tests dédiés : npx playwright test --config playwright.decors.config.ts (Google Chrome installé requis).
 
@@ -78,3 +78,9 @@ Pour manipuler les décors : npm ci, npm run dev, puis ouvrir /decors.html à l�
 Le dossier de présentation contient également une version construite et un lanceur local nécessitant Node.js.
 La publication des fichiers sur GitHub ne déploie pas automatiquement une application web.
 Les rapports constituent un état d’avancement daté : leur mention du blocage Git décrit la situation avant cette publication.
+
+## Décors créatifs et compositions (13 décembre 2026)
+
+Six modèles de plateau, seize types de décor et trois assemblages prêts à poser sont disponibles dans l’atelier. L’export permet de choisir le stage complet, un décor isolé, des éléments cochés, les éclairages ou le public. Les modèles et projets avec textures se conservent dans la bibliothèque locale IndexedDB. Le public se dispose en rangées, demi-cercle ou foule organique.
+
+Le contrat partagé `wam-stage` v2 et ses limites sont documentés dans [INTEGRATION_WAM.md](docs/decors/INTEGRATION_WAM.md). La version v1 reste lisible. Le dépôt WAM possède un panneau d’import et de sauvegarde/restauration locale des décors, ainsi que dix modèles dans Stages/Stages. Les instruments existants sont préservés lors d’une restauration.

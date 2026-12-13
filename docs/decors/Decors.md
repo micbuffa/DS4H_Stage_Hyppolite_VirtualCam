@@ -100,17 +100,33 @@ Tests unitaires : schéma/version ; transformations et ports conservés ; ressou
 Intégration : chargement réel dans le logiciel cible ; vérifier l’absence de régression des interfaces WAM existantes.
 Dépendance : T7, T8 et contrat validé.
 
-## T10 [CURRENT] - Validation et optimisation casque
+## T10 - Validation et optimisation casque
 Actions : mesurer sur PC puis Meta Quest 3 ; ajuster géométrie, textures, instances, éclairages et ombres.
 Critères : budgets de triangles, draw calls, mémoire, temps de chargement et fréquence d’affichage fixés après référence sur matériel réel ; résultats datés avec navigateur et matériel.
 Tests unitaires : choix des profils de qualité ; comptage et limites du catalogue lorsque les budgets sont approuvés ; activation/désactivation des détails.
 Contrôles : sessions répétées, croissance mémoire, entrée/sortie XR, confort et stabilité ; aucun succès Quest annoncé après un simple test PC.
 Dépendance : T9.
 
-## Première action recommandée
-Terminer T0 avant d’écrire la scène : tester l’éditeur et faire confirmer par M. Buffa quel dépôt reçoit les modifications. Les fichiers de cette livraison constituent la préparation documentaire.
+## Ordre de validation
+Le plan initial ci-dessus reste la référence pour les points de connexion audio et la recette casque. L’intégration desktop et les extensions autorisées sont suivies ci-dessous.
 
 
 ## T9a [DONE] - Intégration desktop statique demandée le 20 novembre
 
 Export wam-stage v1 avec imagette et options, rendu partagé, visualiseur indépendant et catalogue Stages de WAM validés sur PC. Tests métier/intégration et deux recettes navigateur ciblées exécutés. T9a ne clôture pas les ports audio de T8 ni la persistance du logiciel cible, explicitement différés par M. Buffa. Le reste de ce document conserve la portée du plan initial. T10 est la prochaine étape : non commencée sur casque, matériel réel requis. Voir INTEGRATION_WAM.md et ../validation/AYA_WAM_PC.md.
+
+## T11 [DONE] - Compositions, décors créatifs et sauvegardes locales (12–13 décembre)
+
+Demande explicite d’Aya : exporter un élément seul, réutiliser des assemblages, configurer le public, importer des textures et sauvegarder les décors dans WAM.
+
+Implémentation validée sur PC : six plateaux (rectangle, compact, passerelle croisée, cercle, éventail, losange), sept accessoires procéduraux supplémentaires, trois kits thématiques, export wam-stage v2 compatible avec v1 et stockage IndexedDB. Une seule bibliothèque JS/TS fournit les données et le rendu aux deux applications.
+
+Critères : export isolé sans plateau ; assemblage avec positions relatives et identifiants renouvelés ; public en rangées, demi-cercle ou disposition organique ; texture autonome conservée à l’import ; bibliothèque locale réutilisable ; sauvegarde WAM conservant le modèle, la position, la rotation et la taille après une nouvelle session temporaire. Une restauration invalide ne doit pas supprimer les décors courants. Les instruments existants restent présents.
+
+Validation : tests unitaires des schémas, compositions, public et limites ; tests Babylon NullEngine pour la construction et le nettoyage ; recettes navigateur avec vrais fichiers, images, rechargement et import WAM. Le test casque reste distinct (T10). La sauvegarde ajoutée concerne les décors locaux, sans modifier la gestion des comptes ni promettre une synchronisation collaborative.
+
+Résultats : 218 tests dans la suite complète, puis quatre tests d’erreur du stockage ; deux recettes navigateur atelier et deux recettes WAM. La restauration dans une nouvelle session temporaire est vérifiée avec une vraie texture. Les instruments existants sont préservés et une image corrompue est rejetée avant suppression du décor courant. Voir ../validation/AYA_DECORS_COMPOSITIONS_PC.md.
+
+## T12 [CURRENT] - Recette matériel et validation du tuteur
+
+Non commencée sur casque : présenter les exports et la sauvegarde locale à M. Buffa, puis réaliser T10 sur Meta Quest. Confirmer les budgets de rendu et la priorité des ports audio (T8). Les effets réactifs au son et la sauvegarde partagée du graphe musical restent des travaux distincts.

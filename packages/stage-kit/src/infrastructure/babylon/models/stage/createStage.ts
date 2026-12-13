@@ -5,8 +5,10 @@ import type { StageDefinition } from '../../../../domain/concert/concertLayout';
 import { createModelGroup } from '../modelGroup';
 import { stageGeometry } from './stageGeometry';
 import { createTruss } from './createTruss';
+import { createSculptedStage } from './createSculptedStage';
 
 export function createStage(scene: Scene, layout: StageDefinition) {
+  if(layout.shape&&layout.shape!=='rectangle'&&layout.shape!=='runway')return createSculptedStage(scene,layout);
   const group = createModelGroup(scene, 'stage');
   const { width, depth, height, centerZ, roofY, groundSize } = layout;
   const frontZ = centerZ - depth / 2;
@@ -23,6 +25,12 @@ export function createStage(scene: Scene, layout: StageDefinition) {
 
   box('festival-ground', [groundSize, 0.2, groundSize], [0, -0.12, 0], ground);
   box('stage-deck', [width, height, depth], [0, height / 2, centerZ], deck);
+  if(layout.shape==='runway'){
+    box('runway-deck',[4,height,frontZ+20],[0,height/2,(frontZ-20)/2],deck);
+    box('runway-crossbar',[18,height,4],[0,height/2,-14],deck);
+    for(const x of[-2,2])box('runway-light',[.06,.06,frontZ+20],[x,height+.04,(frontZ-20)/2],coldTrim);
+    for(const z of[-16,-12])box('runway-cross-light',[18,.06,.06],[0,height+.04,z],trim);
+  }
   box('stage-front-skirt', [width, height - 0.1, 0.15], [0, height / 2, frontZ - 0.08], black);
   box('stage-front-trim', [width, 0.08, 0.08], [0, height, frontZ - 0.1], trim);
   for (let x = -width / 2 + 1; x < width / 2; x += 1) {
@@ -58,7 +66,7 @@ export function createStage(scene: Scene, layout: StageDefinition) {
       box(`subwoofer-${sign}-${i}`, [1.6, 1, 1.4], [sign * (width / 2 - 0.9 - i * 1.7), 0.5, frontZ - 0.9], black);
     }
   }
-  for (let x = -22; x <= 22; x += 2) {
+  for (let x = -22; layout.shape!=='runway' && x <= 22; x += 2) {
     box(`barrier-post-${x}`, [0.08, 1.2, 0.08], [x, 0.6, 0], steel);
     box(`barrier-foot-${x}`, [0.65, 0.08, 0.7], [x, 0.04, 0], black);
     if (x < 22) {

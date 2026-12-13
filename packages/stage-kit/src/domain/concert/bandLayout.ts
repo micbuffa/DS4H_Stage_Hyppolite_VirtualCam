@@ -19,8 +19,8 @@ export function createBandLayout(stage: StageDefinition): MusicianDefinition[] {
   const riser = drumRiserLayout(stage);
   const definitions: MusicianDefinition[] = [
     { role: 'singer', instrument: 'microphone', position: [0, stage.height, front + 2.2], yaw: 0 },
-    { role: 'guitarist', instrument: 'guitar', position: [-5, stage.height, front + 3.5], yaw: -0.12 },
-    { role: 'bassist', instrument: 'bass', position: [5, stage.height, front + 3.5], yaw: 0.12 },
+    { role: 'guitarist', instrument: 'guitar', position: [-5, stage.height, front + (stage.shape==='diamond'?5:3.5)], yaw: -0.12 },
+    { role: 'bassist', instrument: 'bass', position: [5, stage.height, front + (stage.shape==='diamond'?5:3.5)], yaw: 0.12 },
     { role: 'drummer', instrument: 'drums', position: [0, stage.height + riser.height, riser.centerZ + 0.6], yaw: 0 },
   ];
   validateBandLayout(definitions, stage);

@@ -1,10 +1,9 @@
 import { createHistory } from '../domain/decors/history';
-import { catalog, createPreset, duplicateObject, newObject, parseDocument, serializeDocument, validateDocument } from '../domain/decors/decorDocument';
+import { catalog, createPreset, duplicateObject, newObject, serializeDocument, validateDocument } from '../domain/decors/decorDocument';
 import type { DecorDocument, DecorKind, DecorObject } from '../domain/decors/decorDocument';
 import type { DecorTool } from '../application/ports/decorRenderer';
-import { loadDecor, saveDecor } from '../infrastructure/persistence/decorStorage';
 import { createDecorRuntime } from '../infrastructure/babylon/engine/createDecorRuntime';
-import { createStageAssetDocument, serializeStageAsset, parseStageAsset } from '../../packages/stage-kit/src';
+import { attachDecorExtensions } from './attachDecorExtensions';
 
 export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) {
   let document=createPreset('festival'), selected:string|undefined, tool:DecorTool='move';
@@ -44,11 +43,14 @@ export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) 
     find<HTMLButtonElement>('duplicate').disabled=!obj;find<HTMLButtonElement>('delete').disabled=!obj;
     host.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));
     runtime.select(selected,tool);
+    extensions?.render();
   }
   const runtime=createDecorRuntime(canvas,{
     select:choose,
     transform(id,value){selected=id;protect(()=>change(value));},
   });
+  const extensions=attachDecorExtensions(host,{document:()=>document,selected:()=>selected,update,change,message,
+    thumbnail:async asset=>{await runtime.ready;return runtime.captureThumbnail(asset);}},abort.signal);
   const listen=(id:string,event:string,fn:()=>void)=>find(id).addEventListener(event,()=>protect(fn),{signal:abort.signal});
   host.querySelectorAll<HTMLButtonElement>('[data-add]').forEach(button=>button.addEventListener('click',()=>protect(()=>{
     const next=structuredClone(document),o=newObject(button.dataset.add as DecorKind,crypto.randomUUID());
@@ -75,9 +77,9 @@ export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) 
     const preset=find<HTMLSelectElement>('preset').value as DecorDocument['preset'];
     // Changing the stage never deletes the user's objects.
     const next=structuredClone(document);next.preset=preset;
-    const screens=next.objects.filter(o=>o.id.startsWith('screen-')&&o.kind==='screen');
+    const screens=next.objects.filter(o=>o.id.startsWith('screen-')||o.id.startsWith('auto-'));
     next.objects=next.objects.filter(o=>!screens.includes(o));
-    next.objects.unshift(...createPreset(preset).objects.filter(o=>o.kind==='screen'));
+    next.objects.unshift(...createPreset(preset).objects.filter(o=>o.kind==='screen'||o.id.startsWith('auto-')));
     selected=undefined;update(next,'Configuration de scène actualisée ; les décors ajoutés sont conservés.');
   });
   listen('floor','change',()=>update({...document,floor:find<HTMLSelectElement>('floor').value as DecorDocument['floor']}));
@@ -94,36 +96,10 @@ export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) 
   listen('delete','click',()=>{
     const next={...document,objects:document.objects.filter(o=>o.id!==selected)};selected=undefined;update(next,'Décor supprimé.');
   });
-  listen('save','click',()=>{saveDecor(localStorage,document);message('Enregistré sur cet ordinateur.');});
-  listen('restore','click',()=>{const next=loadDecor(localStorage);selected=undefined;update(next,'Sauvegarde locale restaurée.');});
   listen('export','click',()=>{
     const url=URL.createObjectURL(new Blob([serializeDocument(document)],{type:'application/json'}));
     const a=window.document.createElement('a');a.href=url;a.download='aya-decors.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-    message('JSON du prototype exporté. Compatibilité WAM JAM Party à valider.');
-  });
-  listen('export-stage','click',()=>{
-    const button=find<HTMLButtonElement>('export-stage');button.disabled=true;
-    void (async()=>{
-      try {
-        await runtime.ready;
-        const asset=createStageAssetDocument(document,'thumbnail.png',find<HTMLInputElement>('stage-name').value,
-          {performers:find<HTMLInputElement>('include-performers').checked,audience:find<HTMLInputElement>('include-audience').checked});
-        asset.thumbnail=await runtime.captureThumbnail(asset);
-        const url=URL.createObjectURL(new Blob([serializeStageAsset(asset)],{type:'application/json'}));
-        const a=window.document.createElement('a');a.href=url;a.download='stage-aya.json';a.click();
-        setTimeout(()=>URL.revokeObjectURL(url),1000);
-        message('Stage exportée avec imagette. Testez-la dans le visualiseur puis ajoutez-la au catalogue WAM.');
-      } catch(e) { message(e instanceof Error?e.message:'Export impossible.',true); }
-      finally {button.disabled=false;}
-    })();
-  });
-  listen('import','change',()=>{
-    const input=find<HTMLInputElement>('import'),file=input.files?.[0];if(!file)return;
-    if(file.size>2200000)throw new Error('Fichier trop volumineux.');
-    void file.text().then(text=>protect(()=>{
-      const next=(JSON.parse(text) as {format?:string}).format==='wam-stage'?parseStageAsset(text).content:parseDocument(text);
-      selected=undefined;update(next,'Scène importée.');input.value='';
-    })).catch(()=>message('Lecture du fichier impossible.',true));
+    message('Projet atelier exporté avec ses paramètres et textures.');
   });
   listen('view','click',()=>runtime.resetView());
   window.addEventListener('pagehide',()=>{abort.abort();runtime.dispose();},{once:true,signal:abort.signal});

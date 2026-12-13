@@ -5,7 +5,7 @@ Portée : ce dossier documentaire uniquement. Les instructions racine restent ap
 ## Mission et état actuel
 Projet : éditeur web de décors low-poly BabylonJS pour WAM JAM Party.
 Lire Decors.md, ACHITECTURE.md et BABYLONJS_BONNES_PRATIQUES.md.
-Aya a autorisé une première implémentation le 12 novembre 2026. Le prototype indépendant est décrit dans POINT_PROF.md ; ne pas annoncer l’intégration WAM ou la validation casque comme réalisées.
+Aya a autorisé une première implémentation le 12 novembre 2026. L’intégration desktop WAM est vérifiée (INTEGRATION_WAM.md et ../validation/AYA_WAM_PC.md). Le 12 décembre, Aya autorise les compositions, textures et sauvegardes locales dans WAM. La validation casque reste à effectuer sur matériel réel.
 Ne pas affirmer avoir lu les pièces jointes absentes, regardé les vidéos ou testé la VR.
 
 ## Avant toute future modification

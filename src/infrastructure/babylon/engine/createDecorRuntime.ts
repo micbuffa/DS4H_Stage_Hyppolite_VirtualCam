@@ -14,7 +14,8 @@ import { createStage } from '../models/stage/createStage';
 import { createBand } from '../models/musicians/createBand';
 import { createDecorObject } from '../models/decors/createDecorObject';
 import { createDecorAudience } from '../models/audience/createDecorAudience';
-import { stageLayout } from '../../../domain/concert/concertLayout';
+import { getStageLayout } from '../../../../packages/stage-kit/src/domain/decors/stagePresets';
+import { createSurfaceTexture } from '../../../../packages/stage-kit/src/infrastructure/babylon/models/decors/surfaceTexture';
 import type { DecorDocument, DecorObject } from '../../../domain/decors/decorDocument';
 import type { DecorCallbacks, DecorRenderer, DecorTool } from '../../../application/ports/decorRenderer';
 import { watchSceneReadiness } from './watchSceneReadiness';
@@ -34,7 +35,9 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
   ambient.groundColor=Color3.FromHexString('#1d2535');
   let stage:ReturnType<typeof createStage> | undefined;
   let band:ReturnType<typeof createBand> | undefined;
-  const audience=createDecorAudience(scene);
+  let audience:ReturnType<typeof createDecorAudience>|undefined;
+  let audienceKey='';
+  let floorSurface:ReturnType<typeof createSurfaceTexture>|undefined;
   const objects=new Map<string,ReturnType<typeof createDecorObject>>();
   const kinds=new Map<string,string>();
   const manager=new GizmoManager(scene);manager.usePointerToAttachGizmos=false;
@@ -91,18 +94,25 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
       if(dragging)restore();
       if(!current || current.preset!==document.preset) {
         stage?.dispose();band?.dispose();
-        const layout={...stageLayout,width:document.preset==='compact'?16:24};
+        const layout=getStageLayout(document.preset);
         stage=createStage(scene,layout);band=createBand(scene,layout);
         mergeStaticDecor(stage.root);mergeStaticDecor(band.root);
+        const material=stage.root.getChildMeshes().map(m=>m.material).find(m=>m instanceof StandardMaterial&&m.name==='stage-deck') as StandardMaterial|undefined;
+        floorSurface=material?createSurfaceTexture(scene,material,id=>current?.textures?.find(t=>t.id===id),texture=>stage!.ownTexture(texture)):undefined;
+        camera.setTarget(new Vector3(0,4,document.preset==='runway'?-1:10));camera.radius=document.preset==='runway'?62:46;
       }
+      current=structuredClone(document);
+      const nextAudienceKey=JSON.stringify([document.preset,document.audience]);
+      if(nextAudienceKey!==audienceKey){audience?.dispose();audience=createDecorAudience(scene,document.audience,getStageLayout(document.preset));audienceKey=nextAudienceKey;}
       const deck=scene.getMaterialByName('stage-deck');
       if(deck instanceof StandardMaterial)deck.diffuseColor=Color3.FromHexString(document.floor==='wood'?'#8e6747':'#3a424e');
+      floorSurface?.(document.floorTextureId,[4,3]);
       const ids=new Set(document.objects.map(o=>o.id));
       for(const [id,object] of objects)if(!ids.has(id)){object.dispose();objects.delete(id);kinds.delete(id);}
       for(const object of document.objects) {
         if(kinds.get(object.id)!==object.kind) {objects.get(object.id)?.dispose();objects.delete(object.id);}
-        if(!objects.has(object.id)){objects.set(object.id,createDecorObject(scene,object));kinds.set(object.id,object.kind);}
-        else objects.get(object.id)!.update(object);
+        if(!objects.has(object.id)){objects.set(object.id,createDecorObject(scene,object,document.textures));kinds.set(object.id,object.kind);}
+        else objects.get(object.id)!.update(object,document.textures);
       }
       current=structuredClone(document);
       if(selected&&!ids.has(selected))selected=undefined;
@@ -115,7 +125,7 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
     dispose() {
       if(disposed)return;disposed=true;controller.abort();readiness.dispose();
       engine.stopRenderLoop();manager.dispose();objects.forEach(o=>o.dispose());
-      band?.dispose();stage?.dispose();audience.dispose();scene.dispose();engine.dispose();
+      band?.dispose();stage?.dispose();audience?.dispose();scene.dispose();engine.dispose();
     },
   };
 }

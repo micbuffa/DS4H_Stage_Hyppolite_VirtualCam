@@ -6,20 +6,27 @@ import { Quaternion } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
 import { createModelGroup } from '../modelGroup';
 import { createDecorLight } from '../lighting/createDecorLight';
+import { createCreativeDecor } from './createCreativeDecor';
+import { createSurfaceTexture } from './surfaceTexture';
+import type { TextureDefinition } from '../../../../domain/decors/textureDefinition';
 import type { DecorObject } from '../../../../domain/decors/decorDocument';
 
-export function createDecorObject(scene: Scene, object: DecorObject) {
+export function createDecorObject(scene: Scene, object: DecorObject, initialTextures:readonly TextureDefinition[]=[]) {
   const group = createModelGroup(scene, object.id);
   const primary = group.material('primary', object.color);
   const dark = group.material('dark', '#111827');
   const steel = group.material('steel', '#8894ab');
+  let textures=initialTextures;
+  const applyTexture=createSurfaceTexture(scene,primary,id=>textures.find(t=>t.id===id),texture=>group.ownTexture(texture));
   const box = (name: string, dimensions: number[], position: number[], material = primary) => {
     const m = CreateBox(object.id + '-' + name, {width:dimensions[0],height:dimensions[1],depth:dimensions[2]}, scene);
     m.parent=group.root; m.position.set(position[0],position[1],position[2]); m.material=material;
     return m;
   };
   let lighting: ReturnType<typeof createDecorLight> | undefined;
-  if (object.kind === 'screen') {
+  if (createCreativeDecor(scene,group.root,object.kind,primary,dark,steel)) {
+    // Theme geometry is owned by this same group.
+  } else if (object.kind === 'screen') {
     box('frame',[7.5,4.4,0.4],[0,0,0],dark);
     const surface = box('surface',[7,3.94,0.06],[0,0,-0.24]);
     primary.disableLighting=true; primary.emissiveColor=Color3.FromHexString(object.color);
@@ -59,12 +66,14 @@ export function createDecorObject(scene: Scene, object: DecorObject) {
   for(const mesh of group.root.getChildMeshes()) if(!mesh.name.endsWith('-beam')) {
     mesh.metadata={decorId:object.id};mesh.isPickable=true;
   }
-  function update(o: DecorObject) {
+  function update(o: DecorObject, nextTextures:readonly TextureDefinition[]=textures) {
+    textures=nextTextures;
     group.root.position.fromArray(o.position);
     group.root.rotationQuaternion=Quaternion.FromEulerAngles(...o.rotation);
     group.root.scaling.fromArray(o.scale);
     primary.diffuseColor=Color3.FromHexString(o.color);
-    if(['screen','cylinder_screen','glowstick'].includes(o.kind))primary.emissiveColor=Color3.FromHexString(o.color);
+    if(['screen','cylinder_screen','glowstick','neon_arch','led_ring'].includes(o.kind))primary.emissiveColor=Color3.FromHexString(o.color);
+    applyTexture(o.textureId,o.textureRepeat);
     if(lighting) {
       lighting.light.diffuse=Color3.FromHexString(o.color);lighting.light.intensity=o.intensity;
       lighting.cone.setEnabled(o.beam);lighting.beamMaterial.emissiveColor=Color3.FromHexString(o.color);

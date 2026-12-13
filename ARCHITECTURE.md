@@ -2,6 +2,8 @@
 
 Statut : architecture cible, mise en place progressivement à partir de T01.
 
+Extension décors validée sur PC le 13 décembre 2026 : `packages/stage-kit/src/domain/decors` porte les modèles, configurations de public, textures et kits sans DOM ni Babylon ; `assetComposition.ts`, `stageAsset.ts` et `stageWorld.ts` définissent les contrats portables. Les modèles de rendu restent regroupés par thème dans `infrastructure/babylon/models`. Le stockage IndexedDB est isolé dans `browser/localStore.ts`. L’interface de l’atelier (`src/app`) utilise le moteur via ses ports ; le dépôt WAM voisin utilise la même bibliothèque liée et son propre adaptateur `src/stages`, sans copie du moteur de rendu. La persistance des décors n’ajoute pas de moteur audio ni de service distant.
+
 ## Principes obligatoires
 
 Le projet doit être clairement architecturé : fichiers séparés par responsabilité, dossiers regroupant les modèles thématiques, dépendances explicites et ressources maîtrisées. Le fichier principal assemble les composants ; il ne construit pas tout le concert et ne contient pas les règles de réalisation.

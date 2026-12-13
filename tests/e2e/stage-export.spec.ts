@@ -19,7 +19,7 @@ test('nouveaux décors, historique, export avec imagette et chargement indépend
  const pending=page.waitForEvent('download');await page.locator('#export-stage').click();
  const download=await pending;const path=testInfo.outputPath('stage.json');await download.saveAs(path);
  const asset=parseStageAsset(await readFile(path,'utf8'));
- expect(asset.include).toEqual({performers:false,audience:false});expect(asset.thumbnail).toMatch(/^data:image\/png;base64,/);
+ expect(asset.include).toEqual({stage:true,performers:false,audience:false});expect(asset.thumbnail).toMatch(/^data:image\/png;base64,/);
  expect(asset.thumbnail.length).toBeGreaterThan(10000);
  expect(asset.content.objects.map(o=>o.kind)).toEqual(expect.arrayContaining(['cylinder_screen','carpet','glowstick']));
  await page.goto('/stage-viewer.html',{waitUntil:'domcontentloaded'});
