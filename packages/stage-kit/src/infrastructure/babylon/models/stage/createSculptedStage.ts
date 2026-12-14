@@ -9,6 +9,7 @@ import { drumRiserLayout } from '../../../../domain/concert/concertLayout';
 import { createModelGroup } from '../modelGroup';
 import { stageGeometry } from './stageGeometry';
 import { createTruss } from './createTruss';
+import { markNavigation } from '../navigation';
 
 /** Convex extruded fan, with independent UVs for a user-supplied floor image. */
 function fanPlatform(scene:Scene,layout:StageDefinition) {
@@ -20,7 +21,7 @@ function fanPlatform(scene:Scene,layout:StageDefinition) {
   const top=new Vector3(0,layout.height,0),bottom=Vector3.Zero();
   for(let i=0;i<points.length;i++){
     const a=points[i],b=points[(i+1)%points.length],at=new Vector3(a.x,layout.height,a.z),bt=new Vector3(b.x,layout.height,b.z);
-    triangle(top,bt,at);triangle(bottom,a,b);triangle(a,bt,b);triangle(a,at,bt);
+    triangle(top,at,bt);triangle(bottom,b,a);triangle(a,b,bt);triangle(a,bt,at);
   }
   const mesh=new Mesh('stage-deck',scene),data=new VertexData(),normals:number[]=[];
   VertexData.ComputeNormals(positions,indices,normals);data.positions=positions;data.indices=indices;data.normals=normals;data.uvs=uvs;data.applyToMesh(mesh);
@@ -41,6 +42,7 @@ export function createSculptedStage(scene:Scene,layout:StageDefinition) {
   }
   platform.parent=group.root;platform.material=deck;platform.isPickable=false;
   platform.metadata={category:'concert',theme:'stage'};
+  markNavigation(platform, 'walkable');
   const rim:Vector3[]=[];
   const sides=layout.shape==='diamond'?4:48;
   for(let i=0;i<=sides;i++){const a=i*Math.PI*2/sides;rim.push(new Vector3(Math.cos(a)*layout.width/2,layout.height+.03,layout.centerZ+Math.sin(a)*layout.depth/2));}
@@ -62,8 +64,8 @@ export function createSculptedStage(scene:Scene,layout:StageDefinition) {
       for(const x of[-7,7])createTruss(geometry,'orbit-tower-'+x,new Vector3(x,layout.height,layout.centerZ+6),new Vector3(x,layout.roofY,layout.centerZ+6),steel);
     }
   }
-  for(let i=0;i<4;i++)geometry.box('stage-step-'+i,[2,layout.height*(i+1)/4,.6],[0,layout.height*(i+1)/8,layout.centerZ-layout.depth/2-2+i*.6],deck);
-  const riser=drumRiserLayout(layout);geometry.box('drum-riser',[riser.width,riser.height,riser.depth],[0,layout.height+riser.height/2,riser.centerZ],deck);
+  for(let i=0;i<4;i++)geometry.box('stage-step-'+i,[2,layout.height*(i+1)/4,.6],[0,layout.height*(i+1)/8,layout.centerZ-layout.depth/2-2+i*.6],deck,'walkable');
+  const riser=drumRiserLayout(layout);geometry.box('drum-riser',[riser.width,riser.height,riser.depth],[0,layout.height+riser.height/2,riser.centerZ],deck,'walkable');
   for(const x of[-layout.width/2-1,layout.width/2+1]){
     geometry.box('stage-speaker',[1.5,5,1.3],[x,2.5,layout.centerZ],black);
     geometry.box('speaker-glow',[.07,5,.05],[x,2.5,layout.centerZ-.67],neon);

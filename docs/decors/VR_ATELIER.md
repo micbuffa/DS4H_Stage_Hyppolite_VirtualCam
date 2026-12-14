@@ -1,8 +1,12 @@
 # Bouton VR de l’atelier Aya
 
-L’atelier possède une entrée WebXR pour visiter le décor courant en immersion. Le passage ne recharge pas le projet et ne demande pas d’export vers WAM. L’édition complète au clavier/souris reste disponible au retour. En immersion, les rayons sélectionnent les objets ; les gizmos de bureau sont masqués.
+L’atelier possède une entrée WebXR pour visiter le décor courant en immersion. Le passage ne recharge pas le projet et ne demande pas d’export vers WAM. L’édition complète au clavier/souris reste disponible au retour. En immersion, les rayons identifient les objets ; les gizmos de bureau sont masqués. Ajouter, supprimer ou transformer un objet reste une opération de bureau : sélectionner en VR ne promet pas ces opérations.
 
 ## Sur le casque
+
+La version Pages se trouve sur https://aya0507.github.io/DS4H_Stage_Hyppolite_VirtualCam/ . Ouvrir cette adresse dans Meta Quest Browser, attendre le rendu puis cliquer sur **VR**. Le serveur du PC et le câble USB ne sont pas nécessaires pour cette version publiée. Les sauvegardes de localhost ou d’un autre appareil ne sont pas transférées automatiquement.
+
+Pour développer en local avec un câble USB :
 
 1. Lancer l’atelier sur le PC : `http://127.0.0.1:5184/decors.html`.
 2. Activer le mode développeur du Quest, connecter un câble USB de données et accepter le débogage. Android Platform Tools doit fournir `adb` sur le PC.
@@ -12,16 +16,20 @@ L’atelier possède une entrée WebXR pour visiter le décor courant en immersi
 
 Le décor, les textures et l’ambiance courants sont réutilisés. Le point de départ se trouve devant le concert, à hauteur humaine. Les unités restent des mètres.
 
-- Joystick vers l’avant : viser une destination au sol puis relâcher pour se téléporter.
+- Joystick vers l’avant : viser une destination sur le sol, une marche ou le plateau, puis relâcher pour se téléporter. Viser plus haut permet d’utiliser l’arc pour atteindre un niveau supérieur.
 - Joystick latéral : tourner par crans.
-- Rayon et gâchette : sélectionner un décor. Le panneau spatial affiche sa catégorie.
+- Rayon et gâchette : identifier un décor. Le panneau spatial affiche sa catégorie.
 - Bouton spatial **Retour à l’atelier**, ou sortie immersive du navigateur : revenir au bureau avec le document et sa sélection conservés.
+
+Le dessus des six plateaux, des passerelles, de l’estrade et des escaliers est une destination. Un escalier ajouté suit sa position, sa rotation et son échelle. Les murs, cadres et autres objets solides bloquent le rayon ; un espace occupé à l’arrivée est refusé avec un indicateur rouge. Le petit recul instantané natif est désactivé pour ne pas contourner ces contrôles. Les accès intégrés sont dégagés des caissons de basses et une ouverture centrale est prévue dans les barrières.
+
+Ces contrôles concernent les déplacements virtuels. Ils ne constituent pas une marche automatique avec gravité et ne peuvent pas empêcher une personne de se déplacer physiquement dans sa pièce.
 
 Le parcours ne crée pas de graphe audio : les instruments de l’atelier restent des représentations visuelles. Les outils musicaux sont dans WAM JAM Party.
 
 ## Disponibilité et récupération
 
-Le bouton est désactivé avec un message si le navigateur n’annonce pas de prise en charge immersive. Connecter le casque puis recharger. Une origine HTTPS est nécessaire pour un site distant ; le transfert USB permet l’exception de développement localhost. Le refus d’autorisation laisse l’atelier utilisable et autorise un nouvel essai. Il n’y a pas d’entrée VR automatique au chargement de la page.
+Sans prise en charge immersive, le bouton **VR · connecter un casque** ouvre les explications et indique l’adresse à ouvrir sur le Quest. Une origine HTTPS est nécessaire pour un site distant ; le transfert USB permet l’exception de développement localhost. Le refus d’autorisation laisse l’atelier utilisable et autorise un nouvel essai. Il n’y a pas d’entrée VR automatique au chargement de la page.
 
 ## Tests
 
@@ -29,6 +37,6 @@ Le bouton est désactivé avec un message si le navigateur n’annonce pas de pr
 
 Les tests vérifient l’absence de casque, le refus d’autorisation, une session stéréoscopique, le rendu continu après le délai d’inactivité, la sélection par contrôleur et deux entrées/sorties conservant le décor. Les tests de commandes couvrent aussi les arrivées tardives et le démontage.
 
-L’émulation ne valide pas les performances, le confort ni les gestes sur le matériel réel. La recette Meta Quest reste à effectuer avec M. Buffa.
+Un premier essai matériel a été rapporté par Aya et M. Buffa : immersion et sol fonctionnels, mais accès aux marches et au plateau défaillant. Il motive la correction T15. L’émulation ne valide pas les performances ni le confort ; un nouvel essai du casque est requis pour valider cette correction.
 
 Références : [BabylonJS WebXR](https://doc.babylonjs.com/features/featuresDeepDive/webXR/introToWebXR/), [connexion USB Meta](https://developers.meta.com/vr/documentation/web/browser-remote-debugging/), [IWER](https://github.com/meta-quest/immersive-web-emulation-runtime).

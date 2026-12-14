@@ -10,6 +10,7 @@ import { createCreativeDecor } from './createCreativeDecor';
 import { createSurfaceTexture } from './surfaceTexture';
 import type { TextureDefinition } from '../../../../domain/decors/textureDefinition';
 import type { DecorObject } from '../../../../domain/decors/decorDocument';
+import { markNavigation, navigationRole } from '../navigation';
 
 export function createDecorObject(scene: Scene, object: DecorObject, initialTextures:readonly TextureDefinition[]=[]) {
   const group = createModelGroup(scene, object.id);
@@ -48,13 +49,13 @@ export function createDecorObject(scene: Scene, object: DecorObject, initialText
     box('console',[3.2,0.12,1.3],[0,1.4,0]);
     for(let i=0;i<8;i++)box('fader',[0.06,0.08,0.5],[-1.2+i*0.34,1.51,0],steel);
   } else if (object.kind === 'stairs') {
-    for(let i=0;i<4;i++)box('step-'+i,[2,(i+1)*0.375,0.6],[0,(i+1)*0.1875,i*0.6],primary);
+    for(let i=0;i<4;i++)markNavigation(box('step-'+i,[2,(i+1)*0.375,0.6],[0,(i+1)*0.1875,i*0.6],primary),'walkable');
   } else if (object.kind === 'cylinder_screen') {
     const surface=CreateCylinder(object.id+'-surface',{height:4,diameter:6,tessellation:32,cap:0},scene);
     surface.parent=group.root;surface.material=primary;
     primary.disableLighting=true;primary.backFaceCulling=false;
   } else if (object.kind === 'carpet') {
-    box('carpet',[3,.035,9],[0,.02,0]);
+    markNavigation(box('carpet',[3,.035,9],[0,.02,0]),'walkable');
     box('border-left',[.08,.04,9],[-1.46,.02,0],steel);
     box('border-right',[.08,.04,9],[1.46,.02,0],steel);
   } else if (object.kind === 'glowstick') {
@@ -64,7 +65,8 @@ export function createDecorObject(scene: Scene, object: DecorObject, initialText
     box('base',[.45,.12,.45],[0,.06,0],dark);
   } else lighting=createDecorLight(scene,group.root,primary,object);
   for(const mesh of group.root.getChildMeshes()) if(!mesh.name.endsWith('-beam')) {
-    mesh.metadata={decorId:object.id};mesh.isPickable=true;
+    mesh.metadata={...mesh.metadata,decorId:object.id};mesh.isPickable=true;
+    if(!navigationRole(mesh))markNavigation(mesh,'obstacle');
   }
   function update(o: DecorObject, nextTextures:readonly TextureDefinition[]=textures) {
     textures=nextTextures;

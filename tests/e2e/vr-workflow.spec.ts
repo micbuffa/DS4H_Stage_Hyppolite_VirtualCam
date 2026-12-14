@@ -8,6 +8,22 @@ async function emulate(page: import('@playwright/test').Page) {
     await route.fulfill({ response, body: html });
   });
 }
+
+async function xrFrames(page: import('@playwright/test').Page, count=2) {
+  const before=await page.evaluate(()=>window.__vrTest.frames);
+  await expect.poll(()=>page.evaluate(()=>window.__vrTest.frames),{timeout:20000}).toBeGreaterThan(before+count);
+}
+async function aimAt(page: import('@playwright/test').Page, point: [number,number,number]) {
+  await page.evaluate(([x,y,z])=>{
+    const test=window.__vrTest,head=test.navigation().head,hand=test.device.controllers.right!;
+    hand.position.set(test.device.position.x,test.device.position.y-.1,test.device.position.z-.3);
+    const dx=x-head[0],dy=y-(head[1]-.1),dz=-(z-(head[2]+.3));
+    const length=Math.hypot(dx,dy,dz),qx=dy/length,qy=-dx/length,qw=1-dz/length;
+    const norm=Math.hypot(qx,qy,qw);
+    hand.quaternion.set(qx/norm,qy/norm,0,qw/norm);
+  },point);
+  await xrFrames(page);
+}
 test('VR absente : un état explicite et un atelier toujours utilisable', async ({page}) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'xr', { value: undefined, configurable: true }));
   await page.goto('/decors.html');
@@ -31,6 +47,53 @@ test('une autorisation refusée rétablit le bureau et permet de réessayer', as
   await expect(page.locator('#enter-vr')).toBeEnabled();
   await page.locator('[data-environment="sunset"]').click();
   await expect(page.locator('#decor-app')).toHaveAttribute('data-environment', 'sunset');
+});
+
+test('joystick : monter les quatre marches, accéder au plateau et refuser une arrivée dans un obstacle', async ({page},info) => {
+  test.setTimeout(360000);
+  const errors:string[]=[];page.on('pageerror',error=>{errors.push(error.message);console.error('VR_PAGE_ERROR',error.message);});
+  await emulate(page);await page.goto('/decors.html');
+  await expect(page.locator('#decor-status')).toContainText('Prêt',{timeout:90000});
+  await page.locator('#quality-profile').selectOption('performance');
+  // An extra low ceiling on the approach must not turn its roof into a destination.
+  await page.locator('[data-add="screen"]').click();
+  for(const [axis,value] of [[0,'4'],[1,'1.2'],[2,'-4']] as const){
+    await page.locator('#position'+axis).fill(value);await page.locator('#position'+axis).dispatchEvent('change');
+  }
+  await page.locator('#enter-vr').click();
+  await expect(page.locator('#decor-app')).toHaveAttribute('data-vr','active',{timeout:30000});
+  // Wait for the native camera's initial reference-space compensation before aiming.
+  await xrFrames(page,4);
+  for(const [index,height] of [.375,.75,1.125,1.5].entries()){
+    const z=2.25+index*.5;
+    await aimAt(page,[0,height+.004,z]);
+    await page.evaluate(()=>window.__vrTest.device.controllers.right!.updateAxes('thumbstick',0,-1));
+    await expect.poll(()=>page.evaluate(()=>window.__vrTest.navigation().visible)).toBe(true);
+    await expect.poll(()=>page.evaluate(()=>window.__vrTest.navigation().target[1])).toBeCloseTo(height+.014,2);
+    expect((await page.evaluate(()=>window.__vrTest.navigation().color))[1]).toBeGreaterThan(.9);
+    await page.evaluate(()=>window.__vrTest.device.controllers.right!.updateAxes('thumbstick',0,0));
+    await xrFrames(page);
+    const state=await page.evaluate(()=>window.__vrTest.navigation());
+    expect(state.head[1]-state.height).toBeCloseTo(height+.014,2);
+  }
+  await aimAt(page,[0,1.504,5.5]);
+  await page.evaluate(()=>window.__vrTest.device.controllers.right!.updateAxes('thumbstick',0,-1));await xrFrames(page);
+  await expect.poll(()=>page.evaluate(()=>window.__vrTest.navigation().target[2]),{timeout:20000}).toBeCloseTo(5.5,1);
+  expect((await page.evaluate(()=>window.__vrTest.navigation().color))[1]).toBeGreaterThan(.9);
+  await page.evaluate(()=>window.__vrTest.device.controllers.right!.updateAxes('thumbstick',0,0));await xrFrames(page);
+  const onStage=await page.evaluate(()=>window.__vrTest.navigation());
+  expect(onStage.head[2]).toBeCloseTo(5.5,1);
+  expect(onStage.head[1]-onStage.height).toBeCloseTo(1.514,2);
+  await page.screenshot({path:info.outputPath('sur-le-plateau-vr.png')});
+  // Try the space under the low screen: the standing body would intersect the screen.
+  await aimAt(page,[4,0,-4]);
+  await page.evaluate(()=>window.__vrTest.device.controllers.right!.updateAxes('thumbstick',0,-1));await xrFrames(page);
+  await page.evaluate(()=>window.__vrTest.device.controllers.right!.updateAxes('thumbstick',0,0));await xrFrames(page);
+  const after=await page.evaluate(()=>window.__vrTest.navigation());
+  expect(after.head[0]).toBeCloseTo(onStage.head[0],1);expect(after.head[2]).toBeCloseTo(onStage.head[2],1);
+  await page.evaluate(()=>window.__vrTest.session!.end());
+  await expect(page.locator('#decor-app')).toHaveAttribute('data-vr','ready');
+  expect(errors).toEqual([]);
 });
 
 test('entrer dans le décor courant, afficher les deux yeux, sélectionner et revenir sans perte', async ({page},info) => {

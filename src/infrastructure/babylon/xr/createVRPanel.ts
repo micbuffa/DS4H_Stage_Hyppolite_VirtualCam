@@ -12,16 +12,22 @@ export function createVRPanel(scene: Scene, quit: () => void) {
   const texture = AdvancedDynamicTexture.CreateForMesh(mesh, 1024, 512);
   const stack = new StackPanel(); stack.background = '#152235'; texture.addControl(stack);
   const title = new TextBlock('vr-title', 'ATELIER AYA'); title.height = '76px'; title.fontSize = 42; title.color = '#ddf7c5'; stack.addControl(title);
-  const help = new TextBlock('vr-help', 'Joystick : téléporter / tourner\nGâchette : sélectionner un décor');
+  const instructions = 'Joystick avant : viser puis relâcher\nGâchette : identifier un décor\nAjouter / supprimer : retour à l’atelier';
+  const help = new TextBlock('vr-help', instructions);
   help.height = '115px'; help.fontSize = 30; help.color = '#ffffff'; stack.addControl(help);
-  const selected = new TextBlock('vr-selection', 'Explorez votre concert');
+  const selected = new TextBlock('vr-selection', 'Mode visite · édition sur ordinateur');
   selected.height = '85px'; selected.fontSize = 30; selected.color = '#c9daed'; stack.addControl(selected);
   const button = Button.CreateSimpleButton('vr-return', 'Retour à l’atelier');
   button.width = .87; button.height = '100px'; button.fontSize = 36; button.color = '#14301e'; button.background = '#d4f4b3';
   button.onPointerClickObservable.add(quit); stack.addControl(button); mesh.setEnabled(false);
   return {
     mesh,
-    select(name?: string) { selected.text = name ? 'Sélection : ' + name : 'Explorez votre concert'; },
+    select(name?: string) { selected.text = name ? 'Objet : ' + name : 'Mode visite · édition sur ordinateur'; },
+    navigation(valid?: boolean) {
+      help.text = valid === undefined ? instructions : valid
+        ? 'Destination libre · relâchez le joystick\nSol, marches et plateau accessibles'
+        : 'Destination occupée · visez ailleurs\nRouge : déplacement impossible';
+    },
     dispose() { texture.dispose(); mesh.material?.dispose(); mesh.dispose(); },
   };
 }

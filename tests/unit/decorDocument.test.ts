@@ -3,6 +3,9 @@ import { createPreset, duplicateObject, newObject, parseDocument, serializeDocum
 import { loadDecor, saveDecor } from '../../src/infrastructure/persistence/decorStorage';
 
 describe('document de décors',()=>{
+  it('pose un nouvel escalier sur le sol plutôt que de le faire flotter à hauteur de scène',()=>{
+    expect(newObject('stairs','access').position[1]).toBe(0);
+  });
   it('propose trois écrans ou un écran et trois spots RGB',()=>{
     const festival=createPreset('festival'),compact=createPreset('compact');
     expect(festival.objects.filter(o=>o.kind==='screen')).toHaveLength(3);

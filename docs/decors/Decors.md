@@ -127,9 +127,9 @@ Validation : tests unitaires des schémas, compositions, public et limites ; tes
 
 Résultats : 218 tests dans la suite complète, puis quatre tests d’erreur du stockage ; deux recettes navigateur atelier et deux recettes WAM. La restauration dans une nouvelle session temporaire est vérifiée avec une vraie texture. Les instruments existants sont préservés et une image corrompue est rejetée avant suppression du décor courant. Voir ../validation/AYA_DECORS_COMPOSITIONS_PC.md.
 
-## T12 - Recette matériel et validation du tuteur (matériel attendu)
+## T12 [CURRENT] - Recette matériel et validation du tuteur (nouvel essai requis)
 
-Non commencée sur casque : présenter les exports et la sauvegarde locale à M. Buffa, puis réaliser T10 sur Meta Quest. Confirmer les budgets de rendu et la priorité des ports audio (T8). Les effets réactifs au son et la sauvegarde partagée du graphe musical restent des travaux distincts.
+Premier essai casque rapporté par Aya et M. Buffa dans la transcription transmise le 14 décembre : immersion et téléportation au sol fonctionnent, mais les marches et le plateau ne sont pas accessibles et une arrivée sous la scène est possible. Ce retour matériel motive T15. Il ne valide ni les performances ni la correction à venir. Confirmer les budgets de rendu et la priorité des ports audio (T8). Les effets réactifs au son et la sauvegarde partagée du graphe musical restent des travaux distincts.
 
 ## T13a [DONE] - Ambiances et lisibilité du concert
 
@@ -147,13 +147,21 @@ Critères : bouton préparé avant le clic, détection WebXR et origine sécuris
 
 Validation : huit tests de gestion de session ; suite complète 243 tests ; trois recettes navigateur avec IWER (absence de casque, refus d’autorisation, deux yeux, rendu continu après inactivité, sélection contrôleur, retour spatial et sortie du navigateur, deux entrées/sorties sans perte). Les cinq recettes de bureau sont vérifiées, dont le déplacement réel avec le gizmo après remplacement d’une ancienne coordonnée fixe par une projection. TypeScript, lint et build réussis ; IWER absent des fichiers livrés. La vérification matérielle Quest reste T12. Voir VR_ATELIER.md et ../validation/AYA_VR_ATELIER.md.
 
-## T14 [CURRENT] - Publication Pages dans Hyppolite (14 décembre)
+## T14 [DONE] - Publication Pages depuis le fork Hyppolite (14 décembre)
 
 Demande explicite : conserver la publication dans le dépôt de M. Buffa et la branche Aya. Construire les trois entrées avec des chemins relatifs, préparer `docs/site` et une entrée `docs/index.html`, puis publier les sources et les fichiers compilés sur `aya-scene-et-decore`. Vérifier le build sous un chemin de dépôt, la sauvegarde visible et l’aide VR sur ordinateur.
 
-L’activation de Pages n’est pas comprise dans la validation locale : la rubrique est désactivée et Aya n’a pas les droits d’administration du dépôt. Après publication des fichiers, M. Buffa devra sélectionner **Deploy from a branch → aya-scene-et-decore → /docs**. Ne pas annoncer le site en ligne avant vérification. Voir DEPLOIEMENT_GITHUB_PAGES.md.
+Après la préparation initiale dans le dépôt de M. Buffa, Aya a demandé de passer par un fork. Le fork `Aya0507/DS4H_Stage_Hyppolite_VirtualCam` contient les trois branches ; Pages publie `aya-scene-et-decore`, dossier `/docs`. Le déploiement `49300326092` du commit `1c5b47b` est réussi ; la redirection d’entrée, le rendu 3D prêt et l’aide VR ont été vérifiés en ligne dans Edge. Adresse : https://aya0507.github.io/DS4H_Stage_Hyppolite_VirtualCam/ . Le dépôt d’origine conserve les sources ; sa propre rubrique Pages reste désactivée. Voir DEPLOIEMENT_GITHUB_PAGES.md.
 
 Retour utilisateur traité : confirmation de sauvegarde visible avec téléchargement JSON et copie de secours en cas d’erreur ; bouton VR cliquable sur ordinateur pour ouvrir les explications, sans simuler une immersion réelle. Les erreurs asynchrones ne restent plus uniquement sous le canvas.
+
+## T15 [DONE] - Accès VR au plateau et aux marches (validation PC en émulation)
+
+Retour matériel transmis par Aya : pouvoir viser une marche et le plateau, ne plus arriver sous la scène ou à l’intérieur d’un décor. Corriger la téléportation de l’atelier avant les autres extensions.
+
+Critères : destinations sur les faces supérieures des six plateaux, passerelles, estrades et escaliers ; surfaces suivant les transformations des escaliers ajoutés ; obstacles bloquant le rayon et validation d’un volume libre pour l’arrivée ; hauteur réelle du casque conservée ; joystick avant pour viser puis relâcher, rotation par crans, aucun petit recul d’un mètre qui contourne les contrôles. Accès central dégagé des caissons et des barrières. Le panneau précise que les opérations d’édition restent sur ordinateur.
+
+Validation obtenue : 269 tests unitaires/intégration, TypeScript, ESLint et compilation Pages réussis. Le parcours IWER utilise les vrais axes du joystick : montée des quatre marches, arrivée sur le plateau à 1,5 m en conservant la hauteur du regard, puis refus d’une destination occupée. Les trois recettes VR existantes réussissent également, dont le retour spatial et deux cycles d’entrée/sortie. Deux recettes de bureau réussissent : modification/duplication/sauvegarde/restauration après rechargement et vrai glissement du gizmo avec Échap. La branche comprend la nouvelle version compilée dans `docs/site` pour son déploiement Pages. Le nouvel essai du casque demeure requis après publication (T12) ; ne pas assimiler l’émulation à cette recette. Voir la décision 0007 et ../validation/AYA_VR_ESCALIERS_COLLISIONS.md.
 
 ## T13b - Bibliothèque étendue et scénographies
 

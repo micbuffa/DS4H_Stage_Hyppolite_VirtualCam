@@ -1,16 +1,20 @@
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Material } from '@babylonjs/core/Materials/material';
+import { navigationRole } from '../navigation';
+import type { NavigationRole } from '../navigation';
 /** Only for static, non-pickable groups. Source transforms are baked in world space. */
 export function mergeStaticDecor(root: TransformNode): void {
- const groups=new Map<Material,Mesh[]>();
+ const groups=new Map<Material,Map<NavigationRole | undefined,Mesh[]>>();
  for(const mesh of root.getChildMeshes()) {
-  if(!(mesh instanceof Mesh)||!mesh.material||mesh.getTotalVertices()===0)continue;
+  if(!(mesh instanceof Mesh)||!mesh.material||mesh.getTotalVertices()===0||navigationRole(mesh)==='walkable')continue;
   mesh.computeWorldMatrix(true);
-  const group=groups.get(mesh.material)??[];group.push(mesh);groups.set(mesh.material,group);
+  const roles=groups.get(mesh.material)??new Map<NavigationRole | undefined,Mesh[]>();
+  const role=navigationRole(mesh),group=roles.get(role)??[];group.push(mesh);roles.set(role,group);groups.set(mesh.material,roles);
  }
- for(const meshes of groups.values())if(meshes.length>1) {
+ for(const roles of groups.values())for(const meshes of roles.values())if(meshes.length>1) {
+  const metadata={...meshes[0].metadata};
   const merged=Mesh.MergeMeshes(meshes,true,true);
-  if(merged){merged.parent=root;merged.isPickable=false;}
+  if(merged){merged.parent=root;merged.isPickable=false;merged.metadata=metadata;}
  }
 }

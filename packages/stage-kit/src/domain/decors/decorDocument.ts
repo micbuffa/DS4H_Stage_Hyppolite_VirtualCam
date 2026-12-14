@@ -28,7 +28,7 @@ export interface DecorDocument {
 }
 export function newObject(kind: DecorKind, id: string): DecorObject {
   if (!Object.hasOwn(catalog, kind) || !id) throw new Error('Type ou identifiant de décor invalide.');
-  return { id, kind, position: [0, ['carpet','glowstick','neon_arch','crystals','plant','banner','pallet','geometric_totem'].includes(kind)?0:['cylinder_screen','led_ring'].includes(kind)?5:1.5, 3], rotation: [0, 0, 0], scale: [1, 1, 1],
+  return { id, kind, position: [0, ['stairs','carpet','glowstick','neon_arch','crystals','plant','banner','pallet','geometric_totem'].includes(kind)?0:['cylinder_screen','led_ring'].includes(kind)?5:1.5, 3], rotation: [0, 0, 0], scale: [1, 1, 1],
     color: kind==='plant'?'#4cb87c':kind==='pallet'?'#a57d53':kind==='neon_arch'||kind==='led_ring'?'#58eae2':kind==='crystals'||kind==='geometric_totem'?'#a885eb':kind === 'carpet' ? '#b80f34' : kind === 'glowstick' ? '#50ffcf' : kind === 'cylinder_screen' ? '#865bff' : kind === 'screen' ? '#865bff' : kind === 'lamp' ? '#ff4066' : '#536476', intensity: 3, beam: true };
 }
 export function validateDocument(value: unknown): DecorDocument {

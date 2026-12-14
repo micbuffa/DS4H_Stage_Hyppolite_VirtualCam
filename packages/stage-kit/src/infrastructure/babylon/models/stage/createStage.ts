@@ -24,17 +24,17 @@ export function createStage(scene: Scene, layout: StageDefinition) {
   const coldTrim = group.material('cold-trim', '#527f94', true);
 
   box('festival-ground', [groundSize, 0.2, groundSize], [0, -0.12, 0], ground);
-  box('stage-deck', [width, height, depth], [0, height / 2, centerZ], deck);
+  box('stage-deck', [width, height, depth], [0, height / 2, centerZ], deck, 'walkable');
   if(layout.shape==='runway'){
-    box('runway-deck',[4,height,frontZ+20],[0,height/2,(frontZ-20)/2],deck);
-    box('runway-crossbar',[18,height,4],[0,height/2,-14],deck);
+    box('runway-deck',[4,height,frontZ+20],[0,height/2,(frontZ-20)/2],deck,'walkable');
+    box('runway-crossbar',[18,height,4],[0,height/2,-14],deck,'walkable');
     for(const x of[-2,2])box('runway-light',[.06,.06,frontZ+20],[x,height+.04,(frontZ-20)/2],coldTrim);
     for(const z of[-16,-12])box('runway-cross-light',[18,.06,.06],[0,height+.04,z],trim);
   }
   box('stage-front-skirt', [width, height - 0.1, 0.15], [0, height / 2, frontZ - 0.08], black);
   box('stage-front-trim', [width, 0.08, 0.08], [0, height, frontZ - 0.1], trim);
   for (let x = -width / 2 + 1; x < width / 2; x += 1) {
-    box(`deck-seam-${x}`, [0.018, 0.005, depth - 0.2], [x, height + 0.006, centerZ], black);
+    box(`deck-seam-${x}`, [0.018, 0.005, depth - 0.2], [x, height + 0.006, centerZ], black, null);
   }
   box('stage-backdrop', [width, roofY - height - 0.5, 0.2], [0, (roofY + height) / 2 - 0.25, backZ + 0.2], black);
   box('stage-roof', [width + 1.5, 0.35, depth + 1.2], [0, roofY + 0.3, centerZ], black);
@@ -50,11 +50,12 @@ export function createStage(scene: Scene, layout: StageDefinition) {
     createTruss(geometry, `roof-span-${z}`, new Vector3(-width / 2, roofY, z), new Vector3(width / 2, roofY, z), steel);
   }
   // Access stairs and a drum riser, ready for the musicians in T03.
+  const accessZ = layout.shape === 'runway' ? -20 : frontZ;
   for (let i = 0; i < 4; i++) {
-    box(`stage-step-${i}`, [2, height * (i + 1) / 4, 0.5], [-width / 2 + 2, height * (i + 1) / 8, frontZ - 1.75 + i * 0.5], deck);
+    box(`stage-step-${i}`, [2, height * (i + 1) / 4, 0.5], [0, height * (i + 1) / 8, accessZ - 1.75 + i * 0.5], deck, 'walkable');
   }
   const riser = drumRiserLayout(layout);
-  box('drum-riser', [riser.width, riser.height, riser.depth], [0, height + riser.height / 2, riser.centerZ], deck);
+  box('drum-riser', [riser.width, riser.height, riser.depth], [0, height + riser.height / 2, riser.centerZ], deck, 'walkable');
 
   for (const sign of [-1, 1]) {
     const x = sign * (width / 2 - 1);
@@ -67,9 +68,11 @@ export function createStage(scene: Scene, layout: StageDefinition) {
     }
   }
   for (let x = -22; layout.shape!=='runway' && x <= 22; x += 2) {
+    // Keep a four-metre entrance aligned with the central stairs.
+    if (x === 0) continue;
     box(`barrier-post-${x}`, [0.08, 1.2, 0.08], [x, 0.6, 0], steel);
     box(`barrier-foot-${x}`, [0.65, 0.08, 0.7], [x, 0.04, 0], black);
-    if (x < 22) {
+    if (x < 22 && x !== -2) {
       box(`barrier-top-${x}`, [2, 0.08, 0.08], [x + 1, 1.2, 0], steel);
       for (let i = 1; i <= 4; i++) box(`barrier-bar-${x}-${i}`, [0.035, 1.05, 0.035], [x + i * 0.4, 0.6, 0], steel);
     }

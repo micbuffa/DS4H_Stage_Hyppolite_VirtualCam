@@ -1,5 +1,7 @@
 # Architecture du laboratoire de caméras virtuelles
 
+Accès VR au plateau (T15) : les factories partagées déclarent les rôles géométriques dans `models/navigation.ts`. `xr/createNavigationWorld.ts` possède les surfaces de destination et les obstacles, synchronisés explicitement par le runtime. `domain/navigation/teleportLanding.ts` valide les arrivées sans dépendre de BabylonJS. Voir la décision 0007 ; les règles de téléportation de l’atelier restent distinctes du contrôleur XR du projet WAM.
+
 Extension atelier VR du 14 décembre 2026 : `application/commands/createVRSession.ts` orchestre les sessions via `application/ports/decorVR.ts`, `app/attachVRControls.ts` projette leurs états dans le bouton HTML et `infrastructure/babylon/xr` possède l’expérience WebXR et le panneau spatial. Le runtime conserve une seule scène et suspend ses optimisations d’inactivité pendant l’immersion. IWER reste dans les fixtures de tests, sans import dans les entrées de production. Voir la décision 0006 et `docs/decors/VR_ATELIER.md`.
 
 Statut : architecture cible, mise en place progressivement à partir de T01.
