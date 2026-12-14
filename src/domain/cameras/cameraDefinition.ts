@@ -1,4 +1,11 @@
-export type CameraId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+/**
+ * Capture camera number: C1…C9 always exist (presets); since 14 December 2026 the director may add cameras
+ * C10…C18 with a right click in the scene, and remove them. The observation, projection and temporary cameras
+ * stay outside this numbering.
+ */
+export type CameraId = number;
+export const defaultCameraCount = 9;
+export const maxCameraCount = 18;
 export type Position3 = readonly [number, number, number];
 export type Rotation4 = readonly [number, number, number, number];
 export interface CameraPose { position: Position3; rotation: Rotation4 }
@@ -12,7 +19,12 @@ export interface CameraDefinition {
 }
 
 export function assertCameraId(id: number): asserts id is CameraId {
-  if (!Number.isInteger(id) || id < 1 || id > 9) throw new Error('Identifiant caméra invalide : choisir 1 à 9.');
+  if (!Number.isInteger(id) || id < 1 || id > maxCameraCount) throw new Error(`Identifiant caméra invalide : choisir 1 à ${maxCameraCount}.`);
+}
+
+/** C1…C9: the preset cameras of the concert, never removed. */
+export function isDefaultCamera(id: number): boolean {
+  return Number.isInteger(id) && id >= 1 && id <= defaultCameraCount;
 }
 
 export function validateCamera(definition: CameraDefinition): void {

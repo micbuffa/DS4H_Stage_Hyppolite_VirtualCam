@@ -1,6 +1,14 @@
 import { panelPlacement } from '../direction/panelLayout';
 
-export interface AudienceOptions { count: number; seed: number }
+export interface AudienceOptions {
+  count: number;
+  seed: number;
+  /**
+   * Keeps the ground under the 3D panel free (lab layout, panel standing in the concert). False in the application,
+   * where the panel is shown over the view (addition of 14 December 2026): its former place is open to the crowd.
+   */
+  panelReserved?: boolean;
+}
 export interface SpectatorPlacement {
   x: number;
   z: number;
@@ -20,7 +28,7 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-export function layoutAudience({ count, seed }: AudienceOptions): SpectatorPlacement[] {
+export function layoutAudience({ count, seed, panelReserved = true }: AudienceOptions): SpectatorPlacement[] {
   if (!Number.isSafeInteger(count) || count < 0) throw new RangeError('Effectif du public invalide.');
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new RangeError('Graine du public invalide.');
   if (count === 0) return [];
@@ -33,9 +41,9 @@ export function layoutAudience({ count, seed }: AudienceOptions): SpectatorPlace
     for (let column = 0; column < 20; column++) {
       const x = (column - 9.5) * 1.62 + (row % 2 ? 0.38 : -0.38) + (random() - 0.5) * 0.34;
       const z = -2.7 - row * 1.72 + (random() - 0.5) * 0.38;
-      // Reserve a central aisle and the full ground projection of the tilted panel.
+      // Reserve a central aisle and, when it stands in the concert, the full ground projection of the tilted panel.
       if (Math.abs(x) < 1.45) continue;
-      if (Math.abs(x - panelX) < panelPlacement.width / 2 + 1 && Math.abs(z - panelZ) < panelHalfDepth + 1) continue;
+      if (panelReserved && Math.abs(x - panelX) < panelPlacement.width / 2 + 1 && Math.abs(z - panelZ) < panelHalfDepth + 1) continue;
       places.push({ x, z, yaw: (random() - 0.5) * 0.48, scale: 0.87 + random() * 0.26, style: Math.floor(random() * audienceStyleCount) });
     }
   }

@@ -4,6 +4,14 @@ Ce guide décrit le socle, les onze passages 2D, le trajet virtuel, leur test ho
 
 > **Depuis le 30 novembre 2026**, les deux tableaux de gauche de la régie (« PROJECTION · IMAGE PUBLIQUE » et « PRÉPARATION · HORS DIRECT ») sont retirés de l'application. PRÉVISUALISER, TESTER L'EFFET et APERÇU PROJECTION ne sont donc plus accessibles, ni les gestes dans l'aperçu. SORTIE, PROJETER, le profil et l'autorisation d'un appareil restent dans le panneau latéral ; le cadrage se fait sur la page PROJECTION du pupitre ; pour voir le cadrage, projeter vers une fenêtre locale. Les passages de ce guide qui citent ces tableaux décrivent l'ancienne interface.
 
+## Ouvrir et déplacer le pupitre
+
+Depuis le 14 décembre 2026, le pupitre de régie est **masqué au lancement**. Le bouton **Pupitre de régie**, sous **Effets de transition**, l'affiche par-dessus la vue (le bouton passe en jaune) ; un nouveau clic le masque. Pour le **déplacer**, glisser son boîtier (le titre ou un bord, pas une touche) n'importe où dans la fenêtre ; il garde sa place au rechargement. Un **double-clic** sur son boîtier le remet en bas à droite.
+
+L'**aide** ouverte se ferme d'un clic n'importe où en dehors de son texte ; ce clic ne fait rien d'autre. Un clic dans le texte la laisse ouverte.
+
+Le panneau d'état en bas à gauche (« Sélection : Cn », **Vue régie (R)**, **Aide**) est **plié au lancement** : cliquer sur la ligne « Sélection » pour le déplier et voir les écrans, la projection et ses boutons.
+
 ## Projection générale — aperçu, cadrage, écran externe et appareil récepteur
 
 Disponible depuis T20 : le bouton **APERÇU PROJECTION**, sous le panneau « PROJECTION · IMAGE PUBLIQUE » à gauche du moniteur, affiche l'image propre de la caméra générale. On y voit le plateau, les musiciens et les trois écrans avec leurs images réelles, sans régie ni aides. Cette caméra n'appartient pas à C1…C9 et n'alimente aucun écran. Le témoin « Local uniquement » indique que rien n'est envoyé au public. Depuis T21, l'onglet **PROJECTION** du pupitre et les gestes dans l'aperçu permettent de cadrer, comme décrit ci-dessous. Depuis T22, **SORTIE** et **PROJETER** (sous l'aperçu de projection, ou dans le panneau latéral) envoient l'image vers un écran externe ou une fenêtre locale, comme décrit ci-dessous. Depuis T23, la sortie **APPAREIL RÉSEAU** envoie l'image à un téléphone ou à un autre ordinateur du réseau local. Depuis T24, le **profil** de projection se choisit, et les interruptions (onglet masqué, perte du contexte graphique) sont signalées puis reprises proprement. La recette complète, avec des appareils réels, sera effectuée en dernière étape T25.
@@ -25,6 +33,30 @@ Pour un téléphone ou un autre ordinateur, disponible depuis T23 :
 Un seul appareil reçoit l'image. Pour en changer, appuyer sur **NOUVEAU CODE**, saisir ce code sur le nouvel appareil puis l'autoriser. L'ancien appareil garde l'image jusqu'à cette autorisation, puis affiche « Accès retiré ». Après cinq codes erronés, ou à l'expiration du code, demander un **NOUVEAU CODE**. Si le réseau est coupé, la régie indique « Projection interrompue » et l'appareil propose **Reconnecter** (trois essais au plus) ; au-delà de 30 s, la projection est arrêtée et un nouvel appairage est nécessaire. Si le service n'est pas démarré, la régie affiche « Service local de réception injoignable ».
 
 **ARRÊTER LA PROJECTION** ferme la session, révoque l'appareil et ne change pas les affectations du concert. L'appareil ne reçoit aucune commande de cadrage ou de régie. Le Bluetooth seul et un simple câble HDMI entre deux ordinateurs ne sont pas des liaisons de projection prises en charge.
+
+### Projeter une caméra (clic droit)
+
+On peut envoyer au public **ce que voit une caméra**, sauf C1 :
+
+1. Dans la vue 3D, faire un **clic droit** sur le boîtier de la caméra voulue.
+2. Choisir **Projeter Cn**. Sans projection en cours, elle démarre sur la SORTIE choisie (fenêtre locale par défaut). Pendant la projection, le public voit une **coupe directe** vers cette caméra, dans la même fenêtre ou sur le même appareil.
+3. Un nouveau clic droit sur un autre boîtier propose une autre caméra, ou **Arrêter la projection**. Échap ou un clic ailleurs ferme le menu.
+
+L'image suit la caméra : la déplacer, l'orienter, changer son FOV ou rejouer un mouvement se voit aussitôt dans la projection. Une caméra projetée ne peut pas être supprimée. Un glisser du bouton droit continue de déplacer la vue d'observation, sans ouvrir de menu.
+
+Le choix ne change ni la caméra sélectionnée ni les écrans du concert. Pendant qu'une caméra est projetée, les commandes de cadrage sont refusées avec une explication ; **VUE GÉNÉRALE** (page PROJECTION du pupitre) rend l'image à la caméra générale. Le panneau indique « Cn projetée ».
+
+### Ajouter ou supprimer une caméra (clic droit)
+
+Depuis le 14 décembre 2026, on peut **ajouter** des caméras (18 au total au plus) et **supprimer** n'importe laquelle, C1…C9 comprises :
+
+1. Dans la vue 3D, faire un **clic droit** à l'endroit voulu : sur le sol, le plateau, le public, un écran, ou dans le vide.
+2. Choisir **Ajouter une caméra ici**. La caméra prend le plus petit numéro libre (C10 si C1…C9 sont présentes), apparaît à 1,5 m devant le point visé et devient la caméra sélectionnée.
+3. Elle regarde droit devant : l'orienter avec **ORIENTER** ou **VISER LA SCÈNE**, la placer avec **DÉPLACER**, régler **FOV −/+**. Elle se diffuse, se prévisualise et reçoit un effet comme les autres. **RÉINITIALISER** la ramène à sa pose d'ajout.
+
+La grille du pupitre reste limitée à 1…9 : pour sélectionner C10 et au-delà, cliquer sur le boîtier. Le bouton d'une caméra supprimée est grisé.
+
+Pour **supprimer** une caméra : clic droit sur son boîtier, puis **Supprimer Cn**. La commande est grisée si la caméra est à l'antenne (diffuser d'abord une autre caméra), en passage, en test, en enregistrement de mouvement, projetée, ou si c'est la dernière ; survoler la commande pour voir la raison. Ajouts et suppressions sont oubliés au rechargement de la page.
 
 ### Profil de projection
 
@@ -77,7 +109,7 @@ Si le système demande moins d'animations, les vignettes montrent A et B côte �
 ## Passer par un fondu ou un volet
 
 1. Ouvrir la galerie **Effets de transition**. Les caméras, les écrans cibles et les commandes de cadrage restent sur le pupitre.
-2. Cliquer la carte **Coupe**, **Fondu enchaîné**, **Fondu au noir** ou **Volet**. Le fondu enchaîné superpose progressivement les deux images ; le fondu au noir marque un noir au milieu du passage ; le volet révèle le nouveau plan depuis un bord.
+2. Cliquer la carte **Coupe**, **Fondu enchaîné**, **Fondu au noir** ou **Volet**. Le fondu enchaîné superpose progressivement les deux images ; le fondu au noir marque un noir au milieu du passage ; le volet révèle le nouveau plan depuis un bord, adouci. Ces passages démarrent et finissent en douceur.
 3. Régler **DURÉE − / +**, par pas de 100 ms entre 100 et 3 000 ms. La durée initiale d'un effet est de 600 ms. La coupe reste instantanée. Pour le volet, **DIRECTION** parcourt gauche, droite, haut et bas.
 4. Choisir la caméra suivante, cocher les écrans et appuyer sur **DIFFUSER**. La sélection et les réglages seuls ne changent pas les images. Pendant le passage, les participants portent **EN TRANSITION** et l'état indique la progression. Les anciennes affectations restent affichées jusqu'à la présentation finale.
 5. **ANNULER TRANSITION** restaure les sources précédentes de toutes les cibles. Une erreur conserve également le direct antérieur avec une explication.
@@ -137,7 +169,7 @@ Le **Trajet virtuel** déplace un point de vue temporaire entre le cadrage actue
 
 Un chemin bloqué est refusé avant de changer les images ou de suspendre l'aperçu. Le message indique l'obstacle et le segment concernés. Modifier les points, ou revenir à une coupe/effet 2D ; l'application ne change pas silencieusement de passage. Le contrôle comprend le sol, les volumes fixes de scène, les écrans et le pupitre, avec une marge de 25 cm augmentée de l'enveloppe optique proche. Il reste conservateur près des coins et des treillis. Personnages, instruments et projecteurs peuvent encore occulter l'image. Les points règlent la position du trajet, sans suivi automatique du sujet : tester le cadrage avant de diffuser.
 
-Les positions ralentissent au départ, à l'arrivée et aux points intermédiaires. La rotation et le FOV rejoignent progressivement le cadrage B ; le flux B prend ensuite le relais. Les caméras participantes sont verrouillées pour les modifications dès la préparation du test ou du direct. Les autres restent éditables. La pause du spectacle n'arrête pas le passage ; un onglet masqué suspend son horloge sans rattrapage au retour.
+Le point de vue suit une courbe lisse qui passe par les points intermédiaires sans s'y arrêter ni y tourner sèchement : il démarre et arrive en douceur, sans à-coup. Si cette courbe frôlait un obstacle que les segments droits évitent, le trajet suit les segments droits, toujours sans arrêt. La rotation et le FOV rejoignent progressivement le cadrage B ; le flux B prend ensuite le relais. Les caméras participantes sont verrouillées pour les modifications dès la préparation du test ou du direct. Les autres restent éditables. La pause du spectacle n'arrête pas le passage ; un onglet masqué suspend son horloge sans rattrapage au retour.
 
 ## Utiliser la spirale aérienne
 
@@ -154,7 +186,7 @@ L'image passe directement à la vue aérienne au départ, puis arrive sans saut 
 
 1. Choisir une caméra, puis appuyer sur **DÉPLACER** ou **ORIENTER**. La question « Enregistrer le mouvement de C4 ? » apparaît.
 2. Répondre **Enregistrer**, puis manipuler la caméra : déplacements, rotations, FOV, VISER LA SCÈNE et RÉINITIALISER sont gardés. Les attentes sont raccourcies à 0,5 s et un geste annulé par Échap n'est pas gardé. **Ne pas enregistrer** laisse l'édition normale.
-3. L'enregistrement se termine seul 1,5 s après la fin des gestes et l'outil se désactive ; un second clic sur DÉPLACER ou ORIENTER désactive aussi l'outil et termine l'enregistrement ; enchaîner un autre geste avant ce délai le prolonge. **Arrêter l'enregistrement**, Échap ou le choix d'une autre caméra le terminent tout de suite (120 s au plus). Le mouvement devient `movement_1`, puis `movement_2`…, dans la liste sous **Effets de transition**.
+3. L'enregistrement se termine seul 1,5 s après la fin des gestes et l'outil se désactive ; un second clic sur DÉPLACER ou ORIENTER désactive aussi l'outil et termine l'enregistrement ; enchaîner un autre geste avant ce délai le prolonge. **Arrêter l'enregistrement**, Échap ou le choix d'une autre caméra le terminent tout de suite (120 s au plus). Le mouvement devient `movement_1`, puis `movement_2`…, dans la liste dépliante **Mouvements enregistrés**, sous **Pupitre de régie**. Elle reste pliée : son en-tête indique le nombre de mouvements (REC pendant un enregistrement) ; un clic la déplie ou la replie.
 4. Choisir une autre caméra : **▶ C5** lui applique le mouvement depuis sa position et dans sa direction. Sur la caméra d'origine, le mouvement repart du point de départ enregistré. Chaque lancement refait exactement le même mouvement, sans continuer depuis la fin du précédent ; déplacer une autre caméra à la main change son point de départ. **Diffuser** l'envoie d'abord sur les écrans cibles avec son effet, puis joue le mouvement à l'antenne. La caméra garde sa pose finale ; **RÉINITIALISER** la ramène à sa pose d'origine.
 
 La liste (50 mouvements au plus) est gardée dans ce navigateur seulement. Le mouvement est borné à l'espace des caméras, mais ne vérifie pas les obstacles : une caméra peut traverser le décor, comme en édition.

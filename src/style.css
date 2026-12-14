@@ -59,6 +59,11 @@ aside[aria-label="État de la régie"] { max-width: 510px; font-size: 11px; bott
 
 .projection-output { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px; margin: 6px 0; }
 .projection-output p { grid-column: 1 / -1; margin: 0; }
+.projection-menu { position: fixed; z-index: 20; min-width: 220px; padding: 4px; border: 1px solid #3b4b5c; border-radius: 6px; background: #121b25; box-shadow: 0 6px 18px rgb(0 0 0 / 45%); display: grid; gap: 2px; }
+.projection-menu[hidden] { display: none; }
+.projection-menu button { font: inherit; font-size: 0.85rem; text-align: left; padding: 6px 10px; border: 0; border-radius: 4px; background: transparent; color: #e8eef4; cursor: pointer; }
+.projection-menu button:hover:not(:disabled), .projection-menu button:focus-visible { background: #9b511c; color: #fff; outline: none; }
+.projection-menu button:disabled { color: #8494a4; cursor: default; }
 .projection-output button { font: inherit; font-size: 0.8rem; padding: 4px 6px; }
 .projection-output button[aria-pressed="true"] { background: #9b511c; color: #fff; }
 .receiver-pairing { display: grid; grid-template-columns: 132px 1fr; gap: 10px; align-items: start; margin: 6px 0; padding: 8px; border: 1px solid #527183; border-radius: 8px; }
@@ -71,11 +76,18 @@ aside[aria-label="État de la régie"] { max-width: 510px; font-size: 11px; bott
 .receiver-actions button { font-size: 0.8rem; padding: 4px 8px; }
 
 /* Effect gallery: every camera-to-camera passage with a looping A → B preview (CSS only, no scene pass). */
-.gallery-open { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 7px 12px; border-color: #f2b64c; background: #2c2a1f; font-size: 13px; }
+/* The header buttons share one column: same width, same left and right edges, same spacing. */
+.header-actions { display: grid; width: max-content; margin-top: 12px; gap: 8px; }
+.gallery-open { display: flex; align-items: center; gap: 8px; margin: 0; padding: 7px 12px; border-color: #f2b64c; background: #2c2a1f; font-size: 13px; }
 .gallery-open:hover { background: #45391f; }
 .gallery-open[hidden] { display: none; }
+.panel-open { display: flex; align-items: center; gap: 8px; margin: 0; padding: 7px 12px; border-color: #527e91; background: #17252f; font-size: 13px; }
+.panel-open:hover { background: #20384a; }
+.panel-open[aria-expanded="true"] { border-color: #f2b64c; background: #2c2a1f; }
+.panel-open-icon { width: 26px; height: 15px; border-radius: 3px; background: repeating-linear-gradient(90deg, #355567 0 6px, #13232d 6px 9px); box-shadow: 0 0 0 1px #527e91; }
+.panel-open[aria-expanded="true"] .panel-open-icon { box-shadow: 0 0 0 1px #f2b64c80; }
 .gallery-open-icon { width: 26px; height: 15px; border-radius: 3px; background: linear-gradient(90deg, #2f6f9f 0 50%, #e0873a 50% 100%); box-shadow: 0 0 0 1px #f2b64c80; }
-.gallery-open-current { padding: 1px 7px; border-radius: 10px; background: #f2b64c; color: #1d1a12; font-size: 11px; font-weight: 600; }
+.gallery-open-current { margin-left: auto; padding: 1px 7px; border-radius: 10px; background: #f2b64c; color: #1d1a12; font-size: 11px; font-weight: 600; }
 /* Docked, non-modal: cameras, screens and DIFFUSER stay reachable on the 3D panel below it. */
 .transition-gallery { position: fixed; inset: 16px 16px auto auto; z-index: 4; margin: 0; width: min(440px, calc(100vw - 32px)); max-height: 54dvh; padding: 12px 14px 14px; border: 1px solid #527183; border-radius: 12px; background: #101823f5; color: #e4edf5; overflow: auto; box-shadow: 0 10px 30px #0009; }
 .gallery-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
@@ -183,10 +195,21 @@ aside[aria-label="État de la régie"] { max-width: 510px; font-size: 11px; bott
 .has-shots .thumb-b b { right: 4px; }
 
 /* Recorded camera movements, under the effects button. */
-.movement-list { pointer-events: auto; width: 300px; margin-top: 8px; padding: 8px 10px; border: 1px solid #344759; border-radius: 8px; background: #101823e8; font-size: 12px; }
+/* Recorded movements: a dropdown under « Pupitre de régie », folded until the user opens it. */
+.movement-list { position: relative; pointer-events: auto; font-size: 12px; }
 .movement-list[hidden], .movement-prompt[hidden] { display: none; }
-.movement-list[data-recording="true"] { border-color: #e05b5b; }
-.movement-list h2 { margin: 0; font-size: 12px; }
+.movements-open { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid #527e91; border-radius: 8px; background: #17252f; color: #e4edf5; font-size: 13px; cursor: pointer; list-style: none; user-select: none; }
+.movements-open::-webkit-details-marker { display: none; }
+.movements-open::after { content: "▸"; margin-left: 2px; color: #91a6b8; }
+.movement-list[open] .movements-open::after { content: "▾"; }
+.movements-open:hover { background: #20384a; }
+.movements-open:focus-visible { outline: 2px solid #f2b64c; outline-offset: 3px; }
+.movement-list[open] .movements-open { border-color: #f2b64c; background: #2c2a1f; }
+.movement-list[data-recording="true"] .movements-open { border-color: #e05b5b; }
+.movements-open-icon { width: 26px; height: 15px; border-radius: 3px; background: repeating-linear-gradient(180deg, #93dfc5 0 2px, transparent 2px 5px); box-shadow: 0 0 0 1px #527e91; }
+.movements-count { margin-left: auto; padding: 1px 7px; border-radius: 10px; background: #344759; color: #e4edf5; font-size: 11px; font-weight: 600; }
+.movement-list[data-recording="true"] .movements-count { background: #e05b5b; }
+.movement-body { position: absolute; top: calc(100% + 6px); left: 0; z-index: 3; width: 300px; padding: 8px 10px; border: 1px solid #344759; border-radius: 8px; background: #101823f5; box-shadow: 0 10px 30px #0009; }
 .movement-list p { margin: 2px 0 0; font-size: 11px; color: #93dfc5; }
 .movement-list p:empty { display: none; }
 .movement-list p[data-state="error"] { color: #ffb5b5; }

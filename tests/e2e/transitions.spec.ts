@@ -6,7 +6,7 @@ import { chooseEffect, clickPanel } from './panelProjection';
 
 import { harness, near, points } from './transitionHarness';
 
-test('renders exact endpoints and linear intermediate images for all basic effects and wipe directions', async ({ page }) => {
+test('renders exact endpoints and eased intermediate images for all basic effects and soft wipe directions', async ({ page }) => {
   test.setTimeout(180000);
   const errors: string[] = []; page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/tests/e2e/fixtures/transitions.html'); await expect(page.locator('body')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
@@ -27,7 +27,12 @@ test('renders exact endpoints and linear intermediate images for all basic effec
       image.samples.forEach((sample, index) => {
         const [wa, wb] = basicTransitionWeights(mode, progress, [points[index][0], 1 - points[index][1]], direction);
         const expected = a.samples[index].map((value, channel) => channel === 3 ? 255 : Math.round(255 * ((wa * (value / 255) ** 2.2 + wb * (b.samples[index][channel] / 255) ** 2.2) ** (1 / 2.2))));
-        near(sample, expected);
+        // On the soft wipe edge the weight changes fast across one pixel: the sample only has to lie between A and B.
+        if (mode === 'wipe' && wb > 0 && wb < 1) sample.forEach((value, channel) => {
+          expect(value).toBeGreaterThanOrEqual(Math.min(a.samples[index][channel], b.samples[index][channel]) - 2);
+          expect(value).toBeLessThanOrEqual(Math.max(a.samples[index][channel], b.samples[index][channel]) + 2);
+        });
+        else near(sample, expected);
       });
       if (mode === 'dissolve' && progress === 0.5) await page.getByLabel('Écran de recette des transitions').screenshot({ path: 'test-results/t13-dissolve-midpoint.png' });
     }

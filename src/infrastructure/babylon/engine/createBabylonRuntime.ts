@@ -17,8 +17,11 @@ import { DirectorPanel } from '../../../application/commands/directorPanel';
 import { createDirectorPanel } from '../ui/createDirectorPanel';
 import { panelReadout } from '../ui/panelReadout';
 import { attachPanelPicking } from '../interaction/attachPanelPicking';
+import { attachPanelOverlay } from '../interaction/attachPanelOverlay';
+import { attachHelpDismiss } from '../../browser/attachHelpDismiss';
 import { resetObserver } from '../cameras/createObserver';
 import { attachFeedQuality } from '../ui/attachFeedQuality';
+import { audienceDefaults } from '../../../domain/concert/audienceLayout';
 import type { AudienceOptions } from '../../../domain/concert/audienceLayout';
 import { attachConcertShow } from './attachConcertShow';
 import { createConcertScene } from './createObservationScene';
@@ -33,6 +36,9 @@ import { createProjectionPreview } from '../ui/createProjectionPreview';
 import { createProjectionClock } from '../../browser/projection/createProjectionClock';
 import { attachProjectionControls } from '../interaction/attachProjectionControls';
 import { attachProjectionButtons } from '../../browser/projection/attachProjectionButtons';
+import { projectionActive } from '../../../application/presentation/projectionMenuModel';
+import { attachSceneContextMenu } from '../interaction/attachSceneContextMenu';
+import { CameraCatalog } from '../../../application/commands/cameraCatalog';
 import { attachTransitionGallery } from '../../browser/transitions/attachTransitionGallery';
 import { createCameraShots } from '../rendering/createCameraShots';
 import type { CameraId } from '../../../domain/cameras/cameraDefinition';
@@ -77,7 +83,9 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
   const engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false });
   try {
     if (engine.webGLVersion < 2) throw new Error('WebGL2 est requis.');
-    const concert = createConcertScene(engine, audience);
+    const sideBoards = options.sideBoards ?? false;
+    // Without side boards the panel is shown over the view: the crowd also fills its former place.
+    const concert = createConcertScene(engine, { ...(audience ?? audienceDefaults), panelReserved: sideBoards });
     const { scene, screens } = concert;
     const show = attachConcertShow(concert, () => !canvas.ownerDocument.hidden);
     const registry = new CameraRegistry(createCameraPresets());
@@ -90,16 +98,20 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
     const general = generalFraming();
     const generalView = createGeneralView(scene, projectionPose(general));
     const projectionPreview = createProjectionPreview(scene, panel.root);
-    const sideBoards = options.sideBoards ?? false, travelObstacles = createConcertTravelObstacles(undefined, undefined, sideBoards);
+    const travelObstacles = createConcertTravelObstacles(undefined, undefined, sideBoards);
     if (!sideBoards) { monitor.root.setEnabled(false); projectionPreview.root.setEnabled(false); }
     const host = (canvas.ownerDocument.defaultView ?? globalThis) as unknown as Window;
+    // Application layout (no side boards): the panel is a movable window over the view, opened from the header.
+    const handles: { current?: ReturnType<typeof createCameraGizmos> } = {};
+    const detachPanelOverlay = sideBoards ? () => undefined : attachPanelOverlay(canvas, scene.activeCamera!, panel.root, () => host.localStorage, (x, y) => !!handles.current?.isOver(x, y, false));
     const projectionClock = createProjectionClock(host);
     // External screen (Window Management) and a manually movable local window; both are clean output windows.
     const display = createDisplayPort(host);
     // Phone or other computer: offered when the browser can send video; the local service is contacted only on PROJETER.
     const receiver = createReceiverMode(host, generalView, projectionClock, options.receiverService);
     const destinations = [createWindowDestination('external-screen', host, generalView, display), createWindowDestination('local-window', host, generalView), ...(receiver ? [receiver.destination] : [])];
-    const projection = new ProjectionController<BaseTexture>({ view: generalView, destinations, clock: projectionClock, obstacles: travelObstacles, general });
+    // A projected camera (C1 excepted) is followed at every frame by the general camera.
+    const projection = new ProjectionController<BaseTexture>({ view: generalView, destinations, clock: projectionClock, obstacles: travelObstacles, general, cameras: registry });
     const outputs = new ProjectionOutputs(display, projection, !!receiver);
     void outputs.refresh();
     const detachScreens = display.onScreensChange(() => { void outputs.refresh(); });
@@ -164,16 +176,37 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
         gallery.current?.setShots({ a: { label: source === null ? 'Sans signal' : `C${source}`, url: a }, b: { label: `C${selected}`, url: b } });
       });
     };
-    const handles: { current?: ReturnType<typeof createCameraGizmos> } = {};
     const panelCommands = new DirectorPanel(registry, director, editor, { render: (model) => { panel.render(model); monitor.setStatus(model.previewLabel); projectionPreview.setStatus(model.projectionLabel); panelReadout(canvas.ownerDocument, model); gallery.current?.refresh(); updateShots(model.transitionPage); } }, goHome, show.clock, preview, projection, outputs, receiver?.destination, sideBoards);
     const detachPanelPicking = attachPanelPicking(canvas, scene.activeCamera!, panel, panelCommands, (x, y) => !!handles.current?.isOver(x, y, false));
     const detachProjectionControls = attachProjectionControls(canvas, scene.activeCamera!, projectionPreview.surface, projection);
     const detachProjectionButtons = attachProjectionButtons(canvas.ownerDocument, projection, outputs, projection);
+    // Added cameras C10…C18: never removed while on air, in a passage or test, recorded, played or being dragged.
+    const catalog = new CameraCatalog({
+      cameras: registry,
+      screensShowing: (id) => Object.entries(director.snapshot().routes).filter(([, source]) => source === id).map(([screen]) => Number(screen)).sort(),
+      busy: (id) => {
+        if (director.snapshot().pending !== null) return 'Diffusion en préparation.';
+        const shown = projection.snapshot();
+        if (shown.source.kind === 'camera' && shown.source.id === id && projectionActive(shown.session)) return `C${id} est projetée.`;
+        if (director.isCameraLocked(id)) return `C${id} est en passage.`;
+        if (recorder.isPlaying(id)) return `C${id} joue un mouvement.`;
+        const take = recorder.snapshot();
+        if (take.recording === id || take.prompt === id) return `C${id} est en enregistrement.`;
+        if (editor.snapshot().dragging && registry.snapshot().selectedId === id) return `C${id} est en déplacement.`;
+        return null;
+      },
+      onRemoved: (id) => panelCommands.forgetCamera(id),
+    });
+    // Right click in the scene: project a camera (C1 excepted), add a camera here, remove a camera (after panel
+    // picking, which consumes its own clicks). The general camera takes the projected camera's pose (same single pass).
+    const detachProjectionMenu = attachSceneContextMenu(canvas, scene.activeCamera!, projection, outputs, catalog, (message, error) => panelCommands.announce(message, error));
     gallery.current = attachTransitionGallery(canvas.ownerDocument, panelCommands);
     const detachReceiverPairing = receiver ? attachReceiverPairing(canvas.ownerDocument, receiver.destination) : () => undefined;
     const showHelp = () => { void panelCommands.activate('help'); };
     const helpButton = canvas.ownerDocument.getElementById('show-help');
     helpButton?.addEventListener('click', showHelp);
+    // Open help: one click anywhere outside its text closes it.
+    const detachHelpDismiss = attachHelpDismiss(canvas.ownerDocument, () => panelCommands.model().helpVisible, showHelp);
     const detachMovements = attachMovementList(canvas.ownerDocument, recorder);
     const gizmos = createCameraGizmos(scene, cameras, registry, editor);
     handles.current = gizmos;
@@ -202,10 +235,11 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
         disposed = true;
         readiness.dispose();
         engine.stopRenderLoop(render);
-        helpButton?.removeEventListener('click', showHelp);
-        detachPanelPicking();
+        helpButton?.removeEventListener('click', showHelp); detachHelpDismiss();
+        detachPanelPicking(); detachPanelOverlay();
         detachProjectionControls();
         detachProjectionButtons();
+        detachProjectionMenu();
         shotsDisposed = true;
         gallery.current?.dispose();
         detachReceiverPairing();

@@ -42,6 +42,8 @@ export class DirectorPanel {
   private travelPoint = 0;
   private travelAxis = 0;
   private commandError: string | null = null;
+  /** Outcome of a scene command (right-click menu), shown until the next panel command. */
+  private announcement: string | null = null;
   /** Effect chosen for each camera in the gallery; a camera without one is reached by a direct cut. */
   private readonly cameraEffects = new Map<CameraId, AttachedEffect>();
   private effectCamera: CameraId;
@@ -55,12 +57,16 @@ export class DirectorPanel {
     if (outputs) this.unsubscribe.push(outputs.subscribe(() => this.refresh()));
     if (receiver) this.unsubscribe.push(receiver.subscribe(() => this.refresh()));
   }
-  model(): DirectorPanelModel { return { ...this.baseModel(), effectChosen: this.selectedEffect() !== null, cameraEffects: [...this.cameraEffects].sort(([a], [b]) => a - b).map(([camera, effect]) => ({ camera, name: transitionNames[effect.mode] ?? effect.mode })) }; }
+  model(): DirectorPanelModel {
+    const base = this.baseModel();
+    return { ...base, ...(this.announcement && !base.error ? { message: this.announcement } : {}), effectChosen: this.selectedEffect() !== null, cameraEffects: [...this.cameraEffects].sort(([a], [b]) => a - b).map(([camera, effect]) => ({ camera, name: transitionNames[effect.mode] ?? effect.mode })) };
+  }
   private baseModel(): DirectorPanelModel { return directorPanelModel(this.cameras.snapshot(), this.director.snapshot(), this.editor.snapshot(), this.helpVisible, this.commandError, this.show?.paused, this.transitionPage, this.parametersPage, this.preview?.snapshot(), { point: this.travelPoint, axis: this.travelAxis }, this.sequencePage, this.projection?.snapshot(), this.projectionPage, this.outputs?.snapshot(), this.receiver?.snapshot(), this.sideBoards, this.selectedEffect() !== null); }
   async activate(id: PanelButtonId): Promise<void> {
     if (this.disposed) return;
     const button = this.model().buttons.find((entry) => entry.id === id);
     if (!button || !button.visible) return;
+    this.announcement = null;
     if (!button.enabled) {
       // The pending notice already tracks the active cut and disappears when it settles.
       if (id === 'broadcast' && this.director.snapshot().pending !== null) return;
@@ -201,6 +207,18 @@ export class DirectorPanel {
     this.commandError = null;
     this.cameraEffects.delete(this.effectCamera);
     try { this.applyTransitionMode('cut'); } catch (error) { this.commandError = error instanceof Error ? error.message : 'Commande impossible.'; }
+    this.refresh();
+  }
+  /** A removed camera takes its attached effect with it: a later camera reusing its number starts without one. */
+  forgetCamera(id: CameraId): void {
+    if (this.disposed || !this.cameraEffects.delete(id)) return;
+    this.refresh();
+  }
+  /** Reports a scene command (added or removed camera) in the régie message, as a refusal when `error`. */
+  announce(message: string, error = false): void {
+    if (this.disposed) return;
+    this.commandError = error ? message : null;
+    this.announcement = error ? null : message;
     this.refresh();
   }
   dispose(): void { if (this.disposed) return; this.disposed = true; this.unsubscribe.forEach((remove) => remove()); }

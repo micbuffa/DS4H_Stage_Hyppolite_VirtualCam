@@ -18,11 +18,12 @@ export function createMovementStorage(host: Pick<Window, 'localStorage'>, key = 
   return { load: () => host.localStorage.getItem(key), save: (text) => host.localStorage.setItem(key, text) };
 }
 
-/** Recording question, and the list of recorded movements under the effects button. */
+/** Recording question, and the dropdown of recorded movements under « Pupitre de régie » (folded until opened). */
 export function attachMovementList(doc: Document, actions: MovementListActions): () => void {
   const prompt = doc.getElementById('movement-prompt'), question = doc.getElementById('movement-question');
   const section = doc.getElementById('movement-list'), rows = section?.querySelector<HTMLElement>('[data-movements="rows"]');
   const status = section?.querySelector<HTMLElement>('[data-movements="status"]'), stop = section?.querySelector<HTMLButtonElement>('[data-movements="stop"]');
+  const count = section?.querySelector<HTMLElement>('[data-movements="count"]');
   if (!prompt || !question || !section || !rows || !status || !stop) return () => undefined;
   const run = (command: () => void | Promise<void>) => { void (async () => { try { await command(); } catch (error) { actions.report(error); } })(); };
   const accept = () => run(() => actions.accept()), refuse = () => run(() => actions.refuse());
@@ -47,6 +48,8 @@ export function attachMovementList(doc: Document, actions: MovementListActions):
     stop.hidden = !state.recording && !state.playing;
     stop.textContent = state.recording ? 'Arrêter l’enregistrement' : 'Arrêter le mouvement';
     section.dataset.recording = String(!!state.recording);
+    // The folded list still shows how many movements it holds, and REC while recording.
+    if (count) count.textContent = state.recording ? 'REC' : String(state.movements.length);
     // Rebuild rows only when their content changes, so keyboard focus is kept.
     const key = `${state.selectedId}|${state.movements.map((movement) => movement.name).join()}`;
     if (key === listed) return;

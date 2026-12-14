@@ -18,7 +18,8 @@ vec4 gridTransition(vec2 uv) {
   if (effectMode < 3.5) {
     // Orthographic projection of two adjacent cube faces rotating through 90 degrees.
     // Their union always covers the cell; clipping the silhouette prevents overlaps.
-    float angle = p * 1.57079632679;
+    // Each cube starts and stops turning gently.
+    float angle = smoothstep(0.0, 1.0, p) * 1.57079632679;
     float c = cos(angle), s = sin(angle);
     float x = local.x - 0.5;
     float seam = 0.5 * (c - s);

@@ -8,10 +8,12 @@ export interface TravelObstacle {
   readonly max: Position3;
 }
 
+/** Box every travelled position stays in. */
+export const travelSpace = Object.freeze({ min: Object.freeze([-35, 0.5, -35]) as unknown as Position3, max: Object.freeze([35, 25, 25]) as unknown as Position3 });
+
 export function validateTravelPosition(position: Position3): void {
   if (position.length !== 3 || !position.every(Number.isFinite)) throw new Error('Point de trajet non fini ou incomplet.');
-  const [x, y, z] = position;
-  if (x < -35 || x > 35 || y < 0.5 || y > 25 || z < -35 || z > 25) throw new Error('Point de trajet hors limites.');
+  if (position.some((value, axis) => value < travelSpace.min[axis] || value > travelSpace.max[axis])) throw new Error('Point de trajet hors limites.');
 }
 
 export function validateTravelObstacle(obstacle: TravelObstacle): void {

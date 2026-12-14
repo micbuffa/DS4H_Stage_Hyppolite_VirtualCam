@@ -10,13 +10,18 @@
   <body>
     <main>
       <header><span class="eyebrow">DS4H · LABORATOIRE BABYLONJS</span><h1>Caméras virtuelles</h1><p>Concert virtuel · Régie 3D</p>
-        <button id="transition-gallery-open" class="gallery-open" type="button" aria-controls="transition-gallery" aria-expanded="false" hidden><span class="gallery-open-icon" aria-hidden="true"></span><span>Effets de transition</span><span class="gallery-open-current" data-gallery="current">Aucun</span></button>
-        <section id="movement-list" class="movement-list" aria-label="Mouvements de caméra enregistrés" hidden>
-          <h2>Mouvements enregistrés</h2>
-          <p data-movements="status" aria-live="polite"></p>
-          <button type="button" data-movements="stop" hidden>Arrêter l’enregistrement</button>
-          <ul data-movements="rows"></ul>
-        </section>
+        <div class="header-actions">
+          <button id="transition-gallery-open" class="gallery-open" type="button" aria-controls="transition-gallery" aria-expanded="false" hidden><span class="gallery-open-icon" aria-hidden="true"></span><span>Effets de transition</span><span class="gallery-open-current" data-gallery="current">Aucun</span></button>
+          <button id="director-panel-open" class="panel-open" type="button" aria-controls="renderCanvas" aria-expanded="false"><span class="panel-open-icon" aria-hidden="true"></span><span>Pupitre de régie</span></button>
+          <details id="movement-list" class="movement-list" hidden>
+            <summary class="movements-open"><span class="movements-open-icon" aria-hidden="true"></span><span>Mouvements enregistrés</span><span class="movements-count" data-movements="count">0</span></summary>
+            <div class="movement-body">
+              <p data-movements="status" aria-live="polite"></p>
+              <button type="button" data-movements="stop" hidden>Arrêter l’enregistrement</button>
+              <ul data-movements="rows"></ul>
+            </div>
+          </details>
+        </div>
       </header>
       <section id="movement-prompt" class="movement-prompt" role="alertdialog" aria-labelledby="movement-question" hidden>
         <strong id="movement-question">Enregistrer le mouvement ?</strong>
@@ -40,7 +45,7 @@
       </dialog>
       <canvas id="renderCanvas" aria-label="Vue 3D navigable du laboratoire" tabindex="0"></canvas>
       <aside id="state-panel" aria-label="État de la régie" title="Glisser pour déplacer · double-clic pour remettre en place">
-        <details id="state-details" open>
+        <details id="state-details">
           <summary title="Cliquer pour plier ou déplier · glisser pour déplacer"><strong id="selected-camera">Sélection : C1</strong></summary>
         <div class="visually-hidden" aria-live="polite"><p id="route-1"></p><p id="route-2"></p><p id="route-3"></p></div><p class="muted" id="feed-status">Préparation des écrans…</p>
         <p id="panel-message" aria-live="polite">Préparation…</p>
@@ -71,6 +76,7 @@
       </aside>
       <section id="help-text" class="help-text" aria-label="Aide du laboratoire" hidden>
         <h2>Réaliser le concert</h2>
+        <p>PUPITRE DE RÉGIE (sous le titre) affiche ou masque le pupitre ; le glisser par son boîtier pour le déplacer, double-clic pour le remettre en place.</p>
         <p>Choisir une caméra par son boîtier ou le panneau. La sélection seule conserve le direct.</p>
         <p>Cocher les écrans cibles puis DIFFUSER. ✓ = cible ; SÉLECTION = caméra choisie ; EN DIFFUSION = source à l’antenne.</p>
         <p>EFFETS DE TRANSITION (sous le titre) ouvre la galerie des effets, en haut à droite, sans bloquer le pupitre : une vignette animée par effet. Galerie ouverte, cliquer une caméra : chaque vignette rejoue l’effet avec les images fixes réelles de la source de l’écran (A) et de cette caméra (B). Cliquer un effet le choisit pour la caméra sélectionnée, cliquer de nouveau l’enlève ; aucun n’est choisi par défaut. Chaque caméra garde son effet, joué par DIFFUSER ; sans effet, elle passe à l’écran par une coupe directe. La galerie réunit aussi la durée, les réglages, la séquence, les points du trajet et ANNULER TRANSITION ; Échap ou × la ferme.</p>
@@ -79,11 +85,13 @@
         <p>TRAJET VIRTUEL déplace un point de vue temporaire entre les deux cadrages, sans déplacer les caméras. Durée de 500 à 10 000 ms, par pas de 500 ms ; les écrans sont parcourus successivement. POINTS DU TRAJET propose jusqu’à trois points : AJOUTER, POINT SUIVANT, AXE X/Y/Z, −/+ 0,5 m et SUPPRIMER. Sans point, le trajet est direct. Un chemin bloqué est refusé : déplacer les points ou choisir un effet 2D. Le contrôle des structures ne garantit pas la visibilité du sujet.</p>
         <p>SÉQUENCE ouvre le mode SIMULTANÉ/DÉCALÉ, les six ordres possibles et le DÉLAI −/+ de 0 à 1 000 ms par pas de 100 ms. En décalé, chaque écran attend la fin du précédent et le délai ; les écrans déjà sur la destination sont ignorés. Le résumé indique l’ordre effectif et le total avant DIFFUSER. Le trajet impose le décalé ; une coupe avec délai nul reste instantanée. ANNULER TRANSITION restaure tous les écrans, même ceux déjà passés. EFFETS revient à la durée et aux réglages.</p>
         <p>PROJETER ouvre une fenêtre publique propre sur la SORTIE choisie, sans régie ni aides ; ARRÊTER LA PROJECTION la ferme. SORTIE lance d’abord la détection des écrans (le navigateur peut demander une autorisation), puis passe d’un écran externe à la FENÊTRE LOCALE, que l’on déplace soi-même sur l’écran voulu. Dans la fenêtre publique, « Afficher en plein écran » peut être nécessaire. Les commandes restent sur cet ordinateur. <span id="projection-connection-help"></span></p>
+        <p>CLIC DROIT sur une caméra (sauf C1) : la projeter.</p>
+        <p>CLIC DROIT dans la scène : ajouter une caméra ; sur une caméra : la supprimer.</p>
         <p>APPAREIL RÉSEAU (choisi par SORTIE) projette vers un téléphone ou un autre ordinateur du même réseau Wi-Fi ou Ethernet. Démarrer d’abord le service local avec <code>npm run receiver</code>. PROJETER affiche un QR code, l’adresse à saisir et un code valable 120 s ; sur l’appareil, saisir le code puis attendre l’autorisation. AUTORISER (ou REFUSER) l’appareil depuis le panneau latéral ; aucune image n’est envoyée avant. NOUVEAU CODE permet de remplacer l’appareil : l’ancien perd l’accès dès l’autorisation du nouveau. Sur l’appareil, « Afficher », « Plein écran » et « Reconnecter » restent locaux. Pas de son ; le Bluetooth seul ne transporte pas la vidéo.</p>
         <p>PROFIL (720p ou 360p) choisit l’image de projection : standard 1280 × 720 ou réduit 640 × 360 (30 images/s au plus), sans changer la « Qualité vidéo » des écrans du concert. Pendant le changement, la sortie indique « Projection interrompue », et l’ancien profil est conservé en cas d’échec. La projection est muette et reste sur le réseau local, sans service Internet. Garder l’onglet de régie visible : un onglet masqué ou réduit suspend le rendu ; la sortie affiche alors « Projection interrompue » et reprend au retour, sans rattrapage ni nouvel appairage. Une perte du contexte graphique produit la même interruption jusqu’à sa restauration ; sans nouvelle image valide en 10 s, la projection s’arrête avec une explication.</p>
         <p>PROJECTION ouvre la page de cadrage de la caméra générale ; ÉDITION revient aux commandes des caméras. Les boutons ORBITE, PLUS HAUT/BAS, ZOOM et CIBLE déplacent le cadrage par pas, sans glisser ; VITESSE passe en mode lent. Les mouvements sont progressifs, l’horizon reste droit et un obstacle arrête le mouvement avec une explication. Perdre le focus arrête le mouvement. Projeter vers une fenêtre locale permet de voir le cadrage. VUE GÉNÉRALE revient au cadrage initial par un chemin vérifié. Ces commandes ne changent ni l’observateur, ni C1…C9, ni les écrans du concert.</p>
         <p>Les caméras participantes sont verrouillées pendant le passage ; les autres restent éditables. La pause du concert n'arrête pas une transition. Masquer l'onglet la suspend, sans saut au retour. Échap conserve son rôle d'édition des caméras.</p>
-        <p>MOUVEMENTS : appuyer sur DÉPLACER ou ORIENTER propose d’enregistrer la caméra choisie. L’enregistrement garde ses déplacements, rotations et FOV et se termine seul 1,5 s après la fin des gestes (aussi par Échap, un changement de caméra ou « Arrêter l’enregistrement » ; 120 s au plus ; les attentes sont raccourcies à 0,5 s). Il devient movement_1, movement_2… dans la liste sous les effets. ▶ refait toujours le même mouvement : sur la caméra d’origine, depuis le point de départ enregistré ; sur une autre caméra, depuis sa propre position et dans sa direction ; « Diffuser » l’envoie d’abord sur les écrans cibles. La caméra reste à sa pose finale ; RÉINITIALISER la ramène. La liste est gardée dans ce navigateur.</p>
+        <p>MOUVEMENTS : appuyer sur DÉPLACER ou ORIENTER propose d’enregistrer la caméra choisie. L’enregistrement garde ses déplacements, rotations et FOV et se termine seul 1,5 s après la fin des gestes (aussi par Échap, un changement de caméra ou « Arrêter l’enregistrement » ; 120 s au plus ; les attentes sont raccourcies à 0,5 s). Il devient movement_1, movement_2… dans la liste dépliante « Mouvements enregistrés », sous « Pupitre de régie ». ▶ refait toujours le même mouvement : sur la caméra d’origine, depuis le point de départ enregistré ; sur une autre caméra, depuis sa propre position et dans sa direction ; « Diffuser » l’envoie d’abord sur les écrans cibles. La caméra reste à sa pose finale ; RÉINITIALISER la ramène. La liste est gardée dans ce navigateur.</p>
         <p>DÉPLACER : axes/plans monde. ORIENTER : anneaux locaux. Relâcher valide, Échap annule le geste ou quitte l’outil ; un second clic sur le bouton le désactive aussi. Le FOV vertical varie de 20° à 90°.</p>
         <p>ZQSD / flèches : déplacement · Glisser : orbite · Molette / deux doigts : zoom · Clic droit : déplacer la vue.</p>
         <p>R : retrouver la régie · H : afficher/masquer le frustum. Une caméra peut traverser le décor. PAUSE fige le concert. Les caméras et les écrans restent utilisables.</p>

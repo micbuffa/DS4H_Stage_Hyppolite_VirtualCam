@@ -178,7 +178,29 @@ Object.assign(window, {
     const camera = scene.getCameraByName('projection-camera')!;
     return { position: camera.position.asArray(), fov: camera.fov * 180 / Math.PI };
   },
+  /** World pose of a camera (projection or capture), to check the projection shows what a capture camera sees. */
+  cameraPose(name: string) {
+    const camera = scene.getCameraByName(name)!;
+    camera.computeWorldMatrix();
+    return { position: camera.globalPosition.asArray(), forward: camera.getForwardRay(1).direction.asArray(), fov: camera.fov * 180 / Math.PI };
+  },
   captureCameras() { return scene.cameras.filter((entry) => entry.name.startsWith('capture-camera-')).map((entry) => [...entry.position.asArray(), ...(entry.absoluteRotation?.asArray() ?? [])]); },
+  /** CSS position, in the observation view, of the centre of a mesh (right-click tests). */
+  meshPoint(name: string) {
+    const engine = scene.getEngine(), camera = scene.activeCamera!;
+    const center = mesh(name).getBoundingInfo().boundingBox.centerWorld;
+    const point = Vector3.Project(center, Matrix.Identity(), camera.getViewMatrix().multiply(camera.getProjectionMatrix()), camera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight()));
+    const scale = canvas.clientWidth / engine.getRenderWidth();
+    return { x: point.x * scale, y: point.y * scale };
+  },
+  /** CSS position, in the observation view, of a world point (right click on the ground). */
+  worldPoint(x: number, y: number, z: number) {
+    const engine = scene.getEngine(), camera = scene.activeCamera!;
+    const point = Vector3.Project(new Vector3(x, y, z), Matrix.Identity(), camera.getViewMatrix().multiply(camera.getProjectionMatrix()), camera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight()));
+    const scale = canvas.clientWidth / engine.getRenderWidth();
+    return { x: point.x * scale, y: point.y * scale };
+  },
+  hasMesh: (name: string) => !!scene.getMeshByName(name),
   previewPoint() {
     const engine = scene.getEngine(), camera = scene.activeCamera!;
     const center = mesh('projection-preview-surface').getBoundingInfo().boundingBox.centerWorld;

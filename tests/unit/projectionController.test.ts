@@ -9,6 +9,9 @@ import type { ProjectionDestinationKind } from '../../src/domain/projection/proj
 import { createConcertTravelObstacles } from '../../src/domain/concert/travelObstacles';
 import { recoveryNotices, sourceNotices } from '../../src/domain/projection/projectionRecovery';
 import { projectionProfiles } from '../../src/domain/rendering/projectionBudget';
+import { cameraProjectionPose, cameraSource, generalSource } from '../../src/domain/projection/projectionSource';
+import { createCameraPresets } from '../../src/domain/cameras/cameraPresets';
+import type { CameraDefinition } from '../../src/domain/cameras/cameraDefinition';
 
 interface Deferred<T = void> { promise: Promise<T>; resolve(value: T): void; reject(error: unknown): void }
 function deferred<T = void>(): Deferred<T> {
@@ -558,5 +561,104 @@ describe('projection robustness (T24)', () => {
     expect(f.controller.measurements()).toMatchObject({ preparation: { count: 5 }, failedPreparations: 1 });
     expect(f.view.leases.size).toBe(0);
     expect(f.clock.pending).toBe(0);
+  });
+});
+
+/* ---------- Projected camera: what one capture camera sees, C1 excepted (addition of 14 December 2026). ---------- */
+function setupWithCameras() {
+  const clock = new ManualClock(), view = new FakeView();
+  const window = new FakeDestination('local-window');
+  const presets = new Map(createCameraPresets().map((camera) => [camera.id as number, camera]));
+  const cameras = { camera: (id: number) => presets.get(id) ?? null };
+  const controller = new ProjectionController({ view, destinations: [window], clock, obstacles: createConcertTravelObstacles(), cameras });
+  return { clock, view, window, controller, presets };
+}
+const lastPose = (view: FakeView) => view.poses[view.poses.length - 1];
+const poseOf = (presets: Map<number, CameraDefinition>, id: number) => cameraProjectionPose(presets.get(id)!);
+
+describe('projected camera (right click « Projeter Cn »)', () => {
+  it('starts on the general view and takes the pose of a chosen camera, without a lease', () => {
+    const { controller, view, presets } = setupWithCameras();
+    expect(controller.snapshot().source).toEqual(generalSource);
+    expect(controller.setSource(cameraSource(4))).toEqual({ ok: true });
+    expect(controller.snapshot().source).toEqual(cameraSource(4));
+    expect(lastPose(view)).toEqual(poseOf(presets, 4));
+    expect(view.leases.size).toBe(0);
+  });
+
+  it('cuts to another camera during the projection, on the same destination, without a new lease or pairing', async () => {
+    const { controller, view, window, presets } = setupWithCameras();
+    controller.setSource(cameraSource(2));
+    const projecting = controller.project('local-window');
+    await flush();
+    window.last.frame.resolve();
+    expect(await projecting).toEqual({ ok: true });
+    expect(controller.setSource(cameraSource(6))).toEqual({ ok: true });
+    expect(lastPose(view)).toEqual(poseOf(presets, 6));
+    expect(controller.snapshot()).toMatchObject({ witness: 'En projection', notice: null, source: cameraSource(6), session: { phase: 'projecting' } });
+    expect(window.requests).toHaveLength(1);
+    expect(window.last.closed).toBe(0);
+    expect(view.leases).toEqual(new Set(['projection-destination-1']));
+  });
+
+  it('follows the projected camera when it moves, and touches the view only then', () => {
+    const { controller, view, presets } = setupWithCameras();
+    controller.setSource(cameraSource(3));
+    const count = view.poses.length;
+    controller.tick(0); controller.tick(16);
+    expect(view.poses).toHaveLength(count);
+    const moved = { ...presets.get(3)!, pose: { ...presets.get(3)!.pose, position: [1, 2, 3] as const }, fovDegrees: 30 };
+    presets.set(3, moved);
+    controller.tick(32);
+    expect(lastPose(view)).toEqual(cameraProjectionPose(moved));
+    expect(view.poses).toHaveLength(count + 1);
+  });
+
+  it('goes back to the general view when the projected camera is removed', () => {
+    const { controller, view, presets } = setupWithCameras();
+    const general = lastPose(view);
+    controller.setSource(cameraSource(8));
+    presets.delete(8);
+    controller.tick(0);
+    expect(controller.snapshot()).toMatchObject({ source: generalSource, notice: 'C8 indisponible : retour à la vue générale.' });
+    expect(lastPose(view)).toEqual(general);
+  });
+
+  it('refuses framing while a camera is projected, and VUE GÉNÉRALE gives the image back at the last framing', () => {
+    const { controller, view } = setupWithCameras();
+    const general = controller.snapshot().framing;
+    expect(controller.frame({ ...general, fovDegrees: 40 }).ok).toBe(true);
+    const framed = lastPose(view);
+    controller.setSource(cameraSource(2));
+    const count = view.poses.length;
+    controller.nudge({ fov: -5 });
+    controller.beginGesture();
+    expect(controller.snapshot()).toMatchObject({ moving: false, gesture: false });
+    expect(controller.snapshot().notice).toContain('la projection montre C2');
+    expect(controller.frame(general)).toMatchObject({ ok: false });
+    controller.tick(0); controller.tick(500);
+    expect(view.poses).toHaveLength(count);
+    expect(controller.returnToGeneral()).toEqual({ ok: true });
+    expect(controller.snapshot().source).toEqual(generalSource);
+    expect(lastPose(view)).toEqual(framed);
+  });
+
+  it('stops a general movement in progress when a camera is chosen', () => {
+    const { controller, view, presets } = setupWithCameras();
+    controller.nudge({ azimuth: 15 });
+    controller.tick(0);
+    controller.setSource(cameraSource(3));
+    controller.tick(100); controller.tick(200);
+    expect(controller.snapshot().moving).toBe(false);
+    expect(lastPose(view)).toEqual(poseOf(presets, 3));
+  });
+
+  it('refuses C1 and a missing camera, and keeps the projected source', () => {
+    const { controller } = setupWithCameras();
+    expect(controller.setSource({ kind: 'camera', id: 1 })).toEqual({ ok: false, reason: 'C1 n’est pas proposée pour la projection.' });
+    expect(controller.setSource(cameraSource(12))).toEqual({ ok: false, reason: 'C12 indisponible pour la projection.' });
+    expect(controller.snapshot().source).toEqual(generalSource);
+    const bare = new ProjectionController({ view: new FakeView(), destinations: [], clock: new ManualClock(), obstacles: createConcertTravelObstacles() });
+    expect(bare.setSource(cameraSource(2))).toMatchObject({ ok: false });
   });
 });

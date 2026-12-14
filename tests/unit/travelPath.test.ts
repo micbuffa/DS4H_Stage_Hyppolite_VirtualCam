@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTravelPath, travelClearance, travelPose, travelWaypoints } from '../../src/domain/cameras/travelPath';
+import { createTravelPath, travelClearance, travelEase, travelPose, travelWaypoints } from '../../src/domain/cameras/travelPath';
 import type { CameraDefinition, Position3, Rotation4 } from '../../src/domain/cameras/cameraDefinition';
 import { segmentHitsObstacle } from '../../src/domain/cameras/travelCollision';
 import type { TravelObstacle } from '../../src/domain/cameras/travelCollision';
@@ -24,33 +24,60 @@ describe('captured and eased travel', () => {
     from.pose.position = [30, 9, 0]; to.fovDegrees = 20; waypoint[1] = 20;
     expect(travelPose(path, 0)).toEqual({ position: [-4, 3, 0], rotation: [0, 0, 0, 1], fovDegrees: 40, near: 0.1, far: 200 });
     expect(travelPose(path, 1)).toEqual({ position: [4, 5, 0], rotation: [0, 1, 0, 0], fovDegrees: 70, near: 0.1, far: 200 });
-    expect(path.points[1]).toEqual([0, 6, 0]);
+    expect(path.nodes?.[1]).toEqual([0, 6, 0]);
     expect(() => Object.assign(path.from.position, { 0: 2 })).toThrow();
     expect(() => Object.assign(path.to, { far: 0 })).toThrow();
   });
-  it('matches known elapsed times with progressive departure and arrival', () => {
+  it('matches known elapsed times with gentle departure and arrival (smootherstep)', () => {
     const path = createTravelPath(camera([0, 3, 0]), camera([8, 3, 0], [0, 1, 0, 0], 80));
-    expect(travelPose(path, 0.25).position).toEqual([1.25, 3, 0]);
-    expect(travelPose(path, 0.5).position).toEqual([4, 3, 0]);
-    expect(travelPose(path, 0.75).position).toEqual([6.75, 3, 0]);
-    expect(travelPose(path, 0.25).fovDegrees).toBe(46.25);
-    const epsilon = 1e-5;
-    expect(travelPose(path, epsilon).position[0] / epsilon).toBeLessThan(0.001);
-    expect((8 - travelPose(path, 1 - epsilon).position[0]) / epsilon).toBeLessThan(0.001);
+    expect([0.25, 0.5, 0.75].map(travelEase)).toEqual([0.103515625, 0.5, 0.896484375]);
+    expect(travelPose(path, 0.25).position[0]).toBeCloseTo(0.828125, 9);
+    expect(travelPose(path, 0.5).position[0]).toBeCloseTo(4, 9);
+    expect(travelPose(path, 0.75).position[0]).toBeCloseTo(7.171875, 9);
+    expect(travelPose(path, 0.25).position.slice(1)).toEqual([3, 0]);
+    expect(travelPose(path, 0.25).fovDegrees).toBe(44.140625);
+    // Zero speed and zero acceleration at both ends: no jolt when the travel starts or lands on B.
+    const epsilon = 1e-4;
+    expect(travelPose(path, epsilon).position[0] / epsilon).toBeLessThan(1e-6);
+    expect((8 - travelPose(path, 1 - epsilon).position[0]) / epsilon).toBeLessThan(1e-6);
   });
-  it('allocates segment time by length and stops smoothly at a waypoint without overshooting', () => {
+  it('passes through the waypoints without stopping and without a sharp corner', () => {
+    const path = createTravelPath(camera([0, 3, 0]), camera([8, 3, 0]), [[4, 3, 3]]);
+    expect(path.straight).toBe(false);
+    expect(path.points).toContainEqual([4, 3, 3]);
+    const steps = 400, poses = Array.from({ length: steps + 1 }, (_, i) => travelPose(path, i / steps).position);
+    const moves = poses.slice(1).map((p, i) => p.map((value, axis) => value - poses[i][axis]));
+    const speeds = moves.map((move) => Math.hypot(...move)), top = Math.max(...speeds);
+    // Inside the travel the camera never stops, its speed changes gradually and its heading turns by small steps.
+    for (let i = steps / 5; i < steps - steps / 5; i++) expect(speeds[i]).toBeGreaterThan(top * 0.3);
+    for (let i = 1; i < speeds.length; i++) expect(Math.abs(speeds[i] - speeds[i - 1])).toBeLessThan(top * 0.05);
+    for (let i = 1; i < moves.length; i++) {
+      if (speeds[i] < top * 0.05 || speeds[i - 1] < top * 0.05) continue;
+      const cosine = moves[i].reduce((sum, value, axis) => sum + value * moves[i - 1][axis], 0) / (speeds[i] * speeds[i - 1]);
+      expect(cosine).toBeGreaterThan(Math.cos(5 * Math.PI / 180));
+    }
+  });
+  it('keeps a straight travel straight, without overshooting an aligned waypoint', () => {
     const path = createTravelPath(camera([0, 3, 0]), camera([8, 3, 0]), [[2, 3, 0]]);
-    expect(path.length).toBe(8);
-    expect(travelPose(path, 0.25).position).toEqual([2, 3, 0]);
-    expect(travelPose(path, 0.125).position).toEqual([1, 3, 0]);
-    expect(travelPose(path, 0.625).position).toEqual([5, 3, 0]);
-    const epsilon = 1e-6;
-    expect((2 - travelPose(path, 0.25 - epsilon).position[0]) / epsilon).toBeLessThan(0.001);
-    expect((travelPose(path, 0.25 + epsilon).position[0] - 2) / epsilon).toBeLessThan(0.001);
+    expect(path.length).toBeCloseTo(8, 9);
+    let previous = 0;
     for (let i = 0; i <= 100; i++) {
       const p = travelPose(path, i / 100).position;
-      expect(p[0]).toBeGreaterThanOrEqual(0); expect(p[0]).toBeLessThanOrEqual(8);
+      expect(p[0]).toBeGreaterThanOrEqual(previous - 1e-9); expect(p[0]).toBeLessThanOrEqual(8);
       expect(p.slice(1)).toEqual([3, 0]);
+      previous = p[0];
+    }
+  });
+  it('falls back to straight legs when only the rounded curve would touch an obstacle', () => {
+    // The curve bulges about 0.3 m outside the corner at (4, 3, 0); the straight legs keep 0.42 m from the box.
+    const box: TravelObstacle = { id: 'box', label: 'caisse', min: [0.5, 1, -1.1], max: [3.5, 5, -0.42] };
+    const free = createTravelPath(camera([0, 3, 0]), camera([4, 3, 4]), [[4, 3, 0]]);
+    expect(Math.min(...free.points.map((point) => point[2]))).toBeLessThan(-0.2);
+    const path = createTravelPath(camera([0, 3, 0]), camera([4, 3, 4]), [[4, 3, 0]], [box]);
+    expect(path.straight).toBe(true);
+    for (let i = 0; i <= 100; i++) {
+      const [x, , z] = travelPose(path, i / 100).position;
+      expect(z === 0 || x === 4).toBe(true);
     }
   });
   it('handles identical positions, duplicate nodes and an orientation-only travel', () => {
@@ -92,6 +119,7 @@ describe('captured and eased travel', () => {
       expect(p.fovDegrees).toBeGreaterThanOrEqual(20); expect(p.fovDegrees).toBeLessThanOrEqual(90);
       expect(p.near).toBeGreaterThan(0); expect(p.far).toBeGreaterThan(p.near);
       expect(() => travelWaypoints([p.position])).not.toThrow();
+      expect(p.position[1]).toBeLessThanOrEqual(25);
     }
     expect(travelPose(path, -10)).toBe(path.from); expect(travelPose(path, 10)).toBe(path.to);
     expect(() => travelPose(path, NaN)).toThrow('non finie'); expect(() => travelPose(path, Infinity)).toThrow('non finie');

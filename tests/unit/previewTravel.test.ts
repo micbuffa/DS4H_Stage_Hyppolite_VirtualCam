@@ -99,7 +99,7 @@ it('captures the requested path and settings before asynchronous source preparat
     f.director.configureTransition({ mode: 'virtual-travel', waypoints: [[0, 20, 0]], durationMs: 5000 });
     f.feeds.at(-1)!.resolve(); await f.tick(500);
     const plan = vi.mocked(f.view.prepare).mock.calls[0][0] as TransitionPlan;
-    expect(plan.settings).toMatchObject(transitionSettings({ mode: 'virtual-travel', durationMs: 1000 })); expect(plan.travel![0].path.points).toHaveLength(2);
+    expect(plan.settings).toMatchObject(transitionSettings({ mode: 'virtual-travel', durationMs: 1000 })); expect(plan.travel![0].path.nodes).toHaveLength(2);
     await f.preview.stopTest(); await run;
   } finally { f.dispose(); }
 });

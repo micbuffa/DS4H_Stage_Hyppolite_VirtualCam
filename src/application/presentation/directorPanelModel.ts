@@ -59,6 +59,7 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
       const number = Number(id.slice(7));
       label = String(number); selected = cameras.selectedId === number; onAir = Object.values(direction.routes).includes(number as typeof camera.id);
       detail = [selected ? 'SÉLECTION' : '', onAir ? 'EN DIFFUSION' : ''].filter(Boolean).join('\n');
+      if (!cameras.cameras.some((entry) => entry.id === number)) reason = `C${number} supprimée.`;
     } else if (id.startsWith('screen-')) {
       const number = Number(id.slice(7));
       selected = direction.targets.includes(number as 1 | 2 | 3);

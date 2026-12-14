@@ -28,19 +28,22 @@ void main() {
   if (progress >= 1.0) { gl_FragColor = b; return; }
   if (effectMode > 5.5) { gl_FragColor = graphicTransition(vUV); return; }
   if (effectMode > 2.5) { gl_FragColor = gridTransition(vUV); return; }
+  // Eased progress and a soft wipe edge (domain/direction/basicTransitions mirrors these weights).
+  float eased = smoothstep(0.0, 1.0, progress);
+  float wa = 1.0 - eased;
+  float wb = eased;
   if (effectMode > 1.5) {
     float coordinate = vUV.x;
     if (wipeDirection > 0.5 && wipeDirection < 1.5) coordinate = 1.0 - vUV.x;
     if (wipeDirection > 1.5 && wipeDirection < 2.5) coordinate = 1.0 - vUV.y;
     if (wipeDirection > 2.5) coordinate = vUV.y;
-    gl_FragColor = coordinate < progress ? b : a;
-    return;
-  }
-  float wa = 1.0 - progress;
-  float wb = progress;
-  if (effectMode > 0.5) {
-    wa = max(0.0, 1.0 - 2.0 * progress);
-    wb = max(0.0, 2.0 * progress - 1.0);
+    float feather = 0.04;
+    float edge = eased * (1.0 + 2.0 * feather) - feather;
+    wb = smoothstep(0.0, 1.0, (edge + feather - coordinate) / (2.0 * feather));
+    wa = 1.0 - wb;
+  } else if (effectMode > 0.5) {
+    wa = max(0.0, 1.0 - 2.0 * eased);
+    wb = max(0.0, 2.0 * eased - 1.0);
   }
   vec3 linearColor = wa * toLinearSpace(a.rgb) + wb * toLinearSpace(b.rgb);
   gl_FragColor = vec4(toGammaSpace(linearColor), 1.0);

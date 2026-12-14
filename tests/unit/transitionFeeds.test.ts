@@ -111,13 +111,20 @@ it('defines exact endpoints, a black midpoint and directional wipe samples', () 
   for (const mode of ['dissolve', 'dip-black', 'wipe'] as const) {
     expect(basicTransitionWeights(mode, 0)).toEqual([1, 0]); expect(basicTransitionWeights(mode, 1)).toEqual([0, 1]);
   }
-  expect(basicTransitionWeights('dissolve', 0.25)).toEqual([0.75, 0.25]);
+  // Eased progress (smoothstep): 0.25 of the time gives 15.625 % of B.
+  expect(basicTransitionWeights('dissolve', 0.25)).toEqual([0.84375, 0.15625]);
+  expect(basicTransitionWeights('dissolve', 0.5)).toEqual([0.5, 0.5]);
   expect(basicTransitionWeights('dip-black', 0.5)).toEqual([0, 0]);
-  expect(basicTransitionWeights('dip-black', 0.25)).toEqual([0.5, 0]);
-  expect(basicTransitionWeights('dip-black', 0.75)).toEqual([0, 0.5]);
+  expect(basicTransitionWeights('dip-black', 0.25)).toEqual([0.6875, 0]);
+  expect(basicTransitionWeights('dip-black', 0.75)).toEqual([0, 0.6875]);
   expect(basicTransitionWeights('wipe', 0.5, [0.2, 0.8], 'left')).toEqual([0, 1]);
   expect(basicTransitionWeights('wipe', 0.5, [0.2, 0.8], 'right')).toEqual([1, 0]);
   expect(basicTransitionWeights('wipe', 0.5, [0.2, 0.8], 'up')).toEqual([0, 1]);
   expect(basicTransitionWeights('wipe', 0.5, [0.2, 0.8], 'down')).toEqual([1, 0]);
+  // A soft edge: half of each image exactly on the edge, smooth on both sides of it.
+  expect(basicTransitionWeights('wipe', 0.5, [0.5, 0.5], 'left')[1]).toBeCloseTo(0.5, 9);
+  const across = [0.46, 0.48, 0.5, 0.52, 0.54].map((x) => basicTransitionWeights('wipe', 0.5, [x, 0.5], 'left')[1]);
+  expect(across[0]).toBeCloseTo(1, 9); expect(across[4]).toBeCloseTo(0, 9);
+  for (let i = 1; i < across.length; i++) expect(across[i]).toBeLessThan(across[i - 1]);
   expect(() => basicTransitionWeights('wipe', NaN)).toThrow();
 });

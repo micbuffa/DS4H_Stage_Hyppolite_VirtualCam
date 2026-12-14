@@ -35,3 +35,16 @@ it.each([-1, 2.5, NaN, Infinity, 400])('rejects impossible crowd size %s', (coun
 it.each([-1, 0x100000000, 0.25, NaN])('rejects invalid seed %s', (seed) => {
   expect(() => layoutAudience({ count: 1, seed })).toThrow(RangeError);
 });
+
+it('opens the former panel footprint to the crowd when the panel is shown over the view', () => {
+  const inFootprint = (crowd: ReturnType<typeof layoutAudience>) => crowd.filter((person) => person.x > 1.8 && person.x < 16.8 && person.z > -14.8 && person.z < -9.2).length;
+  const open = layoutAudience({ ...audienceDefaults, panelReserved: false });
+  expect(open).toHaveLength(144);
+  expect(inFootprint(open)).toBeGreaterThan(5);
+  expect(inFootprint(layoutAudience({ ...audienceDefaults, panelReserved: true }))).toBe(0);
+  expect(layoutAudience({ ...audienceDefaults, panelReserved: false })).toEqual(open);
+  for (const [index, person] of open.entries()) {
+    expect(Math.abs(person.x)).toBeGreaterThanOrEqual(1.45);
+    for (const other of open.slice(index + 1)) expect(Math.hypot(person.x - other.x, person.z - other.z)).toBeGreaterThan(1.25);
+  }
+});

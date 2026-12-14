@@ -9,7 +9,7 @@ it.each(subsets.map((targets) => [targets]))('routes a camera atomically to subs
   for (const id of [1, 2, 3] as const) expect(next[id]).toBe(targets.includes(id) ? 7 : initial[id]);
   expect(initial).toEqual({ 1: 1, 2: 2, 3: 3 });
 });
-it.each([[0, [1]], [10, [1]], [NaN, [1]], [1, []], [1, [0]], [1, [1, 4]], [1, [1.5]]] as const)('rejects invalid routing input %j / %j', (camera, targets) => {
+it.each([[0, [1]], [19, [1]], [NaN, [1]], [1, []], [1, [0]], [1, [1, 4]], [1, [1.5]]] as const)('rejects invalid routing input %j / %j', (camera, targets) => {
   const initial = emptyRouting();
   expect(() => planRouting(initial, camera, targets)).toThrow();
   expect(initial).toEqual(emptyRouting());

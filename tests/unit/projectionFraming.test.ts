@@ -30,7 +30,7 @@ function imagePoint(f: ProjectionFraming, point: readonly number[], aspect = 16 
 
 describe('projection framing contract', () => {
   it('keeps the general camera outside the numbered registry', () => {
-    expect(() => assertCameraId(10)).toThrow();
+    expect(() => assertCameraId(19)).toThrow();
     expect(() => assertCameraId(0)).toThrow();
     expect(Object.keys(generalFraming())).not.toContain('id');
   });

@@ -50,10 +50,9 @@ export function createConcertTravelObstacles(stage: StageDefinition = stageLayou
     obstacles.push(box(`screen-${id}`, `écran ${id}`, [width + 0.5, height + 0.5, 0.5], [x, y, z]));
     if (id !== 3) for (const side of [-1, 1]) obstacles.push(box(`screen-${id}-support-${side}`, `support écran ${id}`, [0.28, y, 0.4], [x + side * (width / 2 - 0.25), y / 2, z + 0.3]));
   }
-  obstacles.push(
-    panelBox('panel', 'pupitre', [-panelPlacement.width / 2, -panelPlacement.height / 2, -0.5], [panelPlacement.width / 2, panelPlacement.height / 2, 0.2]),
-  );
+  // In the application the panel is shown over the view (panelOverlay): no pupitre stands in the concert.
   if (sideBoards) obstacles.push(
+    panelBox('panel', 'pupitre', [-panelPlacement.width / 2, -panelPlacement.height / 2, -0.5], [panelPlacement.width / 2, panelPlacement.height / 2, 0.2]),
     panelBox('preview', 'moniteur hors direct', [previewPlacement.x - 2.15, -3.15, -0.5], [previewPlacement.x + 2.15, 3.15, 0.2]),
     panelBox('preview-bridge', 'raccord du pupitre', [previewPlacement.x + 2.15, -3.1, -0.175], [-panelPlacement.width / 2, -2.8, 0.175]),
     panelBox('projection-preview', 'aperçu de projection', [projectionPreviewPlacement.x - 2.15, -3.85, -0.5], [projectionPreviewPlacement.x + 2.15, 3.15, 0.2]),

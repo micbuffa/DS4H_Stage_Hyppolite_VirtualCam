@@ -283,3 +283,30 @@ it('keeps every effect text consistent with the real state', async () => {
     expect(f.panel.model().message).toContain('C4 est déjà sur les écrans cibles.');
   } finally { f.dispose(); }
 });
+it('broadcasts an added camera like a default one, and reports scene commands until the next panel command', async () => {
+  const f = fixture();
+  try {
+    await f.director.initialize();
+    f.cameras.addCamera([0, 3, -5]);
+    expect(f.panel.model().selected).toBe('Sélection : C10 · FOV 50°');
+    await f.panel.activate('broadcast');
+    expect(f.panel.model().routes[0]).toBe('Écran 1 ← C10');
+    f.panel.announce('C10 ajoutée et sélectionnée.');
+    expect(f.panel.model()).toMatchObject({ message: 'C10 ajoutée et sélectionnée.', error: false });
+    f.panel.announce('C10 est à l’antenne sur l’écran 1 : diffuser une autre caméra avant de la supprimer.', true);
+    expect(f.panel.model()).toMatchObject({ message: 'C10 est à l’antenne sur l’écran 1 : diffuser une autre caméra avant de la supprimer.', error: true });
+    f.panel.announce('C11 ajoutée et sélectionnée.');
+    await f.panel.activate('camera-2');
+    expect(f.panel.model().message).not.toContain('C11 ajoutée');
+  } finally { f.dispose(); }
+});
+it('greys out the grid button of a removed camera', async () => {
+  const f = fixture();
+  try {
+    await f.director.initialize();
+    f.cameras.removeCamera(6);
+    expect(f.state('camera-6')).toMatchObject({ enabled: false, reason: 'C6 supprimée.' });
+    await f.panel.activate('camera-6');
+    expect(f.cameras.snapshot().selectedId).toBe(1);
+  } finally { f.dispose(); }
+});

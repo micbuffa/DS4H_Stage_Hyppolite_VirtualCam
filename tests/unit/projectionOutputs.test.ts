@@ -9,6 +9,7 @@ import type { ScreenDetailed } from '../../src/infrastructure/browser/projection
 import { createWindowDestination, windowMessages } from '../../src/infrastructure/browser/projection/createWindowDestination';
 import { projectionProfiles } from '../../src/domain/rendering/projectionBudget';
 import { projectionLabel, showsGeneralImage } from '../../src/application/presentation/projectionPanelModel';
+import { cameraSource, generalSource } from '../../src/domain/projection/projectionSource';
 import { generalFraming } from '../../src/domain/projection/projectionFraming';
 import type { ProjectionSnapshot } from '../../src/application/commands/projectionController';
 
@@ -173,12 +174,13 @@ describe('window destination refusals (no DOM needed)', () => {
 describe('preview of the public framing', () => {
   const snapshot = (session: Partial<ProjectionSession>, previewReady = false): ProjectionSnapshot => ({
     session: { ...initialProjectionSession, ...session }, witness: session.phase === 'projecting' ? 'En projection' : 'Local uniquement',
-    framing: generalFraming(), previewReady, notice: null, moving: false, slow: false, gesture: false, profile: projectionProfiles.standard, sourcePaused: false, profileChanging: false,
+    framing: generalFraming(), previewReady, notice: null, moving: false, slow: false, gesture: false, profile: projectionProfiles.standard, sourcePaused: false, profileChanging: false, source: generalSource,
   });
   it('always shows the framing sent to the public, even without APERÇU PROJECTION', () => {
     const live = snapshot({ phase: 'projecting', destination: 'external-screen', revision: 1 });
     expect(showsGeneralImage(live)).toBe(true);
     expect(projectionLabel(live).split('\n')).toEqual(['Vue générale · FOV 60°', 'En projection']);
+    expect(projectionLabel({ ...live, source: cameraSource(3) }).split('\n')).toEqual(['C3 projetée', 'En projection']);
     expect(showsGeneralImage(snapshot({ phase: 'interrupted', destination: 'external-screen', revision: 1 }))).toBe(false);
     expect(showsGeneralImage(snapshot({ phase: 'connecting', destination: 'local-window', revision: 1 }))).toBe(false);
     expect(showsGeneralImage(snapshot({ phase: 'local', preview: true }, true))).toBe(true);

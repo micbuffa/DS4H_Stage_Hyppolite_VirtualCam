@@ -33,7 +33,7 @@ Au 15 novembre 2026, T00 à T18 sont terminées selon leurs comptes rendus. Les 
 
 - Documentation et interface en français ; identifiants du code en anglais.
 - TypeScript strict, modules ES, logique métier testable sans DOM ni moteur 3D.
-- Identifiants stables : caméras `1..9`, écrans `1..3` ; caméras d’observation et de projection hors de cette numérotation ; la projection n’est pas une source affectable aux écrans 1…3.
+- Identifiants stables : caméras `1..18` : C1…C9 au démarrage, ajout et suppression de n'importe quelle caméra par clic droit (ajout du 14 décembre 2026), écrans `1..3` ; caméras d’observation et de projection hors de cette numérotation ; la projection n’est pas une source affectable aux écrans 1…3.
 - Les changements de sélection, d'édition et de diffusion sont des commandes distinctes.
 - Chaque ressource BabylonJS a un propriétaire et un cycle de libération explicites.
 - Pour la phase transitions, compter les consommateurs d'aperçu et les ressources de rollback ; vérifier les plafonds prévus par la spécification (3 sources au repos sans aperçu, 4 pour aperçu/effet 2D, 5 pour trajet séquentiel). Aucun gel caché d'une source visible pendant un mélange.

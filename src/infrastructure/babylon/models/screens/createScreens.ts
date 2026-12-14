@@ -5,7 +5,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
-import { validateScreens } from '../../../../domain/screens/screenDefinition';
+import { screenSurfaceOffset, validateScreens } from '../../../../domain/screens/screenDefinition';
 import type { ScreenDefinition } from '../../../../domain/screens/screenDefinition';
 import { createModelGroup } from '../modelGroup';
 import { createTestPattern, patternHeight, patternWidth } from './testPattern';
@@ -27,7 +27,7 @@ export function createScreens(scene: Scene, definitions: readonly ScreenDefiniti
     frame.metadata = { category: 'concert', theme: 'screens', screenId: id };
     const surface = CreatePlane(`screen-${id}-surface`, { width, height }, scene);
     surface.parent = root;
-    surface.position.z = -0.24;
+    surface.position.z = -screenSurfaceOffset;
     surface.isPickable = false;
     surface.metadata = { category: 'video-surface', screenId: id };
     const material = group.material(`video-${id}`, '#ffffff', true);

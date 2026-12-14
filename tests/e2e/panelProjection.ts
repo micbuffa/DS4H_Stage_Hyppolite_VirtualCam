@@ -6,6 +6,30 @@ import type { Page } from '@playwright/test';
 import { galleryCommandIds, panelButtons, panelPlacement } from '../../src/domain/direction/panelLayout';
 import type { PanelButtonId } from '../../src/domain/direction/panelLayout';
 import { observerView } from '../../src/domain/cameras/observerView';
+import { overlayTransform, panelOverlay } from '../../src/domain/direction/panelOverlay';
+import type { OverlayCenter } from '../../src/domain/direction/panelOverlay';
+
+/** Default vertical FOV of the observation camera (BabylonJS ArcRotateCamera). */
+const observerFov = 0.8;
+/** CSS position of a key of the panel shown over the view (application layout). */
+export function overlayButtonPosition(id: PanelButtonId, center: OverlayCenter = panelOverlay.center, width = 1280, height = 720) {
+  const aspect = width / height, { scale, position } = overlayTransform(center, observerFov, aspect);
+  const button = panelButtons.find((entry) => entry.id === id)!;
+  const x = position[0] + button.x * scale, y = position[1] + button.y * scale, z = position[2] - 0.33 * scale, half = Math.tan(observerFov / 2);
+  return { x: (x / (z * half * aspect) + 1) / 2 * width, y: (1 - y / (z * half)) / 2 * height };
+}
+/** Where a panel key is on this page: over the view (opened first if needed) or in the concert (lab layout). */
+export async function panelPoint(page: Page, id: PanelButtonId) {
+  const state = () => page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('#renderCanvas') ?? document.querySelector('canvas')!;
+    return { mode: canvas.dataset.directorPanel ?? 'world', open: canvas.dataset.panelOpen === 'true', center: canvas.dataset.panelCenter ?? null, width: canvas.clientWidth, height: canvas.clientHeight };
+  });
+  let current = await state();
+  if (current.mode !== 'overlay') return panelButtonPosition(id);
+  if (!current.open) { await page.locator('#director-panel-open').click(); current = await state(); }
+  const center = current.center ? JSON.parse(current.center) as OverlayCenter : panelOverlay.center;
+  return overlayButtonPosition(id, center, current.width, current.height);
+}
 
 export function panelButtonPosition(id: PanelButtonId) {
   const engine = new NullEngine({ renderWidth: 1280, renderHeight: 720, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 4 });
@@ -37,7 +61,7 @@ export async function clickPanel(page: Page, id: PanelButtonId) {
     const button = page.locator(`#transition-gallery [data-panel-command="${id}"]`);
     await button.waitFor({ state: 'visible' }); await button.click({ force: true }); return;
   }
-  const point = panelButtonPosition(id); await page.mouse.click(point.x, point.y);
+  const point = await panelPoint(page, id); await page.mouse.click(point.x, point.y);
 }
 /** Attaches the named effect to the selected camera from the gallery (opened if needed). */
 export async function chooseEffect(page: Page, name: string) {

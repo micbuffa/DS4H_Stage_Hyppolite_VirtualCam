@@ -102,8 +102,9 @@ describe('general preview on the panel', () => {
       expect(panel.model().message).not.toContain('Aperçu');
       expect(panel.model().buttons.find((entry) => entry.id === 'broadcast')?.visible).toBe(true);
       const ids = createConcertTravelObstacles(undefined, undefined, false).map((obstacle) => obstacle.id);
-      expect(ids).toContain('panel');
-      for (const id of ['preview', 'preview-bridge', 'projection-preview']) expect(ids).not.toContain(id);
+      // The application panel is shown over the view: no pupitre, monitor or bridge stands in the concert.
+      for (const id of ['panel', 'preview', 'preview-bridge', 'projection-preview']) expect(ids).not.toContain(id);
+      expect(createConcertTravelObstacles().map((obstacle) => obstacle.id)).toContain('panel');
     } finally { panel.dispose(); projection.dispose(); editor.dispose(); f.director.dispose(); }
   });
 });

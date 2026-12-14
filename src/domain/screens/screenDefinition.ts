@@ -1,3 +1,6 @@
+/** The video surface lies this far in front of its screen's centre, towards the audience (−Z). */
+export const screenSurfaceOffset = 0.24;
+
 export interface ScreenDefinition {
   id: 1 | 2 | 3;
   name: string;

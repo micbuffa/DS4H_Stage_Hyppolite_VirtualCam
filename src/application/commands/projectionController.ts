@@ -14,6 +14,10 @@ import type { SourceHealth, SourcePause } from '../../domain/projection/projecti
 import { initialMeasures, measure } from '../../domain/rendering/projectionMeasures';
 import type { ProjectionMeasures } from '../../domain/rendering/projectionMeasures';
 import type { DestinationEvent, DestinationHandle, DestinationPort, GeneralViewLease, GeneralViewPort, ProjectionClock, ReconfigureResult } from '../ports/projection';
+import { cameraProjectionPose, framingRefusal, generalSource, isProjectableCamera, sameSource } from '../../domain/projection/projectionSource';
+import type { CameraDefinition, CameraId } from '../../domain/cameras/cameraDefinition';
+import type { TravelPose } from '../../domain/cameras/travelPath';
+import type { ProjectionSource } from '../../domain/projection/projectionSource';
 import { abortable } from './abortable';
 import { createMotion, isMoving, nudgeGoal, startPath, stepMotion, stopMotion } from '../../domain/projection/projectionMotion';
 import type { FramingDelta, ProjectionMotion } from '../../domain/projection/projectionMotion';
@@ -27,6 +31,8 @@ export interface ProjectionControllerOptions<T> {
   readonly timeouts?: ProjectionTimeouts;
   readonly profile?: ProjectionProfile;
   readonly general?: ProjectionFraming;
+  /** Capture cameras, to project what one of them sees (C1 excepted); without it only the general view is shown. */
+  readonly cameras?: { camera(id: CameraId): CameraDefinition | null };
 }
 export interface ProjectionSnapshot {
   readonly session: ProjectionSession;
@@ -45,6 +51,8 @@ export interface ProjectionSnapshot {
   /** The general image itself is paused (GPU loss, hidden tab, profile change). */
   readonly sourcePaused: boolean;
   readonly profileChanging: boolean;
+  /** Projected image: the framed general view, or one concert screen full frame. */
+  readonly source: ProjectionSource;
 }
 export type ProjectionResult = { readonly ok: true } | { readonly ok: false; readonly reason: string };
 
@@ -57,8 +65,8 @@ interface PendingRequest { readonly revision: number; readonly abort: AbortContr
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Erreur de projection.';
 
 /**
- * Owns the projection session and requests. It has no access to the routes of screens 1…3, to the
- * FeedRouter or to C1…C9: framing commands and projection commands are distinct and never change the live concert.
+ * Owns the projection session and requests. It has no access to the routes of screens 1…3 nor to the
+ * FeedRouter, nor to C1…C9: framing, source and projection commands are distinct and never change the live concert.
  */
 export class ProjectionController<T> {
   private session: ProjectionSession = initialProjectionSession;
@@ -82,6 +90,7 @@ export class ProjectionController<T> {
   private previewReady = false;
   private active: ActiveDestination<T> | null = null;
   private pending: PendingRequest | null = null;
+  private source: ProjectionSource = generalSource;
   private readonly listeners = new Set<() => void>();
   private disposed = false;
 
@@ -101,7 +110,7 @@ export class ProjectionController<T> {
 
   snapshot(): ProjectionSnapshot {
     return Object.freeze({ session: this.session, witness: projectionWitness(this.session), framing: this.current, previewReady: this.previewReady, notice: this.notice,
-      moving: isMoving(this.motion), slow: this.slow, gesture: this.gestureStart !== null, profile: this.profile, sourcePaused: isSourcePaused(this.health), profileChanging: this.changing !== null });
+      moving: isMoving(this.motion), slow: this.slow, gesture: this.gestureStart !== null, profile: this.profile, sourcePaused: isSourcePaused(this.health), profileChanging: this.changing !== null, source: this.source });
   }
 
   /** Durations and counts of the projection cycle, for the T25 acceptance. */
@@ -117,6 +126,8 @@ export class ProjectionController<T> {
   /** Instant validated move (tests and adapters); a blocked move stops at the last safe framing with an explanation. */
   frame(candidate: ProjectionFraming): FramingCheck {
     this.assertUsable();
+    const refused = this.refuseFraming();
+    if (refused) return { ok: false, safe: this.current, progress: 0, reason: refused };
     const target = validateFraming(candidate, this.limits);
     const check = checkFramingPath(this.current, target, this.options.obstacles, this.limits);
     this.apply(check.ok ? target : check.safe, check.ok ? null : check.reason);
@@ -126,6 +137,7 @@ export class ProjectionController<T> {
   /** Relative, bounded change of the goal; the camera follows with damped, speed-limited motion. */
   nudge(delta: FramingDelta): void {
     this.assertUsable();
+    if (this.refuseFraming()) return;
     this.motion = nudgeGoal(this.motion, delta, this.limits);
     this.notice = null;
     this.emit();
@@ -141,6 +153,7 @@ export class ProjectionController<T> {
   /** A drag starts on the focused preview: remember its starting framing for Escape. */
   beginGesture(): void {
     this.assertUsable();
+    if (this.refuseFraming()) return;
     this.gestureStart = this.current;
     this.emit();
   }
@@ -172,9 +185,13 @@ export class ProjectionController<T> {
     if (changed) this.emit();
   }
 
-  /** VUE GÉNÉRALE: smooth return along a validated path; a blocked path keeps the framing and explains the refusal. */
+  /**
+   * VUE GÉNÉRALE: smooth return along a validated path; a blocked path keeps the framing and explains the refusal.
+   * While a camera is projected, it first gives the image back to the general camera, at its last framing.
+   */
   returnToGeneral(): FramingCheck {
     this.assertUsable();
+    if (this.source.kind !== 'general') { this.setSource(generalSource); return { ok: true }; }
     return this.travelTo(this.general, 'Retour à la vue générale refusé');
   }
 
@@ -191,10 +208,12 @@ export class ProjectionController<T> {
     if (!Number.isFinite(nowMs)) throw new Error('Horloge de projection invalide.');
     const previous = this.lastTick;
     this.lastTick = nowMs;
+    // A projected camera is followed at every frame: moved, oriented, zoomed or replaying a movement.
+    if (this.source.kind === 'camera') this.followCamera();
     if (previous === null || nowMs <= previous || !isMoving(this.motion)) return;
     const step = stepMotion(this.motion, (nowMs - previous) / 1000, { limits: this.limits, obstacles: this.options.obstacles, slow: this.slow });
     this.motion = step.motion;
-    if (step.moved) this.options.view.setPose(projectionPose(this.current, this.limits));
+    if (step.moved && this.source.kind === 'general') this.options.view.setPose(projectionPose(this.current, this.limits));
     if (step.blocked) this.notice = step.blocked;
     if (step.blocked || !isMoving(this.motion)) this.emit();
     else this.emitIfVisibleChange();
@@ -206,6 +225,73 @@ export class ProjectionController<T> {
     this.notice = started.refused ? `${refusal} : ${started.refused}` : null;
     this.emit();
     return started.refused ? { ok: false, safe: this.current, progress: 0, reason: started.refused } : { ok: true };
+  }
+
+  /* ---------- Projected source: general view or a capture camera, changeable while projecting. ---------- */
+
+  /**
+   * Chooses what the projection shows: the general view or what a capture camera sees (C1 excepted). Allowed at
+   * any time, including while projecting: the public sees a direct cut, on the same image and destination (no new
+   * pass, no new pairing). The routes of screens 1…3 and the selected camera are never changed.
+   */
+  setSource(source: ProjectionSource): ProjectionResult {
+    this.assertUsable();
+    if (sameSource(source, this.source)) return { ok: true };
+    if (source.kind === 'camera' && (!isProjectableCamera(source.id) || !this.sourcePose(source))) {
+      const reason = isProjectableCamera(source.id) ? `C${source.id} indisponible pour la projection.` : 'C1 n’est pas proposée pour la projection.';
+      this.notice = reason; this.emit();
+      return { ok: false, reason };
+    }
+    // The general framing stops where it is and is found again when the general view comes back.
+    this.motion = stopMotion(this.motion);
+    this.gestureStart = null;
+    this.source = source;
+    // The label names the projected source; the witness « En projection » stays visible.
+    this.notice = null;
+    this.showSource();
+    this.emit();
+    return { ok: true };
+  }
+
+  private showSource(): void {
+    const source = this.source;
+    if (source.kind === 'general') { this.cameraPoseKey = null; this.options.view.setPose(projectionPose(this.current, this.limits)); return; }
+    const pose = this.sourcePose(source);
+    if (pose) this.showCameraPose(pose);
+  }
+
+  /** Last pose given for a projected camera: the view is only touched when the camera actually moved. */
+  private cameraPoseKey: string | null = null;
+  private showCameraPose(pose: TravelPose): void {
+    const key = JSON.stringify(pose);
+    if (key === this.cameraPoseKey) return;
+    this.cameraPoseKey = key;
+    this.options.view.setPose(pose);
+  }
+
+  /** The projection camera takes the pose and optics of the projected camera. */
+  private sourcePose(source: ProjectionSource): TravelPose | null {
+    if (source.kind !== 'camera') return null;
+    const camera = this.options.cameras?.camera(source.id) ?? null;
+    return camera ? cameraProjectionPose(camera) : null;
+  }
+
+  /** Follows the projected camera; if it disappeared, the image goes back to the general view. */
+  private followCamera(): void {
+    const source = this.source;
+    const pose = this.sourcePose(source);
+    if (pose) { this.showCameraPose(pose); return; }
+    this.source = generalSource;
+    this.showSource();
+    this.notice = `C${source.kind === 'camera' ? source.id : ''} indisponible : retour à la vue générale.`;
+    this.emit();
+  }
+
+  /** Framing moves only the general camera: refused, with an explanation, while a camera is projected. */
+  private refuseFraming(): string | null {
+    const reason = framingRefusal(this.source);
+    if (reason) { this.notice = reason; this.emit(); }
+    return reason;
   }
 
   /* ---------- Dedicated preview: a consumer of the same general image. ---------- */
@@ -531,7 +617,7 @@ export class ProjectionController<T> {
   private apply(framing: ProjectionFraming, notice: string | null): void {
     this.motion = createMotion(framing, this.limits);
     this.notice = notice;
-    this.options.view.setPose(projectionPose(framing, this.limits));
+    if (this.source.kind === 'general') this.options.view.setPose(projectionPose(framing, this.limits));
     this.emit();
   }
 

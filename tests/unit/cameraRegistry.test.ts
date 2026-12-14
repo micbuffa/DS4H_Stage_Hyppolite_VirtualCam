@@ -16,7 +16,7 @@ describe('camera registry', () => {
     definitions.forEach((camera) => expect(() => validateCamera(camera)).not.toThrow());
     expect(registry().snapshot().selectedId).toBe(1);
   });
-  it.each([0, 10, -1, 1.5, NaN, Infinity])('refuses invalid selection %s without changing state', (id) => {
+  it.each([0, 19, -1, 1.5, NaN, Infinity])('refuses invalid selection %s without changing state', (id) => {
     const cameras = registry();
     const before = cameras.snapshot();
     expect(() => cameras.select(id)).toThrow('Identifiant');

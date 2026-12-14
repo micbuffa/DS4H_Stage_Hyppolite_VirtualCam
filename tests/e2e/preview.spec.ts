@@ -119,7 +119,8 @@ test('shows neither the off-air monitor nor the public image board in the régie
   for (const id of ['preview-toggle', 'preview-test', 'projection-preview'] as const) await clickPanel(page, id);
   await expect(page.locator('#projection-status')).toHaveText('Local uniquement');
   await expect(page.locator('#preview-status')).toHaveCount(0);
-  // Projection stays available from the side panel.
+  // Projection stays available from the side panel (folded at launch).
+  await page.locator('#state-details summary').click();
   const [popup] = await Promise.all([page.waitForEvent('popup'), page.locator('[data-projection-output="toggle"]').click()]);
   await expect(popup.locator('#wait')).toBeHidden({ timeout: 30000 });
   await page.locator('[data-projection-output="toggle"]').click();
