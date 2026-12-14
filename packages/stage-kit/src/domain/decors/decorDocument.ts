@@ -4,6 +4,8 @@ import { validateAudience } from './audienceDefinition';
 import type { AudienceDefinition } from './audienceDefinition';
 import { validateTextures, MAX_DOCUMENT_BYTES } from './textureDefinition';
 import type { TextureDefinition } from './textureDefinition';
+import {validateEnvironment,defaultEnvironment} from './environmentDefinition';
+import type {EnvironmentDefinition} from './environmentDefinition';
 
 export const catalog = {
   neon_arch: 'Portail néon', led_ring: 'Anneau lumineux', crystals: 'Cristaux facettés',
@@ -22,6 +24,7 @@ export interface DecorDocument {
   format: 'aya-decors'; version: 1; preset: StagePreset; floor: 'dark' | 'wood';
   objects: DecorObject[];
   audience?: AudienceDefinition; textures?: TextureDefinition[]; floorTextureId?: string;
+  environment?:EnvironmentDefinition;
 }
 export function newObject(kind: DecorKind, id: string): DecorObject {
   if (!Object.hasOwn(catalog, kind) || !id) throw new Error('Type ou identifiant de décor invalide.');
@@ -38,6 +41,7 @@ export function validateDocument(value: unknown): DecorDocument {
   const textures=doc.textures===undefined?[]:validateTextures(doc.textures);
   const textureIds=new Set(textures.map(t=>t.id));
   if(doc.audience!==undefined)validateAudience(doc.audience);
+  if(doc.environment!==undefined)validateEnvironment(doc.environment);
   if(doc.floorTextureId!==undefined&&!textureIds.has(doc.floorTextureId))throw new Error('Texture du plateau introuvable.');
   for (const obj of doc.objects) {
     if (!obj || typeof obj !== 'object' || !Object.hasOwn(catalog, obj.kind) ||
@@ -72,7 +76,7 @@ export function createPreset(preset: DecorDocument['preset']): DecorDocument {
   if(preset==='diamond')for(const [i,x] of[-13,13].entries()){
     const crystal=newObject('crystals','auto-prism-'+i);crystal.position=[x,0,10];crystal.color='#e2b9ff';objects.push(crystal);
   }
-  return { format: 'aya-decors', version: 1, preset, floor: 'dark', objects };
+  return { format: 'aya-decors', version: 1, preset, floor: 'dark', objects,environment:{...defaultEnvironment} };
 }
 export function duplicateObject(doc: DecorDocument, id: string, newId: string): DecorDocument {
   const next = validateDocument(doc);

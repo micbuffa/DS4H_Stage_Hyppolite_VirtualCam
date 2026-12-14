@@ -3,8 +3,7 @@ import '@babylonjs/core/Culling/ray';
 import { mergeStaticDecor } from '../models/decors/mergeStaticDecor';
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Scene } from '@babylonjs/core/scene';
-import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
-import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { GizmoManager } from '@babylonjs/core/Gizmos/gizmoManager';
@@ -19,6 +18,9 @@ import { createSurfaceTexture } from '../../../../packages/stage-kit/src/infrast
 import type { DecorDocument, DecorObject } from '../../../domain/decors/decorDocument';
 import type { DecorCallbacks, DecorRenderer, DecorTool } from '../../../application/ports/decorRenderer';
 import { watchSceneReadiness } from './watchSceneReadiness';
+import {createConcertEnvironment,qualityBudget} from '../../../../packages/stage-kit/src';
+import { createDecorVR } from '../xr/createDecorVR';
+import { catalog } from '../../../domain/decors/decorDocument';
 
 export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCallbacks): DecorRenderer {
   const engine=new Engine(canvas,true,{stencil:true,preserveDrawingBuffer:true});
@@ -27,12 +29,10 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
   scene.skipPointerMovePicking=true;
   let awakeUntil=performance.now()+2000;
   const wake=()=>{awakeUntil=performance.now()+1200;};
-  scene.clearColor=new Color4(0.035,0.052,0.085,1);
+  const environment=createConcertEnvironment(scene);
   const camera=createObserver(scene);
   const resetView=()=>{camera.setTarget(new Vector3(0,4,7));camera.alpha=-Math.PI/2-0.16;camera.beta=1.23;camera.radius=46;};
   resetView();camera.attachControl(canvas,false);
-  const ambient=new HemisphericLight('decor-ambient',Vector3.Up(),scene);ambient.intensity=0.8;
-  ambient.groundColor=Color3.FromHexString('#1d2535');
   let stage:ReturnType<typeof createStage> | undefined;
   let band:ReturnType<typeof createBand> | undefined;
   let audience:ReturnType<typeof createDecorAudience>|undefined;
@@ -44,16 +44,16 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
   manager.positionGizmoEnabled=true;manager.rotationGizmoEnabled=true;manager.scaleGizmoEnabled=true;
   const gizmos=[manager.gizmos.positionGizmo!,manager.gizmos.rotationGizmo!,manager.gizmos.scaleGizmo!];
   manager.gizmos.positionGizmo!.updateGizmoRotationToMatchAttachedMesh=false;
-  let current:DecorDocument | undefined, selected:string | undefined, tool:DecorTool='move', dragging=false;
+  let current:DecorDocument | undefined, selected:string | undefined, tool:DecorTool='move', dragging=false, immersive=false;
   const enableTool=()=>{
-    manager.positionGizmoEnabled=tool==='move';manager.rotationGizmoEnabled=tool==='rotate';manager.scaleGizmoEnabled=tool==='scale';
-    manager.attachToNode(selected ? objects.get(selected)?.root ?? null : null);
+    manager.positionGizmoEnabled=!immersive&&tool==='move';manager.rotationGizmoEnabled=!immersive&&tool==='rotate';manager.scaleGizmoEnabled=!immersive&&tool==='scale';
+    manager.attachToNode(!immersive&&selected ? objects.get(selected)?.root ?? null : null);
   };
   const restore=()=>{
     dragging=false;
     const original=current?.objects.find(o=>o.id===selected);
     if(original)objects.get(original.id)?.update(original);
-    manager.attachToNode(null);enableTool();camera.attachControl(canvas,false);
+    manager.attachToNode(null);enableTool();if(!immersive)camera.attachControl(canvas,false);
   };
   for(const gizmo of gizmos) {
     gizmo.onDragStartObservable.add(()=>{dragging=true;camera.detachControl();});
@@ -70,6 +70,7 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
   }
   scene.onPointerObservable.add(info=>{
     if(info.type!==PointerEventTypes.POINTERTAP || dragging)return;
+    if(info.pickInfo?.pickedMesh?.metadata?.vrUI)return;
     const id=info.pickInfo?.pickedMesh?.metadata?.decorId;
     callbacks.select(typeof id==='string' ? id : undefined);
   });
@@ -77,25 +78,34 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
   window.addEventListener('blur',()=>{if(dragging)restore();},options);
   canvas.addEventListener('pointercancel',()=>{if(dragging)restore();},options);
   window.addEventListener('keydown',event=>{if(event.key==='Escape'){restore();callbacks.select(undefined);}},options);
-  const resize=()=>{engine.setHardwareScalingLevel(1/Math.min(window.devicePixelRatio||1,1.5));engine.resize();};
+  const resize=()=>{engine.setHardwareScalingLevel(1/Math.min(window.devicePixelRatio||1,qualityBudget(environment.settings.quality).pixelRatio));engine.resize();};
   window.addEventListener('resize',resize,options);
   const readiness=watchSceneReadiness(scene);
+  const vr=createDecorVR(scene,camera,canvas,readiness.ready,active=>{
+    immersive=active;
+    // The XR compositor sets its own cadence; idle rendering and the desktop FPS cap must be disabled.
+    engine.maxFPS=active?undefined:qualityBudget(environment.settings.quality).maxFPS;
+    enableTool();wake();
+  });
   let firstFrame=false;
   void readiness.ready.then(()=>{firstFrame=true;wake();}).catch(()=>undefined);
   for(const event of ['pointerdown','pointermove','pointerup','wheel','input','change','keydown'])window.addEventListener(event,wake,{...options,capture:true,passive:true});
-  engine.runRenderLoop(()=>{if(!firstFrame || dragging || performance.now()<awakeUntil || !scene.isReady())scene.render();});
+  engine.runRenderLoop(()=>{if(immersive || !firstFrame || dragging || performance.now()<awakeUntil || !scene.isReady())scene.render();});
   resize();
   let disposed=false;
   return {
-    ready:readiness.ready,resetView(){wake();resetView();},
+    ready:readiness.ready,vr:vr.session,resetView(){wake();resetView();},
     captureThumbnail(asset) { return captureStageThumbnail(engine,asset); },
     sync(document) {
       wake();
       if(dragging)restore();
+      environment.update(document.environment);engine.maxFPS=immersive?undefined:qualityBudget(environment.settings.quality).maxFPS;
+      if(current?.environment?.quality!==document.environment?.quality)resize();
       if(!current || current.preset!==document.preset) {
         stage?.dispose();band?.dispose();
         const layout=getStageLayout(document.preset);
         stage=createStage(scene,layout);band=createBand(scene,layout);
+        stage.root.getChildMeshes().filter(mesh=>mesh.name==='festival-ground').forEach(mesh=>mesh.dispose());
         mergeStaticDecor(stage.root);mergeStaticDecor(band.root);
         const material=stage.root.getChildMeshes().map(m=>m.material).find(m=>m instanceof StandardMaterial&&m.name==='stage-deck') as StandardMaterial|undefined;
         floorSurface=material?createSurfaceTexture(scene,material,id=>current?.textures?.find(t=>t.id===id),texture=>stage!.ownTexture(texture)):undefined;
@@ -120,12 +130,13 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
     },
     select(id,newTool) {
       wake();if(dragging)restore();selected=id;tool=newTool;enableTool();
+      const object=current?.objects.find(o=>o.id===id);vr.select(object?catalog[object.kind]:undefined);
       for(const [key,obj]of objects)for(const mesh of obj.root.getChildMeshes())mesh.showBoundingBox=key===id && mesh.isPickable;
     },
     dispose() {
       if(disposed)return;disposed=true;controller.abort();readiness.dispose();
-      engine.stopRenderLoop();manager.dispose();objects.forEach(o=>o.dispose());
-      band?.dispose();stage?.dispose();audience?.dispose();scene.dispose();engine.dispose();
+      vr.session.dispose();engine.stopRenderLoop();manager.dispose();objects.forEach(o=>o.dispose());
+      band?.dispose();stage?.dispose();audience?.dispose();environment.dispose();scene.dispose();engine.dispose();
     },
   };
 }

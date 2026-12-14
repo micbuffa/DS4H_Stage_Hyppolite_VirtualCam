@@ -1,0 +1,20 @@
+import { test,expect } from '@playwright/test';
+test('version compilée sous le chemin Hyppolite, sauvegarde et aide VR sur PC',async({page},info)=>{
+  test.skip(!info.config.metadata.pagesDeployment,'Ce parcours utilise le serveur du build Pages.');
+  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.addInitScript(()=>Object.defineProperty(navigator,'xr',{value:undefined,configurable:true}));
+  await page.goto('./');
+  await expect(page).toHaveURL(/\/DS4H_Stage_Hyppolite_VirtualCam\/site\/decors\.html$/);
+  await expect(page.locator('#decor-status')).toContainText('Prêt',{timeout:90000});
+  await page.locator('#save').click();
+  await expect(page.locator('#action-notice')).toContainText('Projet enregistré');
+  await page.screenshot({path:info.outputPath('pages-sauvegarde.png')});
+  await page.locator('#action-notice').getByRole('button',{name:'Fermer',exact:true}).click();
+  await page.locator('#enter-vr').click();
+  await expect(page.locator('#vr-help')).toBeVisible();
+  await page.screenshot({path:info.outputPath('pages-vr-ordinateur.png')});
+  await page.getByRole('button',{name:'Continuer sur ordinateur'}).click();
+  await page.getByRole('link',{name:'Laboratoire caméras'}).click();
+  await expect(page).toHaveURL(/\/site\/index\.html$/);
+  expect(errors).toEqual([]);
+});

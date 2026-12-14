@@ -16,3 +16,17 @@ export function cameraLabelPosition(id: number) {
     return { x: pixel.x, y: pixel.y };
   } finally { scene.dispose(); engine.dispose(); }
 }
+
+/** Project a point on the visible X handle, rather than depending on toolbar pixel heights. */
+export function decorHandlePosition(position: number[], width: number, height: number) {
+  const engine=new NullEngine({renderWidth:width,renderHeight:height,textureSize:512,deterministicLockstep:false,lockstepMaxSteps:4});
+  const scene=new Scene(engine);
+  try {
+    const observer=new ArcRotateCamera('decor-observer',observerView.alpha,observerView.beta,observerView.radius,Vector3.FromArray(observerView.target),scene);
+    observer.setTarget(new Vector3(0,4,7));observer.alpha=-Math.PI/2-.16;observer.beta=1.23;observer.radius=46;
+    observer.setTarget(new Vector3(0,4,10));observer.radius=46;
+    const target=Vector3.FromArray(position).addInPlaceFromFloats(2,0,0);
+    const point=Vector3.Project(target,Matrix.Identity(),observer.getViewMatrix().multiply(observer.getProjectionMatrix()),observer.viewport.toGlobal(width,height));
+    return {x:point.x,y:point.y};
+  }finally{scene.dispose();engine.dispose();}
+}

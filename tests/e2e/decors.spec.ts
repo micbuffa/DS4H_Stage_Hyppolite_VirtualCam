@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createPreset, parseDocument } from '../../src/domain/decors/decorDocument';
+import { decorHandlePosition } from './cameraProjection';
+import { readFile } from 'node:fs/promises';
 test.beforeEach(async({page})=>{
  await page.goto('/decors.html',{waitUntil:'domcontentloaded'});
  await expect(page.locator('#decor-status')).toContainText('Prêt',{timeout:55000});
@@ -23,6 +25,16 @@ test('modifier, dupliquer, sauvegarder et restaurer après rechargement',async({
  await page.locator('#duplicate').click();
  await expect(page.locator('#position0')).toHaveValue('11');
  await page.locator('#save').click();
+ await expect(page.locator('#action-notice')).toBeVisible();
+ await expect(page.locator('#action-notice')).toContainText('Projet enregistré');
+ await expect(page.locator('#action-notice')).toBeInViewport();
+ const copy=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Télécharger une copie JSON'}).click();
+ const copiedPath=await(await copy).path();expect(copiedPath).not.toBeNull();
+ const exported=parseDocument(await readFile(copiedPath!,'utf8'));
+ expect(exported.objects.at(-1)?.position[0]).toBe(11);
+ await page.locator('#action-notice').getByRole('button',{name:'Fermer',exact:true}).click();
+ await expect(page.locator('#action-notice')).toBeHidden();
  await page.reload({waitUntil:'domcontentloaded'});await expect(page.locator('#decor-status')).toContainText('Prêt',{timeout:55000});
  await page.locator('#restore').click();await expect(page.locator('#objects option')).toHaveCount(8);
  await page.locator('#objects').selectOption({index:7});
@@ -60,8 +72,9 @@ test('déplacement réel avec le gizmo et désélection par Échap',async({page}
  const initial=await page.locator('#position0').inputValue();
  const canvas=await page.locator('#decor-canvas').boundingBox();
  expect(canvas).not.toBeNull();
- // Coordinates correspond to the X handle in the reviewed 1440px desktop view.
- const x=canvas!.x+170,y=canvas!.y+353;
+ const position=await Promise.all([0,1,2].map(axis=>page.locator('#position'+axis).inputValue().then(Number)));
+ const handle=decorHandlePosition(position,canvas!.width,canvas!.height);
+ const x=canvas!.x+handle.x,y=canvas!.y+handle.y;
  await page.mouse.move(x,y);await page.mouse.down();
  await page.mouse.move(x+65,y,{steps:2});await page.mouse.up();
  await expect(page.locator('#position0')).not.toHaveValue(initial);
@@ -71,4 +84,19 @@ test('déplacement réel avec le gizmo et désélection par Échap',async({page}
  await expect(page.locator('#selection-name')).toHaveText('Aucun décor sélectionné');
  await page.locator('#objects').selectOption('screen-0');
  await expect(page.locator('#position0')).toHaveValue(committed);
+});
+
+test('échec du stockage : message visible et copie JSON disponible',async({page})=>{
+ await page.addInitScript(()=>{IDBObjectStore.prototype.put=function(){throw new DOMException('Quota de stockage atteint','QuotaExceededError');};});
+ await page.reload({waitUntil:'domcontentloaded'});
+ await expect(page.locator('#decor-status')).toContainText('Prêt',{timeout:55000});
+ await page.locator('[data-add="plant"]').click();
+ await page.locator('#save').click();
+ await expect(page.locator('#action-notice')).toContainText('Sauvegarde locale impossible');
+ await expect(page.locator('#action-notice')).toContainText('Quota de stockage atteint');
+ await expect(page.locator('#action-notice')).toHaveAttribute('data-state','error');
+ await expect(page.locator('#save')).toBeEnabled();
+ const copy=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Télécharger mon projet JSON'}).click();
+ expect((await copy).suggestedFilename()).toBe('aya-projet.json');
 });

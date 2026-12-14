@@ -4,13 +4,15 @@ import type { DecorDocument, DecorKind, DecorObject } from '../domain/decors/dec
 import type { DecorTool } from '../application/ports/decorRenderer';
 import { createDecorRuntime } from '../infrastructure/babylon/engine/createDecorRuntime';
 import { attachDecorExtensions } from './attachDecorExtensions';
+import { attachVRControls } from './attachVRControls';
 
 export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) {
   let document=createPreset('festival'), selected:string|undefined, tool:DecorTool='move';
   const history=createHistory(document);
   const abort=new AbortController();
   const find=<T extends HTMLElement>(id:string)=>host.querySelector<T>('#'+id)!;
-  const message=(text:string,error=false)=>{const el=find('decor-status');el.textContent=text;el.dataset.state=error?'error':'ready';};
+  let notifyError: (message:string)=>void=()=>{};
+  const message=(text:string,error=false)=>{const el=find('decor-status');el.textContent=text;el.dataset.state=error?'error':'ready';if(error)notifyError(text);};
   const protect=(fn:()=>void)=>{try{fn();}catch(e){runtime.sync(document);render();message(e instanceof Error?e.message:'Erreur inattendue.',true);}};
   const update=(next:DecorDocument,text?:string,record=true)=>{
     const valid=validateDocument(next);if(record)history.record(valid);
@@ -51,6 +53,8 @@ export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) 
   });
   const extensions=attachDecorExtensions(host,{document:()=>document,selected:()=>selected,update,change,message,
     thumbnail:async asset=>{await runtime.ready;return runtime.captureThumbnail(asset);}},abort.signal);
+  attachVRControls(host,runtime.vr,abort.signal);
+  notifyError=extensions.notifyError;
   const listen=(id:string,event:string,fn:()=>void)=>find(id).addEventListener(event,()=>protect(fn),{signal:abort.signal});
   host.querySelectorAll<HTMLButtonElement>('[data-add]').forEach(button=>button.addEventListener('click',()=>protect(()=>{
     const next=structuredClone(document),o=newObject(button.dataset.add as DecorKind,crypto.randomUUID());

@@ -15,9 +15,11 @@ export function createModelGroup(scene: Scene, name: string) {
       const material = new StandardMaterial(`${name}-${label}`, scene);
       material.diffuseColor = Color3.FromHexString(color);
       material.specularColor.setAll(0.12);
+      material.maxSimultaneousLights=6;
       if (emissive) {
         material.disableLighting = true;
         material.emissiveColor = material.diffuseColor;
+        material.metadata={concertGlow:true};
       }
       materials.push(material);
       return material;

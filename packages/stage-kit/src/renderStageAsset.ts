@@ -11,10 +11,14 @@ import { mergeStaticDecor } from './infrastructure/babylon/models/decors/mergeSt
 import { validateStageAsset } from './stageAsset';
 import type { StageAsset } from './stageAsset';
 import { createSurfaceTexture } from './infrastructure/babylon/models/decors/surfaceTexture';
+import {HemisphericLight} from '@babylonjs/core/Lights/hemisphericLight';
+import {DirectionalLight} from '@babylonjs/core/Lights/directionalLight';
+import {Vector3} from '@babylonjs/core/Maths/math.vector';
+import {environmentOf,environmentPalette} from './domain/decors/environmentDefinition';
 
 /** Builds meters, Y up, origin at the center of the deck on ground level.
  * Owns its meshes/materials/lights, never the host engine/camera/world floor. */
-export function renderStageAsset(scene: Scene, value: StageAsset) {
+export function renderStageAsset(scene: Scene, value: StageAsset,options:{lighting?:boolean}={}) {
   const asset = validateStageAsset(value);
   const root = new TransformNode('wam-stage-' + asset.name, scene);
   const content = new TransformNode('stage-content', scene);
@@ -29,6 +33,14 @@ export function renderStageAsset(scene: Scene, value: StageAsset) {
     root.dispose();
   };
   try {
+    const palette=environmentPalette(environmentOf(asset.content.environment).mode),brightness=environmentOf(asset.content.environment).brightness;
+    const modelLights=[];
+    if(options.lighting!==false){
+      const fill=new HemisphericLight('stage-local-fill',Vector3.Up(),scene);fill.parent=root;
+      fill.intensity=palette.hemisphere*brightness;fill.diffuse=Color3.FromHexString(palette.ambient);fill.groundColor=Color3.FromHexString(palette.bounce);
+      const key=new DirectionalLight('stage-local-key',new Vector3(.3,-1,.3),scene);key.parent=root;key.intensity=palette.key*brightness;key.diffuse=Color3.FromHexString(palette.sun);
+      owned.push(fill,key);modelLights.push(fill,key);
+    }
     const layout = getStageLayout(asset.content.preset);
     if(asset.version===1||asset.include.stage) {
     const stage = createStage(scene, layout);
@@ -61,6 +73,7 @@ export function renderStageAsset(scene: Scene, value: StageAsset) {
     root.computeWorldMatrix(true);
     const meshes = root.getChildMeshes().filter(mesh => !mesh.name.endsWith('-beam') && mesh.isVisible);
     meshes.forEach(mesh => mesh.computeWorldMatrix(true));
+    modelLights.forEach(light=>{light.includedOnlyMeshes=meshes;});
     return { root, meshes, dispose };
   } catch (error) { dispose(); throw error; }
 }

@@ -127,6 +127,46 @@ Validation : tests unitaires des schémas, compositions, public et limites ; tes
 
 Résultats : 218 tests dans la suite complète, puis quatre tests d’erreur du stockage ; deux recettes navigateur atelier et deux recettes WAM. La restauration dans une nouvelle session temporaire est vérifiée avec une vraie texture. Les instruments existants sont préservés et une image corrompue est rejetée avant suppression du décor courant. Voir ../validation/AYA_DECORS_COMPOSITIONS_PC.md.
 
-## T12 [CURRENT] - Recette matériel et validation du tuteur
+## T12 - Recette matériel et validation du tuteur (matériel attendu)
 
 Non commencée sur casque : présenter les exports et la sauvegarde locale à M. Buffa, puis réaliser T10 sur Meta Quest. Confirmer les budgets de rendu et la priorité des ports audio (T8). Les effets réactifs au son et la sauvegarde partagée du graphe musical restent des travaux distincts.
+
+## T13a [DONE] - Ambiances et lisibilité du concert
+
+Demande explicite d’Aya du 13 décembre : réaliser les propositions de nouveaux décors et d’ergonomie, rendre les éclairages plus lisibles, ajouter jour/nuit/sunset, gazon/jardin et davantage d’options.
+
+Étape active : contrat portable des ambiances, éclairage de remplissage et terrain procédural partagé. Tests : conservation du réglage à l’export, refus des valeurs invalides, nettoyage des ressources et captures comparables jour/nuit/sunset.
+
+Réalisé : jour, sunset, nuit avec remplissage lisible ; terrain gazon, jardin, esplanade, sable et neige ; qualité économique/équilibrée/détaillée. Données conservées dans le JSON, même bibliothèque pour le visualiseur et les rendus WAM. Validation : 11 tests unitaires, deux tests d’intégration de construction/nettoyage, une recette navigateur avec trois captures et export, TypeScript réussi. Les images ont été examinées et l’éclairage équilibré pour éviter un terrain surexposé.
+
+## T13vr [DONE] - Bouton VR dans l’atelier (validation PC en émulation, 14 décembre)
+
+Demande explicite d’Aya : entrer directement dans le décor courant depuis un bouton VR, avec le casque. Cette extension autorisée dépasse le périmètre desktop initial ; elle ne remplace pas l’intégration WAM.
+
+Critères : bouton préparé avant le clic, détection WebXR et origine sécurisée, message sans casque/refus, même scène à l’échelle réelle, contrôleurs et téléportation, panneau de retour spatial, restauration du bureau sans perte. Pendant la VR, rendre en continu à la cadence du casque ; au retour rétablir les gizmos et la cadence desktop. Aucun émulateur dans le build livré.
+
+Validation : huit tests de gestion de session ; suite complète 243 tests ; trois recettes navigateur avec IWER (absence de casque, refus d’autorisation, deux yeux, rendu continu après inactivité, sélection contrôleur, retour spatial et sortie du navigateur, deux entrées/sorties sans perte). Les cinq recettes de bureau sont vérifiées, dont le déplacement réel avec le gizmo après remplacement d’une ancienne coordonnée fixe par une projection. TypeScript, lint et build réussis ; IWER absent des fichiers livrés. La vérification matérielle Quest reste T12. Voir VR_ATELIER.md et ../validation/AYA_VR_ATELIER.md.
+
+## T14 [CURRENT] - Publication Pages dans Hyppolite (14 décembre)
+
+Demande explicite : conserver la publication dans le dépôt de M. Buffa et la branche Aya. Construire les trois entrées avec des chemins relatifs, préparer `docs/site` et une entrée `docs/index.html`, puis publier les sources et les fichiers compilés sur `aya-scene-et-decore`. Vérifier le build sous un chemin de dépôt, la sauvegarde visible et l’aide VR sur ordinateur.
+
+L’activation de Pages n’est pas comprise dans la validation locale : la rubrique est désactivée et Aya n’a pas les droits d’administration du dépôt. Après publication des fichiers, M. Buffa devra sélectionner **Deploy from a branch → aya-scene-et-decore → /docs**. Ne pas annoncer le site en ligne avant vérification. Voir DEPLOIEMENT_GITHUB_PAGES.md.
+
+Retour utilisateur traité : confirmation de sauvegarde visible avec téléchargement JSON et copie de secours en cas d’erreur ; bouton VR cliquable sur ordinateur pour ouvrir les explications, sans simuler une immersion réelle. Les erreurs asynchrones ne restent plus uniquement sous le canvas.
+
+## T13b - Bibliothèque étendue et scénographies
+
+Scènes hexagonale, en U et double ; gradins, toit de voiles, théâtre, tunnel lumineux, boule à facettes, enceintes suspendues, retours de scène, flight cases, chemins de câbles, dôme étoilé et planètes. Trois ensembles : festival plein air, théâtre de nuit, station orbitale. Géométrie procédurale, paramètres bornés et export de chaque élément.
+
+## T13c - Composition et personnalisation
+
+Sélection multiple, groupes, duplication, grille et verrouillage d’axes ; vues dessus/face/côté et cadrage ; noms, masquage et verrouillage ; matières ; réglages de qualité et mesures. Vérifier les gestes, l’annulation atomique et le rechargement.
+
+## T13d - Éclairage animé et branchements musicaux
+
+Ambiances enregistrables, transitions, animation légère et réactivité à un véritable signal audio ; prévisualisation sur fichier local dans l’atelier, connecteurs audio/MIDI réels via les API existantes dans WAM. Aucun signal simulé présenté comme de la musique analysée ; préserver les instruments et connexions existants.
+
+## T13e - Intégration et démonstration
+
+Mettre les nouveautés dans le catalogue WAM, conserver la compatibilité des anciens JSON, tester la sauvegarde/restauration et les builds, produire des captures et une démo de la version enrichie. La validation matérielle Meta Quest reste T12 ; aucune performance XR promise après une recette PC.

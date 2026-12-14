@@ -11,6 +11,9 @@ import type { creativeKits } from '../../packages/stage-kit/src/domain/decors/cr
 import { createLocalStore } from '../../packages/stage-kit/src/browser/localStore';
 import { loadDecor } from '../infrastructure/persistence/decorStorage';
 import { importTexture,decodeTexture } from '../infrastructure/persistence/importTexture';
+import {attachEnvironmentControls} from './attachEnvironmentControls';
+import { createActionNotice } from './createActionNotice';
+import { serializeDocument } from '../domain/decors/decorDocument';
 
 interface EditorAccess {
   document():DecorDocument; selected():string|undefined;
@@ -18,9 +21,11 @@ interface EditorAccess {
   message(message:string,error?:boolean):void; thumbnail(asset:StageAsset):Promise<string>;
 }
 export function attachDecorExtensions(host:HTMLElement,access:EditorAccess,signal:AbortSignal) {
+  const environment=attachEnvironmentControls(host,access,signal);
   const find=<T extends HTMLElement>(id:string)=>host.querySelector<T>('#'+id)!;
   const projects=createLocalStore('aya-concert-projects',validateDocument);
   const library=createLocalStore('aya-concert-library',validateStageAsset);
+  const notice=createActionNotice(host,signal);
   let members:Set<string>|undefined;
   const run=(task:()=>Promise<unknown>)=>{void task().catch(error=>access.message(error instanceof Error?error.message:String(error),true));};
   const on=(id:string,event:string,fn:()=>void)=>find(id).addEventListener(event,fn,{signal});
@@ -65,7 +70,24 @@ export function attachDecorExtensions(host:HTMLElement,access:EditorAccess,signa
       }
     }finally{button.disabled=false;}
   }));
-  on('save','click',()=>run(async()=>{await projects.put('current',access.document());access.message('Projet et textures enregistrés sur cet ordinateur.');}));
+  on('save','click',()=>{
+    const button=find<HTMLButtonElement>('save');if(button.disabled)return;
+    const snapshot=structuredClone(access.document());
+    button.disabled=true;button.textContent='Enregistrement…';
+    notice.show('Enregistrement en cours','Conservation du projet dans ce navigateur…');
+    void projects.put('current',snapshot).then(()=>{
+      if(signal.aborted)return;
+      access.message('Projet et textures enregistrés sur cet ordinateur.');
+      notice.show('✓ Projet enregistré',
+        'La sauvegarde est conservée dans ce navigateur. Cliquez sur Restaurer pour la retrouver. Pour garder un fichier sur votre ordinateur, téléchargez une copie JSON.',
+        {actions:[{label:'Télécharger une copie JSON',run:()=>download(serializeDocument(snapshot),'aya-projet.json')}]});
+    }).catch(error=>{
+      if(signal.aborted)return;
+      const message=error instanceof Error?error.message:String(error);access.message(message,true);
+      notice.show('Sauvegarde locale impossible',message+' Vous pouvez conserver votre travail dans un fichier JSON.',
+        {error:true,actions:[{label:'Télécharger mon projet JSON',run:()=>download(serializeDocument(snapshot),'aya-projet.json')}]});
+    }).finally(()=>{button.disabled=false;button.textContent='Enregistrer';});
+  });
   on('restore','click',()=>run(async()=>{access.update((await projects.get('current'))??loadDecor(localStorage),'Projet restauré.');}));
   on('import','change',()=>run(async()=>{
     const input=find<HTMLInputElement>('import'),file=input.files?.[0];if(!file)return;
@@ -103,6 +125,7 @@ export function attachDecorExtensions(host:HTMLElement,access:EditorAccess,signa
   on('assembly-members','change',()=>{members=new Set([...find('assembly-members').querySelectorAll<HTMLInputElement>('input:checked')].map(e=>e.value));});
   on('export-scope','change',()=>render());
   function render(){
+    environment.render();
     const document=access.document(),selected=document.objects.find(o=>o.id===access.selected()),audience=document.audience??defaultAudience;
     for(const [id,value] of Object.entries({'audience-layout':audience.layout,'audience-count':audience.count,'audience-radius':audience.radius,'audience-spacing':audience.spacing,'audience-color':audience.color}))find<HTMLInputElement>(id).value=String(value);
     for(const [id,value] of [['object-texture',selected?.textureId],['floor-texture',document.floorTextureId]] as const){
@@ -114,5 +137,5 @@ export function attachDecorExtensions(host:HTMLElement,access:EditorAccess,signa
     document.objects.forEach((object,i)=>{const label=window.document.createElement('label'),input=window.document.createElement('input');input.type='checkbox';input.value=object.id;input.checked=!members||members.has(object.id);label.append(input,' '+(i+1)+'. '+catalog[object.kind]);list.append(label);});
   }
   run(refreshLibrary);
-  return {render};
+  return {render,notifyError(message:string){notice.show('Une action n’a pas abouti',message,{error:true});}};
 }

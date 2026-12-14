@@ -1,0 +1,27 @@
+import type { Scene } from '@babylonjs/core/scene';
+import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
+import { AdvancedDynamicTexture } from '@babylonjs/gui/2D/advancedDynamicTexture';
+import { StackPanel } from '@babylonjs/gui/2D/controls/stackPanel';
+import { TextBlock } from '@babylonjs/gui/2D/controls/textBlock';
+import { Button } from '@babylonjs/gui/2D/controls/button';
+
+/** Spatial controls, since the HTML editor is outside the immersive view. */
+export function createVRPanel(scene: Scene, quit: () => void) {
+  const mesh = CreatePlane('vr-atelier-controls', { width: 1.65, height: .85 }, scene);
+  mesh.metadata = { vrUI: true };
+  const texture = AdvancedDynamicTexture.CreateForMesh(mesh, 1024, 512);
+  const stack = new StackPanel(); stack.background = '#152235'; texture.addControl(stack);
+  const title = new TextBlock('vr-title', 'ATELIER AYA'); title.height = '76px'; title.fontSize = 42; title.color = '#ddf7c5'; stack.addControl(title);
+  const help = new TextBlock('vr-help', 'Joystick : téléporter / tourner\nGâchette : sélectionner un décor');
+  help.height = '115px'; help.fontSize = 30; help.color = '#ffffff'; stack.addControl(help);
+  const selected = new TextBlock('vr-selection', 'Explorez votre concert');
+  selected.height = '85px'; selected.fontSize = 30; selected.color = '#c9daed'; stack.addControl(selected);
+  const button = Button.CreateSimpleButton('vr-return', 'Retour à l’atelier');
+  button.width = .87; button.height = '100px'; button.fontSize = 36; button.color = '#14301e'; button.background = '#d4f4b3';
+  button.onPointerClickObservable.add(quit); stack.addControl(button); mesh.setEnabled(false);
+  return {
+    mesh,
+    select(name?: string) { selected.text = name ? 'Sélection : ' + name : 'Explorez votre concert'; },
+    dispose() { texture.dispose(); mesh.material?.dispose(); mesh.dispose(); },
+  };
+}

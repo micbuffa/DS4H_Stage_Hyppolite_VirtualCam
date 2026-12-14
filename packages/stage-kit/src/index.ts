@@ -6,3 +6,5 @@ export * from './domain/decors/stagePresets';
 export * from './domain/decors/audienceDefinition';
 export * from './domain/decors/textureDefinition';
 export * from './stageWorld';
+export * from './domain/decors/environmentDefinition';
+export * from './infrastructure/babylon/environment/createConcertEnvironment';

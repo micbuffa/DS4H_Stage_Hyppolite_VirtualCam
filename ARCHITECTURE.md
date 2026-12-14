@@ -1,5 +1,7 @@
 # Architecture du laboratoire de caméras virtuelles
 
+Extension atelier VR du 14 décembre 2026 : `application/commands/createVRSession.ts` orchestre les sessions via `application/ports/decorVR.ts`, `app/attachVRControls.ts` projette leurs états dans le bouton HTML et `infrastructure/babylon/xr` possède l’expérience WebXR et le panneau spatial. Le runtime conserve une seule scène et suspend ses optimisations d’inactivité pendant l’immersion. IWER reste dans les fixtures de tests, sans import dans les entrées de production. Voir la décision 0006 et `docs/decors/VR_ATELIER.md`.
+
 Statut : architecture cible, mise en place progressivement à partir de T01.
 
 Extension décors validée sur PC le 13 décembre 2026 : `packages/stage-kit/src/domain/decors` porte les modèles, configurations de public, textures et kits sans DOM ni Babylon ; `assetComposition.ts`, `stageAsset.ts` et `stageWorld.ts` définissent les contrats portables. Les modèles de rendu restent regroupés par thème dans `infrastructure/babylon/models`. Le stockage IndexedDB est isolé dans `browser/localStore.ts`. L’interface de l’atelier (`src/app`) utilise le moteur via ses ports ; le dépôt WAM voisin utilise la même bibliothèque liée et son propre adaptateur `src/stages`, sans copie du moteur de rendu. La persistance des décors n’ajoute pas de moteur audio ni de service distant.
