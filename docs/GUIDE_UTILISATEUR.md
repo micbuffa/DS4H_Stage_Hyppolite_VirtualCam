@@ -46,6 +46,14 @@ L'image suit la caméra : la déplacer, l'orienter, changer son FOV ou rejouer u
 
 Le choix ne change ni la caméra sélectionnée ni les écrans du concert. Pendant qu'une caméra est projetée, les commandes de cadrage sont refusées avec une explication ; **VUE GÉNÉRALE** (page PROJECTION du pupitre) rend l'image à la caméra générale. Le panneau indique « Cn projetée ».
 
+### Enregistrer la projection
+
+Pendant une projection, un cadre **● Enregistrer** apparaît en haut de la vue. On le déplace par sa poignée ⋮⋮ (double-clic pour le remettre en place).
+
+1. Cliquer **● Enregistrer** : la vidéo filme exactement ce que voient les spectateurs sur l'écran de sortie. Le bouton indique la durée.
+2. Cliquer de nouveau (**■ 0:12**) : la vidéo est sauvegardée sur l'ordinateur, dans le dossier des téléchargements (`projection-2026-12-15_14-05-09.webm`). Arrêter la projection pendant un enregistrement le sauvegarde aussi.
+3. **Rejouer** ouvre un lecteur sur la dernière vidéo. **Ouvrir un fichier…** relit une vidéo déjà sauvegardée. Le fichier se lit aussi dans un lecteur vidéo ordinaire (VLC, navigateur…).
+
 ### Ajouter ou supprimer une caméra (clic droit)
 
 Depuis le 14 décembre 2026, on peut **ajouter** des caméras (18 au total au plus) et **supprimer** n'importe laquelle, C1…C9 comprises :

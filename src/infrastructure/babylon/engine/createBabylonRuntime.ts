@@ -36,6 +36,8 @@ import { createProjectionPreview } from '../ui/createProjectionPreview';
 import { createProjectionClock } from '../../browser/projection/createProjectionClock';
 import { attachProjectionControls } from '../interaction/attachProjectionControls';
 import { attachProjectionButtons } from '../../browser/projection/attachProjectionButtons';
+import { attachProjectionRecorder } from '../../browser/projection/attachProjectionRecorder';
+import { createProjectionRecorder } from '../../browser/projection/createProjectionRecorder';
 import { projectionActive } from '../../../application/presentation/projectionMenuModel';
 import { attachSceneContextMenu } from '../interaction/attachSceneContextMenu';
 import { CameraCatalog } from '../../../application/commands/cameraCatalog';
@@ -180,6 +182,9 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
     const detachPanelPicking = attachPanelPicking(canvas, scene.activeCamera!, panel, panelCommands, (x, y) => !!handles.current?.isOver(x, y, false));
     const detachProjectionControls = attachProjectionControls(canvas, scene.activeCamera!, projectionPreview.surface, projection);
     const detachProjectionButtons = attachProjectionButtons(canvas.ownerDocument, projection, outputs, projection);
+    // Video of the projected image, saved on the computer and replayable (same frames as the public window).
+    const projectionRecorder = createProjectionRecorder({ document: canvas.ownerDocument, view: generalView, framesPerSecond: () => projection.snapshot().profile.framesPerSecond });
+    const detachProjectionRecorder = attachProjectionRecorder(canvas.ownerDocument, projectionRecorder, projection, () => host.localStorage);
     // Added cameras C10…C18: never removed while on air, in a passage or test, recorded, played or being dragged.
     const catalog = new CameraCatalog({
       cameras: registry,
@@ -239,6 +244,8 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
         detachPanelPicking(); detachPanelOverlay();
         detachProjectionControls();
         detachProjectionButtons();
+        detachProjectionRecorder();
+        projectionRecorder.dispose();
         detachProjectionMenu();
         shotsDisposed = true;
         gallery.current?.dispose();

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr">
-<head><meta charset="utf-8"><title>Recette de la vue générale</title><link rel="icon" href="data:,"><style>body { margin: 0; } canvas { width: 100vw; height: 100vh; display: block; } #transition-gallery-open { position: fixed; left: -9999px; } .transition-gallery { position: fixed; inset: 16px 16px auto auto; margin: 0; width: 440px; max-height: 54vh; overflow: auto; }</style></head>
+<head><meta charset="utf-8"><title>Recette de la vue générale</title><link rel="icon" href="data:,"><style>body { margin: 0; } canvas { width: 100vw; height: 100vh; display: block; } #transition-gallery-open { position: fixed; left: -9999px; } .transition-gallery { position: fixed; inset: 16px 16px auto auto; margin: 0; width: 440px; max-height: 54vh; overflow: auto; } #projection-recorder { position: fixed; top: 16px; left: 45%; z-index: 5; padding: 6px; background: #101823; }</style></head>
 <body>
 <canvas tabindex="0"></canvas>
 <div style="position:fixed;left:0;top:0;z-index:2">          <details id="movement-list" class="movement-list" hidden>
@@ -33,6 +33,18 @@
         <p class="gallery-message" data-gallery="message" aria-live="polite"></p>
         <div class="gallery-settings" data-gallery="settings"></div>
         <div data-gallery="families"></div>
+      </dialog>
+<div id="projection-recorder" class="projection-recorder" title="Glisser pour déplacer · double-clic pour remettre en place" hidden>
+        <span class="recorder-grip" aria-hidden="true">⋮⋮</span>
+        <button type="button" data-recorder="toggle" aria-pressed="false">● Enregistrer</button>
+        <button type="button" data-recorder="replay" hidden>Rejouer</button>
+        <p data-recorder="status" aria-live="polite"></p>
+      </div>
+      <dialog id="recording-player" class="recording-player" style="position:fixed;top:80px;width:480px" aria-labelledby="recording-player-title">
+        <div class="player-head"><h2 id="recording-player-title">Projection enregistrée</h2><button type="button" class="gallery-close" data-player="close" aria-label="Fermer le lecteur">×</button></div>
+        <p class="muted" data-player="name"></p>
+        <video controls playsinline></video>
+        <label class="player-open">Ouvrir un fichier…<input type="file" accept="video/*" data-player="file"></label>
       </dialog>
 <p id="panel-message" hidden></p>
 <p id="selected-camera" hidden></p>

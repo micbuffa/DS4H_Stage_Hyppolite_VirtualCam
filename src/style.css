@@ -223,6 +223,28 @@ aside[aria-label="État de la régie"] { max-width: 510px; font-size: 11px; bott
 .movement-prompt p { margin: 6px 0 10px; font-size: 12px; color: #a9bfd0; }
 .movement-prompt button[data-movement="accept"] { border-color: #f2b64c; background: #5c4424; }
 
+/* Recording of the projection: a movable widget at the top, shown with the projection. */
+.projection-recorder { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 360px; padding: 6px 10px; border: 1px solid #527183; border-radius: 10px; background: #101823f0; pointer-events: auto; box-shadow: 0 6px 20px #0008; }
+.projection-recorder[hidden] { display: none; }
+.projection-recorder.is-draggable { cursor: grab; user-select: none; touch-action: none; }
+.projection-recorder.is-placed { transform: none; }
+.projection-recorder.is-dragging { cursor: grabbing; }
+.recorder-grip { color: #91a6b8; letter-spacing: -2px; }
+.projection-recorder button { margin: 0; padding: 5px 10px; font-size: 13px; }
+.projection-recorder button[data-recorder="toggle"] { border-color: #e05b5b; background: #3a1d22; }
+.projection-recorder[data-recording="true"] button[data-recorder="toggle"] { background: #a8323c; color: #fff; animation: rec-pulse 1.2s ease-in-out infinite; }
+@keyframes rec-pulse { 50% { box-shadow: 0 0 0 4px #e05b5b55; } }
+.projection-recorder p { flex-basis: 100%; margin: 0; font-size: 11px; color: #93dfc5; }
+.projection-recorder p:empty { display: none; }
+.projection-recorder p[data-state="error"] { color: #ffb5b5; }
+.recording-player { position: fixed; inset: 64px auto auto 50%; transform: translateX(-50%); z-index: 6; margin: 0; width: min(720px, calc(100vw - 32px)); padding: 12px 14px; border: 1px solid #527183; border-radius: 12px; background: #101823f5; color: #e4edf5; box-shadow: 0 10px 30px #0009; }
+.recording-player video { display: block; width: 100%; aspect-ratio: 16 / 9; margin-top: 6px; border-radius: 6px; background: #000; }
+.player-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.player-head h2 { margin: 0; font-size: 15px; }
+.recording-player p { margin: 2px 0 0; font-size: 12px; }
+.player-open { display: inline-block; margin-top: 8px; font-size: 12px; color: #93dfc5; cursor: pointer; text-decoration: underline; }
+.player-open input { display: none; }
+
 /* Foldable state of the régie; pairing and navigation stay visible. */
 #state-details summary { pointer-events: auto; cursor: pointer; }
 #state-details summary:focus-visible { outline: 2px solid #f2b64c; outline-offset: 3px; }

@@ -249,6 +249,13 @@ Une page « PROJECTION », accessible depuis la régie, comporte un aperçu prop
 - Pendant qu'une caméra est projetée, les commandes de cadrage (boutons, gestes, `frame`) sont refusées avec une explication. « VUE GÉNÉRALE » rend l'image à la vue générale, à son dernier cadrage. Un mouvement de cadrage en cours s'arrête au changement de source.
 - Le libellé d'état indique « Cn projetée » ; le témoin (« En projection »…) reste visible.
 
+**Enregistrement de la projection (ajout du 15 décembre 2026, à la demande de l'utilisateur).** Pendant une projection, un bouton « ● Enregistrer » apparaît en haut de la vue, dans un petit cadre déplaçable par sa poignée (double-clic : retour en place, position gardée dans ce navigateur).
+
+- Un clic filme **exactement l'image publique** : les mêmes images de la vue générale que la fenêtre de sortie, retournées de la même façon, à la taille du profil (1280 × 720 ou 640 × 360), sans régie ni aide. Le bouton affiche alors la durée (« ■ 0:12 ») ; un second clic arrête et **sauvegarde la vidéo sur l'ordinateur** (téléchargement `projection-AAAA-MM-JJ_hh-mm-ss.webm`, ou `.mp4` si le navigateur ne sait pas produire de WebM).
+- Arrêter la projection pendant un enregistrement le termine et le sauvegarde. Durée maximale : 30 minutes, puis arrêt et sauvegarde automatiques.
+- « Rejouer » ouvre un lecteur sur la dernière vidéo ; « Ouvrir un fichier… » y relit n'importe quelle vidéo sauvegardée. Le cadre reste visible après la projection tant qu'une vidéo peut être rejouée.
+- L'enregistrement ne change ni la projection, ni les écrans du concert, ni les caméras ; il ajoute une lecture de la même copie GPU→CPU et un encodeur vidéo du navigateur. Navigateur sans `MediaRecorder` : « Enregistrement vidéo indisponible dans ce navigateur. »
+
 #### 5.5.3 Écran externe du même ordinateur
 
 Après clic sur « PROJETER », proposer le mode écran externe et demander l'autorisation du navigateur lorsqu'elle est nécessaire. Sur navigateur compatible, énumérer les écrans exposés par le système avec Window Management, permettre le choix, puis ouvrir une fenêtre de sortie propre. Une action « Afficher en plein écran » peut être nécessaire dans cette fenêtre : ne pas promettre qu'un seul clic contourne les permissions, bloqueurs de fenêtres ou contraintes d'activation utilisateur.
