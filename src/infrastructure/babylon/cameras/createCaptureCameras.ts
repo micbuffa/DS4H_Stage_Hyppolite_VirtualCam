@@ -8,12 +8,14 @@ import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
-import type { CameraId } from '../../../domain/cameras/cameraDefinition';
+import type { CameraDefinition, CameraId } from '../../../domain/cameras/cameraDefinition';
 import type { CameraRegistry } from '../../../domain/cameras/cameraRegistry';
+import { degreesToRadians } from '../../../domain/cameras/cameraEditing';
 import { frustumSegments } from '../../../domain/cameras/frustumSegments';
 import { createModelGroup } from '../models/modelGroup';
 import { cameraLabel } from '../ui/cameraLabel';
@@ -21,16 +23,24 @@ import { cameraLabel } from '../ui/cameraLabel';
 export const concertLayer = 1;
 export const cameraHelperLayer = 2;
 
+export interface CaptureRig {
+  root: TransformNode; camera: FreeCamera; body: Mesh; label: Mesh; texture: RawTexture; labelMaterial: StandardMaterial; selected: boolean;
+}
+
+/**
+ * Owner of the capture cameras' rigs (camera, case and « Cn » label). Since 14 December 2026 the rigs follow the
+ * registry: a camera added with a right click gets its rig, a removed one has its rig and label released. The
+ * `rigs` map is shared with the renderer, which looks cameras up when it creates a feed.
+ */
 export function createCaptureCameras(scene: Scene, registry: CameraRegistry) {
   const group = createModelGroup(scene, 'capture-cameras');
   const shell = group.material('shell', '#477685');
   const selectedShell = group.material('selected', '#dc9b33', true);
   const lensMaterial = group.material('lens', '#10232f');
   const handleMaterial = group.material('handle', '#a8b7c2');
-  const rigs = new Map<CameraId, {
-    root: TransformNode; camera: FreeCamera; body: Mesh; label: Mesh; texture: RawTexture; selected: boolean;
-  }>();
-  for (const definition of registry.snapshot().cameras) {
+  const rigs = new Map<CameraId, CaptureRig>();
+
+  const createRig = (definition: CameraDefinition): CaptureRig => {
     const { id } = definition;
     const root = new TransformNode(`camera-rig-${id}`, scene);
     root.parent = group.root;
@@ -55,11 +65,14 @@ export function createCaptureCameras(scene: Scene, registry: CameraRegistry) {
     const label = CreatePlane(`camera-${id}-label`, { width: 1.4, height: 0.7 }, scene);
     label.parent = group.root;
     label.billboardMode = Mesh.BILLBOARDMODE_ALL;
-    const labelMaterial = group.material(`label-${id}`, '#ffffff', true);
+    // Owned by the rig, released with it (same settings as the group's emissive materials).
+    const labelMaterial = new StandardMaterial(`capture-cameras-label-${id}`, scene);
+    labelMaterial.disableLighting = true;
+    labelMaterial.specularColor.setAll(0.12);
     labelMaterial.diffuseColor = Color3.Black();
     labelMaterial.emissiveColor = Color3.Black();
     labelMaterial.backFaceCulling = false;
-    const texture = group.ownTexture(RawTexture.CreateRGBATexture(cameraLabel(id, false), 128, 64, scene, false, false, Texture.NEAREST_SAMPLINGMODE));
+    const texture = RawTexture.CreateRGBATexture(cameraLabel(id, false), 128, 64, scene, false, false, Texture.NEAREST_SAMPLINGMODE);
     texture.name = `camera-${id}-label-texture`;
     labelMaterial.emissiveTexture = texture;
     label.material = labelMaterial;
@@ -68,16 +81,28 @@ export function createCaptureCameras(scene: Scene, registry: CameraRegistry) {
       mesh.metadata = { category: 'camera-helper', cameraId: id };
       mesh.isPickable = true;
     }
-    rigs.set(id, { root, camera, body, label, texture, selected: false });
-  }
+    return { root, camera, body, label, texture, labelMaterial, selected: false };
+  };
+  const releaseRig = (rig: CaptureRig) => {
+    rig.label.dispose();
+    rig.root.dispose(false, false);
+    rig.labelMaterial.dispose();
+    rig.texture.dispose();
+  };
+
   let frustum: LinesMesh | undefined;
   const unsubscribe = registry.subscribe((snapshot) => {
+    // The frustum may hang from a rig about to be released.
+    frustum?.dispose(); frustum = undefined;
+    const present = new Set(snapshot.cameras.map((definition) => definition.id));
+    for (const [id, rig] of rigs) if (!present.has(id)) { rigs.delete(id); releaseRig(rig); }
     for (const definition of snapshot.cameras) {
-      const rig = rigs.get(definition.id)!;
+      let rig = rigs.get(definition.id);
+      if (!rig) { rig = createRig(definition); rigs.set(definition.id, rig); }
       rig.root.position.set(...definition.pose.position);
       rig.root.rotationQuaternion = Quaternion.FromArray(definition.pose.rotation);
       rig.root.computeWorldMatrix(true);
-      rig.camera.fov = definition.fovDegrees * Math.PI / 180;
+      rig.camera.fov = degreesToRadians(definition.fovDegrees);
       rig.camera.minZ = definition.near;
       rig.camera.maxZ = definition.far;
       rig.label.position.copyFrom(rig.root.position).addInPlaceFromFloats(0, 0.95, 0);
@@ -86,7 +111,6 @@ export function createCaptureCameras(scene: Scene, registry: CameraRegistry) {
       if (selected !== rig.selected) rig.texture.update(cameraLabel(definition.id, selected));
       rig.selected = selected;
     }
-    frustum?.dispose();
     const selected = snapshot.cameras.find((definition) => definition.id === snapshot.selectedId)!;
     frustum = CreateLineSystem('camera-selection-frustum', {
       lines: frustumSegments(selected.fovDegrees, selected.near).map((line) => line.map((point) => Vector3.FromArray(point))),
@@ -104,6 +128,7 @@ export function createCaptureCameras(scene: Scene, registry: CameraRegistry) {
     disposed = true;
     unsubscribe();
     scene.onDisposeObservable.remove(onDispose);
+    for (const rig of rigs.values()) { rig.labelMaterial.dispose(); rig.texture.dispose(); }
     group.dispose();
   };
   const onDispose = scene.onDisposeObservable.add(dispose);

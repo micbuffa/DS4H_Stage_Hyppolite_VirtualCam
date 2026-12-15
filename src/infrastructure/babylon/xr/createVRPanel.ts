@@ -6,18 +6,18 @@ import { TextBlock } from '@babylonjs/gui/2D/controls/textBlock';
 import { Button } from '@babylonjs/gui/2D/controls/button';
 
 /** Spatial controls, since the HTML editor is outside the immersive view. */
-export function createVRPanel(scene: Scene, quit: () => void) {
+export function createVRPanel(scene: Scene, quit: () => void, options:{title?:string;returnLabel?:string}={}) {
   const mesh = CreatePlane('vr-atelier-controls', { width: 1.65, height: .85 }, scene);
   mesh.metadata = { vrUI: true };
   const texture = AdvancedDynamicTexture.CreateForMesh(mesh, 1024, 512);
   const stack = new StackPanel(); stack.background = '#152235'; texture.addControl(stack);
-  const title = new TextBlock('vr-title', 'ATELIER AYA'); title.height = '76px'; title.fontSize = 42; title.color = '#ddf7c5'; stack.addControl(title);
+  const title = new TextBlock('vr-title', options.title??'ATELIER AYA'); title.height = '76px'; title.fontSize = 42; title.color = '#ddf7c5'; stack.addControl(title);
   const instructions = 'Joystick avant : viser puis relâcher\nGâchette : identifier · A : fermer\nAjouter / supprimer : retour à l’atelier';
   const help = new TextBlock('vr-help', instructions);
   help.height = '115px'; help.fontSize = 30; help.color = '#ffffff'; stack.addControl(help);
   const selected = new TextBlock('vr-selection', 'Mode visite · édition sur ordinateur');
   selected.height = '85px'; selected.fontSize = 30; selected.color = '#c9daed'; stack.addControl(selected);
-  const button = Button.CreateSimpleButton('vr-return', 'Retour à l’atelier');
+  const button = Button.CreateSimpleButton('vr-return', options.returnLabel??'Retour à l’atelier');
   button.width = .87; button.height = '100px'; button.fontSize = 36; button.color = '#14301e'; button.background = '#d4f4b3';
   button.onPointerClickObservable.add(quit); stack.addControl(button); mesh.setEnabled(false);
   return {

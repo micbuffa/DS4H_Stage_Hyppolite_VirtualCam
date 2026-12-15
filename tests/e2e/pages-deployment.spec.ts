@@ -14,7 +14,11 @@ test('version compilée sous le chemin Hyppolite, sauvegarde et aide VR sur PC',
   await expect(page.locator('#vr-help')).toBeVisible();
   await page.screenshot({path:info.outputPath('pages-vr-ordinateur.png')});
   await page.getByRole('button',{name:'Continuer sur ordinateur'}).click();
-  await page.getByRole('link',{name:'Laboratoire caméras'}).click();
-  await expect(page).toHaveURL(/\/site\/index\.html$/);
+  await page.getByRole('button',{name:'Régie sur ce décor'}).click();
+  await expect(page).toHaveURL(/\/site\/index\.html$/,{timeout:60000});
+  await expect(page.locator('#status')).toContainText('Prêt',{timeout:90000});
+  await expect(page.locator('#concert-workspace-status')).toContainText('Stage Aya');
+  await expect(page.locator('#edit-concert')).toBeEnabled();
+  await page.screenshot({path:info.outputPath('pages-regie-et-decor.png')});
   expect(errors).toEqual([]);
 });

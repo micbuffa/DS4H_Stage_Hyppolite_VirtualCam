@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Recette de la vue générale</title><link rel="icon" href="data:,"><style>body { margin: 0; } canvas { width: 100vw; height: 100vh; display: block; } #transition-gallery-open { position: fixed; left: -9999px; } .transition-gallery { position: fixed; inset: 16px 16px auto auto; margin: 0; width: 440px; max-height: 54vh; overflow: auto; }</style></head>
+<body>
+<canvas tabindex="0"></canvas>
+<div style="position:fixed;left:0;top:0;z-index:2">          <details id="movement-list" class="movement-list" hidden>
+            <summary class="movements-open"><span class="movements-open-icon" aria-hidden="true"></span><span>Mouvements enregistrés</span><span class="movements-count" data-movements="count">0</span></summary>
+            <div class="movement-body">
+              <p data-movements="status" aria-live="polite"></p>
+              <button type="button" data-movements="stop" hidden>Arrêter l’enregistrement</button>
+              <ul data-movements="rows"></ul>
+            </div>
+          </details>
+      <section id="movement-prompt" class="movement-prompt" role="alertdialog" aria-labelledby="movement-question" hidden>
+        <strong id="movement-question">Enregistrer le mouvement ?</strong>
+        <p>Tous les déplacements, rotations et changements de FOV seront gardés.</p>
+        <button type="button" data-movement="accept">Enregistrer</button>
+        <button type="button" data-movement="refuse">Ne pas enregistrer</button>
+      </section>
+</div>
+
+<button id="transition-gallery-open" class="gallery-open" type="button" aria-controls="transition-gallery" aria-expanded="false" hidden><span class="gallery-open-icon" aria-hidden="true"></span><span>Effets de transition</span><span class="gallery-open-current" data-gallery="current">Coupe</span></button>
+<dialog id="transition-gallery" class="transition-gallery" aria-labelledby="transition-gallery-title">
+        <div class="gallery-head">
+          <div>
+            <h2 id="transition-gallery-title">Effets de transition</h2>
+            <p class="gallery-status" data-gallery="status"></p>
+          </div>
+          <button type="button" class="gallery-close" data-gallery="close" aria-label="Fermer les effets de transition">×</button>
+        </div>
+        <p class="gallery-camera" data-gallery="camera"></p>
+        <p class="gallery-attached muted" data-gallery="attached"></p>
+        <p class="gallery-message" data-gallery="message" aria-live="polite"></p>
+        <div class="gallery-settings" data-gallery="settings"></div>
+        <div data-gallery="families"></div>
+      </dialog>
+<p id="panel-message" hidden></p>
+<p id="selected-camera" hidden></p>
+<p id="feed-status" hidden></p>
+<p id="route-1" hidden></p>
+<p id="transition-status" hidden></p>
+<p id="projection-status" hidden></p>
+<div id="projection-controls" style="position:fixed;left:-9999px"><button type="button" data-projection-command="zoom-in">Zoom +</button><button type="button" data-projection-command="speed" aria-pressed="false">Vitesse : normale</button><button type="button" data-projection-profile hidden>Profil</button><button type="button" data-projection-output="next">Sortie</button></div>
+<section id="receiver-pairing" hidden style="position:fixed;left:-9999px"><div data-receiver="qr"></div><p data-receiver="address"></p><strong data-receiver="code"></strong><p data-receiver="status"></p><button type="button" data-receiver="approve" hidden>Autoriser</button><button type="button" data-receiver="reject" hidden>Refuser</button><button type="button" data-receiver="new-code" hidden>Nouveau code</button></section>
+<select id="feed-quality" hidden><option value="standard">Standard</option><option value="reduced">Réduite</option></select>
+<p id="quality-status" hidden></p>
+<script type="module" src="./projection.ts"></script>
+</body>
+</html>

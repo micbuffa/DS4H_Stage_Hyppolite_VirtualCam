@@ -1,5 +1,6 @@
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
+import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Quaternion } from '@babylonjs/core/Maths/math.vector';
@@ -12,6 +13,7 @@ import type { TextureDefinition } from '../../../../domain/decors/textureDefinit
 import type { DecorObject } from '../../../../domain/decors/decorDocument';
 import { markNavigation, navigationRole } from '../navigation';
 import { createCylinderScreen } from './createCylinderScreen';
+import type { DecorDisplay } from './displaySurface';
 
 export function createDecorObject(scene: Scene, object: DecorObject, initialTextures:readonly TextureDefinition[]=[]) {
   const group = createModelGroup(scene, object.id);
@@ -26,13 +28,17 @@ export function createDecorObject(scene: Scene, object: DecorObject, initialText
     return m;
   };
   let lighting: ReturnType<typeof createDecorLight> | undefined;
+  let display: DecorDisplay | undefined;
   if (createCreativeDecor(scene,group.root,object.kind,primary,dark,steel)) {
     // Theme geometry is owned by this same group.
   } else if (object.kind === 'screen') {
     box('frame',[7.5,4.4,0.4],[0,0,0],dark);
-    const surface = box('surface',[7,3.94,0.06],[0,0,-0.24]);
+    const surface=CreatePlane(object.id+'-surface',{width:7,height:3.94},scene);
+    surface.parent=group.root;surface.position.z=-.24;surface.material=primary;
     primary.disableLighting=true; primary.emissiveColor=Color3.FromHexString(object.color);
-    for (let i=-3;i<=3;i++) box('graphic-'+i,[0.08,2.6-Math.abs(i)*0.5,0.02],[i*0.65,0,-0.28],steel);
+    const overlays=[];
+    for (let i=-3;i<=3;i++) overlays.push(box('graphic-'+i,[0.08,2.6-Math.abs(i)*0.5,0.02],[i*0.65,0,-0.28],steel));
+    display={id:object.id,kind:'flat',mesh:surface,overlays};
     surface.metadata={decorId:object.id};
   } else if (object.kind === 'speaker') {
     box('cabinet',[1.8,3.6,1.4],[0,1.8,0],dark);
@@ -52,7 +58,7 @@ export function createDecorObject(scene: Scene, object: DecorObject, initialText
   } else if (object.kind === 'stairs') {
     for(let i=0;i<4;i++)markNavigation(box('step-'+i,[2,(i+1)*0.375,0.6],[0,(i+1)*0.1875,i*0.6],primary),'walkable');
   } else if (object.kind === 'cylinder_screen') {
-    createCylinderScreen(scene,group.root,primary,dark);
+    display={id:object.id,kind:'cylindrical',mesh:createCylinderScreen(scene,group.root,primary,dark),overlays:[]};
   } else if (object.kind === 'carpet') {
     markNavigation(box('carpet',[3,.035,9],[0,.02,0]),'walkable');
     box('border-left',[.08,.04,9],[-1.46,.02,0],steel);
@@ -63,7 +69,9 @@ export function createDecorObject(scene: Scene, object: DecorObject, initialText
     primary.disableLighting=true;
     box('base',[.45,.12,.45],[0,.06,0],dark);
   } else lighting=createDecorLight(scene,group.root,primary,object);
-  for(const mesh of group.root.getChildMeshes()) if(!mesh.name.endsWith('-beam')) {
+  for(const mesh of group.root.getChildMeshes()) {
+    mesh.metadata={...mesh.metadata,category:mesh.metadata?.xrNavigationHelper?'navigation-helper':mesh===display?.mesh?'video-surface':'concert',theme:'decors'};
+    if(mesh.name.endsWith('-beam'))continue;
     mesh.metadata={...mesh.metadata,decorId:object.id};mesh.isPickable=!mesh.metadata.xrNavigationHelper;
     if(!navigationRole(mesh))markNavigation(mesh,'obstacle');
   }
@@ -83,7 +91,7 @@ export function createDecorObject(scene: Scene, object: DecorObject, initialText
   }
   update(object);
   let disposed=false;
-  return {root:group.root, update, dispose() {
+  return {root:group.root, display, update, dispose() {
     if(disposed)return;disposed=true;
     lighting?.light.dispose();lighting?.beamMaterial.dispose();group.dispose();
   }};

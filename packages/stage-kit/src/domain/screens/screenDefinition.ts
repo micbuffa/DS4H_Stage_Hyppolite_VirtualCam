@@ -1,3 +1,5 @@
+/** Video surface offset towards the audience (-Z), shared with the director's projection. */
+export const screenSurfaceOffset = .24;
 export interface ScreenDefinition {
   id: 1 | 2 | 3;
   name: string;

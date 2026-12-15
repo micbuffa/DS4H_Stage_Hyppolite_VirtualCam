@@ -1,0 +1,627 @@
+{
+  "browser": "157.0.8103.79",
+  "warmupSeconds": 10,
+  "measureSeconds": 60,
+  "latencyEvents": 10,
+  "withoutProjection": {
+    "frames": {
+      "averageMs": 35.605693950179706,
+      "fps": 28.085395594289572,
+      "p95Ms": 42.30000001192093,
+      "samples": 1686,
+      "drawCalls": 2452,
+      "cpuFrameMs": 34.34181494668815,
+      "cpuRenderMs": 7.280723606290413,
+      "meshes": 882,
+      "renderWidth": 1280,
+      "renderHeight": 720,
+      "dpr": 1,
+      "targets": [
+        {
+          "name": "feed-capture-camera-2",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-5",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-9",
+          "width": 1024,
+          "height": 576
+        }
+      ],
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "projection": {
+      "preparation": {
+        "count": 0,
+        "lastMs": null,
+        "meanMs": null,
+        "maxMs": null
+      },
+      "profileChange": {
+        "count": 0,
+        "lastMs": null,
+        "meanMs": null,
+        "maxMs": null
+      },
+      "recovery": {
+        "count": 0,
+        "lastMs": null,
+        "meanMs": null,
+        "maxMs": null
+      },
+      "interruptions": 0,
+      "failedPreparations": 0,
+      "failedProfileChanges": 0,
+      "profile": {
+        "name": "standard",
+        "width": 1280,
+        "height": 720,
+        "framesPerSecond": 30
+      },
+      "counters": {
+        "scenePasses": 0,
+        "copies": 0,
+        "presentationDraws": 0,
+        "captures": 0,
+        "encoders": 0,
+        "tracks": 0
+      },
+      "presentation": {
+        "readers": 0,
+        "framesCopied": 0,
+        "lastCopyMs": 0,
+        "maxCopyMs": 0,
+        "copiesPerSecond": null
+      },
+      "allocations": {
+        "created": 0,
+        "released": 0,
+        "live": 0,
+        "profile": null
+      },
+      "capture": {
+        "links": 0,
+        "framesCaptured": 0,
+        "lastDrawMs": 0,
+        "maxDrawMs": 0,
+        "tracks": 0,
+        "encoders": 0
+      }
+    }
+  },
+  "window-standard": {
+    "frames": {
+      "averageMs": 56.15285313376152,
+      "fps": 17.80853410276239,
+      "p95Ms": 64.5,
+      "samples": 1069,
+      "drawCalls": 3046,
+      "cpuFrameMs": 53.909073900727606,
+      "cpuRenderMs": 17.053601496751003,
+      "meshes": 882,
+      "renderWidth": 1280,
+      "renderHeight": 720,
+      "dpr": 1,
+      "targets": [
+        {
+          "name": "feed-capture-camera-2",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-5",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-9",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-projection-camera",
+          "width": 1280,
+          "height": 720
+        }
+      ],
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "projection": {
+      "preparation": {
+        "count": 1,
+        "lastMs": 368.70000000298023,
+        "meanMs": 368.70000000298023,
+        "maxMs": 368.70000000298023
+      },
+      "profileChange": {
+        "count": 0,
+        "lastMs": null,
+        "meanMs": null,
+        "maxMs": null
+      },
+      "recovery": {
+        "count": 0,
+        "lastMs": null,
+        "meanMs": null,
+        "maxMs": null
+      },
+      "interruptions": 0,
+      "failedPreparations": 0,
+      "failedProfileChanges": 0,
+      "profile": {
+        "name": "standard",
+        "width": 1280,
+        "height": 720,
+        "framesPerSecond": 30
+      },
+      "counters": {
+        "scenePasses": 1,
+        "copies": 1,
+        "presentationDraws": 1,
+        "captures": 0,
+        "encoders": 0,
+        "tracks": 0
+      },
+      "presentation": {
+        "readers": 1,
+        "framesCopied": 1265,
+        "lastCopyMs": 7.5,
+        "maxCopyMs": 106.6000000089407,
+        "copiesPerSecond": 17.95147971480048
+      },
+      "allocations": {
+        "created": 1,
+        "released": 0,
+        "live": 1,
+        "profile": {
+          "name": "standard",
+          "width": 1280,
+          "height": 720,
+          "framesPerSecond": 30
+        }
+      },
+      "capture": {
+        "links": 0,
+        "framesCaptured": 0,
+        "lastDrawMs": 0,
+        "maxDrawMs": 0,
+        "tracks": 0,
+        "encoders": 0
+      }
+    },
+    "latency": {
+      "samples": 10,
+      "meanMs": 86.3398681640625,
+      "p95Ms": 101.300048828125,
+      "minMs": 67.89990234375,
+      "maxMs": 101.300048828125,
+      "values": [
+        71.499755859375,
+        91.39990234375,
+        92.999755859375,
+        99.800048828125,
+        80.399658203125,
+        90.7998046875,
+        69.699951171875,
+        67.89990234375,
+        101.300048828125,
+        97.599853515625
+      ],
+      "clockSkewMs": {
+        "regie": 0.099853515625,
+        "output": 1
+      }
+    }
+  },
+  "window-reduced": {
+    "frames": {
+      "averageMs": 49.311257189808565,
+      "fps": 20.279345062138784,
+      "p95Ms": 58.5,
+      "samples": 1217,
+      "drawCalls": 3046,
+      "cpuFrameMs": 47.81766639254381,
+      "cpuRenderMs": 13.093755135660105,
+      "meshes": 882,
+      "renderWidth": 1280,
+      "renderHeight": 720,
+      "dpr": 1,
+      "targets": [
+        {
+          "name": "feed-capture-camera-2",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-5",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-9",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-projection-camera",
+          "width": 640,
+          "height": 360
+        }
+      ],
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "projection": {
+      "preparation": {
+        "count": 1,
+        "lastMs": 368.70000000298023,
+        "meanMs": 368.70000000298023,
+        "maxMs": 368.70000000298023
+      },
+      "profileChange": {
+        "count": 1,
+        "lastMs": 190.90000000596046,
+        "meanMs": 190.90000000596046,
+        "maxMs": 190.90000000596046
+      },
+      "recovery": {
+        "count": 1,
+        "lastMs": 102.80000001192093,
+        "meanMs": 102.80000001192093,
+        "maxMs": 102.80000001192093
+      },
+      "interruptions": 1,
+      "failedPreparations": 0,
+      "failedProfileChanges": 0,
+      "profile": {
+        "name": "reduced",
+        "width": 640,
+        "height": 360,
+        "framesPerSecond": 30
+      },
+      "counters": {
+        "scenePasses": 1,
+        "copies": 1,
+        "presentationDraws": 1,
+        "captures": 0,
+        "encoders": 0,
+        "tracks": 0
+      },
+      "presentation": {
+        "readers": 1,
+        "framesCopied": 2929,
+        "lastCopyMs": 4.199999988079071,
+        "maxCopyMs": 106.6000000089407,
+        "copiesPerSecond": 20.52052052052052
+      },
+      "allocations": {
+        "created": 2,
+        "released": 1,
+        "live": 1,
+        "profile": {
+          "name": "reduced",
+          "width": 640,
+          "height": 360,
+          "framesPerSecond": 30
+        }
+      },
+      "capture": {
+        "links": 0,
+        "framesCaptured": 0,
+        "lastDrawMs": 0,
+        "maxDrawMs": 0,
+        "tracks": 0,
+        "encoders": 0
+      }
+    },
+    "latency": {
+      "samples": 10,
+      "meanMs": 74.0800048828125,
+      "p95Ms": 92.60009765625,
+      "minMs": 55.900146484375,
+      "maxMs": 92.60009765625,
+      "values": [
+        85.599853515625,
+        92.60009765625,
+        86,
+        90,
+        86.099853515625,
+        60.199951171875,
+        55.900146484375,
+        56.800048828125,
+        71.60009765625,
+        56
+      ],
+      "clockSkewMs": {
+        "regie": 0.89990234375,
+        "output": 0.39990234375
+      }
+    }
+  },
+  "receiver-standard": {
+    "frames": {
+      "averageMs": 60.75111336031785,
+      "fps": 16.460603677647036,
+      "p95Ms": 69.5,
+      "samples": 988,
+      "drawCalls": 3050,
+      "cpuFrameMs": 58.673684210414706,
+      "cpuRenderMs": 18.979554655399884,
+      "meshes": 882,
+      "renderWidth": 1280,
+      "renderHeight": 720,
+      "dpr": 1,
+      "targets": [
+        {
+          "name": "feed-capture-camera-2",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-5",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-9",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-projection-camera",
+          "width": 1280,
+          "height": 720
+        }
+      ],
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "received": {
+      "framesPerSecond": 16.44638179600406,
+      "dropped": 0,
+      "width": 1280,
+      "height": 720
+    },
+    "encoding": {
+      "framesEncoded": 1175,
+      "framesSent": 1175,
+      "framesPerSecond": 16,
+      "width": 1280,
+      "height": 720,
+      "totalEncodeTimeMs": 5621,
+      "qualityLimitation": "none"
+    },
+    "encodedPerSecond": 16.583333333333332,
+    "encodeMsPerFrame": 4.692462311557789,
+    "projection": {
+      "preparation": {
+        "count": 2,
+        "lastMs": 3222.4000000059605,
+        "meanMs": 1795.5500000044703,
+        "maxMs": 3222.4000000059605
+      },
+      "profileChange": {
+        "count": 2,
+        "lastMs": 227.20000000298023,
+        "meanMs": 209.05000000447035,
+        "maxMs": 227.20000000298023
+      },
+      "recovery": {
+        "count": 2,
+        "lastMs": 114.3999999910593,
+        "meanMs": 108.60000000149012,
+        "maxMs": 114.3999999910593
+      },
+      "interruptions": 2,
+      "failedPreparations": 0,
+      "failedProfileChanges": 0,
+      "profile": {
+        "name": "standard",
+        "width": 1280,
+        "height": 720,
+        "framesPerSecond": 30
+      },
+      "counters": {
+        "scenePasses": 1,
+        "copies": 1,
+        "presentationDraws": 1,
+        "captures": 1,
+        "encoders": 1,
+        "tracks": 1
+      },
+      "presentation": {
+        "readers": 1,
+        "framesCopied": 4348,
+        "lastCopyMs": 9.799999997019768,
+        "maxCopyMs": 106.6000000089407,
+        "copiesPerSecond": 16.570424303288977
+      },
+      "allocations": {
+        "created": 4,
+        "released": 3,
+        "live": 1,
+        "profile": {
+          "name": "standard",
+          "width": 1280,
+          "height": 720,
+          "framesPerSecond": 30
+        }
+      },
+      "capture": {
+        "links": 1,
+        "framesCaptured": 1187,
+        "lastDrawMs": 1.2999999970197678,
+        "maxDrawMs": 3,
+        "tracks": 1,
+        "encoders": 1
+      }
+    },
+    "latency": {
+      "samples": 10,
+      "meanMs": 158.899853515625,
+      "p95Ms": 170.2998046875,
+      "minMs": 140.099853515625,
+      "maxMs": 170.2998046875,
+      "values": [
+        155.39990234375,
+        147.7998046875,
+        157.499755859375,
+        170.2998046875,
+        156.599853515625,
+        169.099853515625,
+        163.5,
+        162.7998046875,
+        165.89990234375,
+        140.099853515625
+      ],
+      "clockSkewMs": {
+        "regie": 0.099853515625,
+        "output": 0.2001953125
+      }
+    }
+  },
+  "receiver-reduced": {
+    "frames": {
+      "averageMs": 53.762578334822756,
+      "fps": 18.600298404072007,
+      "p95Ms": 61.900000005960464,
+      "samples": 1117,
+      "drawCalls": 3050,
+      "cpuFrameMs": 52.330170098662165,
+      "cpuRenderMs": 14.65532676824898,
+      "meshes": 882,
+      "renderWidth": 1280,
+      "renderHeight": 720,
+      "dpr": 1,
+      "targets": [
+        {
+          "name": "feed-capture-camera-2",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-5",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-capture-camera-9",
+          "width": 1024,
+          "height": 576
+        },
+        {
+          "name": "feed-projection-camera",
+          "width": 640,
+          "height": 360
+        }
+      ],
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "received": {
+      "framesPerSecond": 18.59897705626283,
+      "dropped": 0,
+      "width": 640,
+      "height": 360
+    },
+    "encoding": {
+      "framesEncoded": 2694,
+      "framesSent": 2694,
+      "framesPerSecond": 18,
+      "width": 640,
+      "height": 360,
+      "totalEncodeTimeMs": 9934,
+      "qualityLimitation": "none"
+    },
+    "encodedPerSecond": 18.733333333333334,
+    "encodeMsPerFrame": 2.411032028469751,
+    "projection": {
+      "preparation": {
+        "count": 2,
+        "lastMs": 3222.4000000059605,
+        "meanMs": 1795.5500000044703,
+        "maxMs": 3222.4000000059605
+      },
+      "profileChange": {
+        "count": 3,
+        "lastMs": 260.5,
+        "meanMs": 226.20000000298023,
+        "maxMs": 260.5
+      },
+      "recovery": {
+        "count": 3,
+        "lastMs": 135,
+        "meanMs": 117.40000000099342,
+        "maxMs": 135
+      },
+      "interruptions": 3,
+      "failedPreparations": 0,
+      "failedProfileChanges": 0,
+      "profile": {
+        "name": "reduced",
+        "width": 640,
+        "height": 360,
+        "framesPerSecond": 30
+      },
+      "counters": {
+        "scenePasses": 1,
+        "copies": 1,
+        "presentationDraws": 1,
+        "captures": 1,
+        "encoders": 1,
+        "tracks": 1
+      },
+      "presentation": {
+        "readers": 1,
+        "framesCopied": 5867,
+        "lastCopyMs": 5.0999999940395355,
+        "maxCopyMs": 106.6000000089407,
+        "copiesPerSecond": 18.659539058897966
+      },
+      "allocations": {
+        "created": 5,
+        "released": 4,
+        "live": 1,
+        "profile": {
+          "name": "reduced",
+          "width": 640,
+          "height": 360,
+          "framesPerSecond": 30
+        }
+      },
+      "capture": {
+        "links": 1,
+        "framesCaptured": 2706,
+        "lastDrawMs": 0.30000001192092896,
+        "maxDrawMs": 3,
+        "tracks": 1,
+        "encoders": 1
+      }
+    },
+    "latency": {
+      "samples": 10,
+      "meanMs": 143.8398681640625,
+      "p95Ms": 157.099853515625,
+      "minMs": 133.19970703125,
+      "maxMs": 157.099853515625,
+      "values": [
+        133.19970703125,
+        135.39990234375,
+        139.7998046875,
+        151.39990234375,
+        150.5,
+        142.899658203125,
+        143.300048828125,
+        133.2998046875,
+        157.099853515625,
+        151.5
+      ],
+      "clockSkewMs": {
+        "regie": 0.39990234375,
+        "output": 0.2001953125
+      }
+    }
+  }
+}

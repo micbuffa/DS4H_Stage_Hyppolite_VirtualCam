@@ -171,6 +171,10 @@ Consigne finale de Michel : réutiliser les catégories du catalogue et les outi
 
 Validation PC obtenue : 280 tests unitaires/intégration, TypeScript, ESLint et compilation Pages ; trois scénarios VR vérifiés individuellement (marches/plateau, refus des personnages et du cylindre, A et retour au bureau) et deux recettes de bureau (sauvegarde/restauration et gizmo). Les vues jour/nuit du cylindre ont été examinées : cadre opaque, surface courbe et ombrage distinct sont visibles. Le nouvel essai du casque reste T12. Une stage minimale JSON avec son imagette a aussi été générée par l’export réel, puis chargée dans le visualiseur indépendant ; aucun changement du dépôt WAM voisin. Voir ../validation/AYA_VR_RETOURS_DEMO.md.
 
+## T17 [DONE] - Atelier et régie Hyppolite dans un même concert (validation PC)
+
+Demande d’Aya du 15 décembre : fusionner les décors avec le projet du réalisateur pour que ses caméras s’affichent sur les écrans. La base caméra est `hippolyte_branch_virtual_cam`, commit `21ef812`. Le document partagé construit la géométrie dans la régie ; les écrans plats et cylindriques réutilisent ses sorties et transitions. L’atelier s’ouvre depuis la régie sans perdre les caméras. Le décor est conservé localement et la VR de la régie montre la même scène et ses flux. Tests, captures et limites : [AYA_REGIE_FUSION](../validation/AYA_REGIE_FUSION.md) ; utilisation : [ATELIER_ET_REGIE](ATELIER_ET_REGIE.md). T12 reste la recette casque courante. Le nouveau dépôt/branche WAM demeure à confirmer avec Michel/Adam.
+
 ## T13b - Bibliothèque étendue et scénographies
 
 Scènes hexagonale, en U et double ; gradins, toit de voiles, théâtre, tunnel lumineux, boule à facettes, enceintes suspendues, retours de scène, flight cases, chemins de câbles, dôme étoilé et planètes. Trois ensembles : festival plein air, théâtre de nuit, station orbitale. Géométrie procédurale, paramètres bornés et export de chaque élément.

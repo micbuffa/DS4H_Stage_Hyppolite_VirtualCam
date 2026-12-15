@@ -84,6 +84,7 @@ export function createNavigationWorld(scene: Scene) {
       // One broad-phase pass per destination, rather than scanning the entire crowd for every ray.
       candidates = Array.from(solids).filter(mesh => {
         if (!mesh.isEnabled() || mesh.isDisposed()) return false;
+        mesh.computeWorldMatrix();
         const { minimumWorld: min, maximumWorld: max } = mesh.getBoundingInfo().boundingBox;
         return min.x <= point.x + TELEPORT_BODY_RADIUS && max.x >= point.x - TELEPORT_BODY_RADIUS &&
           min.z <= point.z + TELEPORT_BODY_RADIUS && max.z >= point.z - TELEPORT_BODY_RADIUS &&

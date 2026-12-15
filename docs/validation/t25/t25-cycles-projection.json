@@ -1,0 +1,89 @@
+{
+  "done": {
+    "ÉCRAN": 7,
+    "FENÊTRE LOCALE": 7,
+    "APPAREIL RÉSEAU": 6
+  },
+  "before": {
+    "materials": 160,
+    "textures": 100,
+    "cameras": 11,
+    "meshes": 882,
+    "targets": 1,
+    "effects": 7,
+    "beforeRender": 4,
+    "afterRender": 0,
+    "beforeTargets": 2,
+    "endFrame": 1
+  },
+  "after": {
+    "materials": 160,
+    "textures": 100,
+    "cameras": 11,
+    "meshes": 882,
+    "targets": 1,
+    "effects": 7,
+    "beforeRender": 4,
+    "afterRender": 0,
+    "beforeTargets": 2,
+    "endFrame": 1
+  },
+  "final": {
+    "preparation": {
+      "count": 20,
+      "lastMs": 491.5,
+      "meanMs": 1590.389999999851,
+      "maxMs": 5527.20000000298
+    },
+    "profileChange": {
+      "count": 3,
+      "lastMs": 315,
+      "meanMs": 326.1666666666667,
+      "maxMs": 340.5
+    },
+    "recovery": {
+      "count": 3,
+      "lastMs": 343,
+      "meanMs": 369.23333333432674,
+      "maxMs": 424.79999999701977
+    },
+    "interruptions": 3,
+    "failedPreparations": 0,
+    "failedProfileChanges": 0,
+    "profile": {
+      "name": "reduced",
+      "width": 640,
+      "height": 360,
+      "framesPerSecond": 30
+    },
+    "counters": {
+      "scenePasses": 0,
+      "copies": 0,
+      "presentationDraws": 0,
+      "captures": 0,
+      "encoders": 0,
+      "tracks": 0
+    },
+    "presentation": {
+      "readers": 0,
+      "framesCopied": 201,
+      "lastCopyMs": 109.3999999910593,
+      "maxCopyMs": 279.3999999910593,
+      "copiesPerSecond": 5.9335443036925435
+    },
+    "allocations": {
+      "created": 23,
+      "released": 23,
+      "live": 0,
+      "profile": null
+    },
+    "capture": {
+      "links": 0,
+      "framesCaptured": 117,
+      "lastDrawMs": 0.5,
+      "maxDrawMs": 6.700000002980232,
+      "tracks": 0,
+      "encoders": 0
+    }
+  }
+}

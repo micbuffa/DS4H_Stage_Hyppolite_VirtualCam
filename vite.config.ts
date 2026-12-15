@@ -3,9 +3,9 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig(({ mode }) => ({
   base: './',
   // Concurrent Vite servers must never replace each other's hashed shader chunks.
-  cacheDir: mode === 'e2e' ? 'node_modules/.vite-e2e' : mode === 'test' ? 'node_modules/.vite-unit' : 'node_modules/.vite-dev',
+  cacheDir: mode === 'e2e' ? '.cache/vite-e2e' : mode === 'test' ? '.cache/vite-unit' : '.cache/vite-dev',
   optimizeDeps: {
-    entries: mode === 'e2e' ? ['index.html', 'decors.html', 'stage-viewer.html', 'tests/e2e/fixtures/*.html', 'tests/e2e/fixtures/vr-emulator.ts'] : ['index.html', 'decors.html', 'stage-viewer.html'],
+    entries: mode === 'e2e' ? ['index.html', 'decors.html', 'stage-viewer.html', 'tests/e2e/fixtures/*.html', 'tests/e2e/fixtures/vr-emulator.ts','tests/e2e/fixtures/concertDiagnostics.ts','tests/e2e/fixtures/concertVR.ts'] : ['index.html', 'decors.html', 'stage-viewer.html'],
   },
   build: { rollupOptions: { input: { main: 'index.html', decors: 'decors.html', stageViewer: 'stage-viewer.html' } } },
   test: {

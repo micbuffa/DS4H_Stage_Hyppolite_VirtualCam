@@ -19,6 +19,7 @@ export interface DecorObject {
   id: string; kind: DecorKind; position: Triple; rotation: Triple; scale: Triple;
   color: string; intensity: number; beam: boolean;
   textureId?: string; textureRepeat?: [number,number];
+  videoChannel?: 0 | 1 | 2 | 3;
 }
 export interface DecorDocument {
   format: 'aya-decors'; version: 1; preset: StagePreset; floor: 'dark' | 'wood';
@@ -47,6 +48,7 @@ export function validateDocument(value: unknown): DecorDocument {
     if (!obj || typeof obj !== 'object' || !Object.hasOwn(catalog, obj.kind) ||
         typeof obj.id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(obj.id) || ids.has(obj.id)) throw new Error('Décor inconnu ou identifiant dupliqué.');
     ids.add(obj.id);
+    if(obj.videoChannel!==undefined&&(!['screen','cylinder_screen'].includes(obj.kind)||![0,1,2,3].includes(obj.videoChannel)))throw new Error('Canal vidéo invalide pour ce décor.');
     if(obj.textureId!==undefined&&!textureIds.has(obj.textureId))throw new Error('Texture du décor introuvable.');
     if(obj.textureRepeat!==undefined&&(!Array.isArray(obj.textureRepeat)||obj.textureRepeat.length!==2||
       obj.textureRepeat.some(n=>!Number.isFinite(n)||n<=0||n>16)))throw new Error('Répétition de texture invalide.');

@@ -28,12 +28,12 @@ function fanPlatform(scene:Scene,layout:StageDefinition) {
   mesh.position.z=layout.centerZ;return mesh;
 }
 
-export function createSculptedStage(scene:Scene,layout:StageDefinition) {
+export function createSculptedStage(scene:Scene,layout:StageDefinition,options:{ground?:boolean}={}) {
   const group=createModelGroup(scene,'stage'),geometry=stageGeometry(scene,group.root);
   const deck=group.material('deck','#303a52'),black=group.material('black','#101725');
   const steel=group.material('steel','#71859e'),neon=group.material('rim','#43e7e1',true);
   const ground=group.material('ground','#202d30');
-  geometry.box('festival-ground',[layout.groundSize,.2,layout.groundSize],[0,-.12,0],ground);
+  if(options.ground!==false)geometry.box('festival-ground',[layout.groundSize,.2,layout.groundSize],[0,-.12,0],ground);
   let platform:Mesh;
   if(layout.shape==='crescent')platform=fanPlatform(scene,layout);
   else {
@@ -70,5 +70,5 @@ export function createSculptedStage(scene:Scene,layout:StageDefinition) {
     geometry.box('stage-speaker',[1.5,5,1.3],[x,2.5,layout.centerZ],black);
     geometry.box('speaker-glow',[.07,5,.05],[x,2.5,layout.centerZ-.67],neon);
   }
-  return group;
+  return {...group,deckMaterial:deck};
 }

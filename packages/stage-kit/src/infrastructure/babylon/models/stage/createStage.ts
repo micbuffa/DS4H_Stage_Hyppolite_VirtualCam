@@ -7,8 +7,8 @@ import { stageGeometry } from './stageGeometry';
 import { createTruss } from './createTruss';
 import { createSculptedStage } from './createSculptedStage';
 
-export function createStage(scene: Scene, layout: StageDefinition) {
-  if(layout.shape&&layout.shape!=='rectangle'&&layout.shape!=='runway')return createSculptedStage(scene,layout);
+export function createStage(scene: Scene, layout: StageDefinition, options:{ground?:boolean}={}) {
+  if(layout.shape&&layout.shape!=='rectangle'&&layout.shape!=='runway')return createSculptedStage(scene,layout,options);
   const group = createModelGroup(scene, 'stage');
   const { width, depth, height, centerZ, roofY, groundSize } = layout;
   const frontZ = centerZ - depth / 2;
@@ -23,7 +23,7 @@ export function createStage(scene: Scene, layout: StageDefinition) {
   const grille = group.material('grille', '#303c47');
   const coldTrim = group.material('cold-trim', '#527f94', true);
 
-  box('festival-ground', [groundSize, 0.2, groundSize], [0, -0.12, 0], ground);
+  if(options.ground!==false)box('festival-ground', [groundSize, 0.2, groundSize], [0, -0.12, 0], ground);
   box('stage-deck', [width, height, depth], [0, height / 2, centerZ], deck, 'walkable');
   if(layout.shape==='runway'){
     box('runway-deck',[4,height,frontZ+20],[0,height/2,(frontZ-20)/2],deck,'walkable');
@@ -77,5 +77,5 @@ export function createStage(scene: Scene, layout: StageDefinition) {
       for (let i = 1; i <= 4; i++) box(`barrier-bar-${x}-${i}`, [0.035, 1.05, 0.035], [x + i * 0.4, 0.6, 0], steel);
     }
   }
-  return group;
+  return {...group,deckMaterial:deck};
 }

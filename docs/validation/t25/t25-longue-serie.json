@@ -1,0 +1,174 @@
+{
+  "outcomes": {
+    "completed": 99,
+    "cancelled": 11,
+    "refusedWhileBusy": 7,
+    "errors": 5,
+    "effects": [
+      "Coupe",
+      "Fondu enchaîné",
+      "Fondu au noir",
+      "Volet",
+      "Rolling Cubes",
+      "Mosaïque",
+      "Grid Morph",
+      "Glitch",
+      "Zoom",
+      "Volet de luminance",
+      "Écran partagé",
+      "Trajet virtuel"
+    ],
+    "projectionStarts": {
+      "external": 2,
+      "local": 3
+    },
+    "previewToggles": 5,
+    "errorMessages": [
+      "15 C8→C1: Aucune transition en cours. | Transition préparée : Volet · 600 ms · Simultané",
+      "35 C9→C2: Aucune transition en cours. | Transition préparée : Trajet virtuel · 2000 ms · Séquentiel",
+      "71 C9→C2: Trajet bloqué : pilier et embase (segment 1). Choisir des points de passage, une coupe ou un effet 2D. | Transition préparée : Trajet virtuel · 2000 ms · Séquentiel",
+      "75 C5→C7: Aucune transition en cours. | Transition préparée : Volet · 600 ms · Simultané",
+      "107 C9→C2: Trajet bloqué : pilier et embase (segment 1). Choisir des points de passage, une coupe ou un effet 2D. | Transition préparée : Trajet virtuel · 2000 ms · Séquentiel"
+    ]
+  },
+  "baseline": {
+    "materials": 160,
+    "textures": 101,
+    "cameras": 11,
+    "meshes": 882,
+    "targets": 2,
+    "effects": 7,
+    "beforeRender": 5,
+    "afterRender": 0,
+    "beforeTargets": 2,
+    "endFrame": 1
+  },
+  "after": {
+    "materials": 160,
+    "textures": 101,
+    "cameras": 11,
+    "meshes": 882,
+    "targets": 2,
+    "effects": 7,
+    "beforeRender": 5,
+    "afterRender": 0,
+    "beforeTargets": 2,
+    "endFrame": 1
+  },
+  "warm": {
+    "preparation": {
+      "count": 0,
+      "lastMs": null,
+      "meanMs": null,
+      "maxMs": null
+    },
+    "profileChange": {
+      "count": 0,
+      "lastMs": null,
+      "meanMs": null,
+      "maxMs": null
+    },
+    "recovery": {
+      "count": 0,
+      "lastMs": null,
+      "meanMs": null,
+      "maxMs": null
+    },
+    "interruptions": 0,
+    "failedPreparations": 0,
+    "failedProfileChanges": 0,
+    "profile": {
+      "name": "standard",
+      "width": 1280,
+      "height": 720,
+      "framesPerSecond": 30
+    },
+    "counters": {
+      "scenePasses": 0,
+      "copies": 0,
+      "presentationDraws": 0,
+      "captures": 0,
+      "encoders": 0,
+      "tracks": 0
+    },
+    "presentation": {
+      "readers": 0,
+      "framesCopied": 0,
+      "lastCopyMs": 0,
+      "maxCopyMs": 0,
+      "copiesPerSecond": null
+    },
+    "allocations": {
+      "created": 0,
+      "released": 0,
+      "live": 0,
+      "profile": null
+    },
+    "capture": {
+      "links": 0,
+      "framesCaptured": 0,
+      "lastDrawMs": 0,
+      "maxDrawMs": 0,
+      "tracks": 0,
+      "encoders": 0
+    }
+  },
+  "final": {
+    "preparation": {
+      "count": 5,
+      "lastMs": 593.2000000029802,
+      "meanMs": 613.3800000011921,
+      "maxMs": 719.5999999940395
+    },
+    "profileChange": {
+      "count": 0,
+      "lastMs": null,
+      "meanMs": null,
+      "maxMs": null
+    },
+    "recovery": {
+      "count": 0,
+      "lastMs": null,
+      "meanMs": null,
+      "maxMs": null
+    },
+    "interruptions": 0,
+    "failedPreparations": 0,
+    "failedProfileChanges": 0,
+    "profile": {
+      "name": "standard",
+      "width": 1280,
+      "height": 720,
+      "framesPerSecond": 30
+    },
+    "counters": {
+      "scenePasses": 0,
+      "copies": 0,
+      "presentationDraws": 0,
+      "captures": 0,
+      "encoders": 0,
+      "tracks": 0
+    },
+    "presentation": {
+      "readers": 0,
+      "framesCopied": 1302,
+      "lastCopyMs": 176.8999999910593,
+      "maxCopyMs": 641.1000000089407,
+      "copiesPerSecond": null
+    },
+    "allocations": {
+      "created": 5,
+      "released": 5,
+      "live": 0,
+      "profile": null
+    },
+    "capture": {
+      "links": 0,
+      "framesCaptured": 0,
+      "lastDrawMs": 0,
+      "maxDrawMs": 0,
+      "tracks": 0,
+      "encoders": 0
+    }
+  }
+}

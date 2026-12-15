@@ -5,6 +5,7 @@ import type { DecorTool } from '../application/ports/decorRenderer';
 import { createDecorRuntime } from '../infrastructure/babylon/engine/createDecorRuntime';
 import { attachDecorExtensions } from './attachDecorExtensions';
 import { attachVRControls } from './attachVRControls';
+import { attachConcertEditorBridge } from './attachConcertEditorBridge';
 
 export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) {
   let document=createPreset('festival'), selected:string|undefined, tool:DecorTool='move';
@@ -42,6 +43,8 @@ export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) 
     find<HTMLInputElement>('intensity').value=String(obj?.intensity??3);
     find<HTMLInputElement>('beam').checked=obj?.beam??true;
     find('light-controls').hidden=obj?.kind!=='lamp';
+    find('video-channel-controls').hidden=!obj||!['screen','cylinder_screen'].includes(obj.kind);
+    find<HTMLSelectElement>('video-channel').value=String(obj?.videoChannel??'auto');
     find<HTMLButtonElement>('duplicate').disabled=!obj;find<HTMLButtonElement>('delete').disabled=!obj;
     host.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));
     runtime.select(selected,tool);
@@ -94,6 +97,7 @@ export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) 
   listen('color','change',()=>change({color:find<HTMLInputElement>('color').value}));
   listen('intensity','change',()=>change({intensity:Number(find<HTMLInputElement>('intensity').value)}));
   listen('beam','change',()=>change({beam:find<HTMLInputElement>('beam').checked}));
+  listen('video-channel','change',()=>change({videoChannel:find<HTMLSelectElement>('video-channel').value==='auto'?undefined:Number(find<HTMLSelectElement>('video-channel').value) as 0|1|2|3}));
   listen('duplicate','click',()=>{
     const id=crypto.randomUUID(),next=duplicateObject(document,selected??'',id);selected=id;update(next,'Décor dupliqué.');
   });
@@ -108,6 +112,7 @@ export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) 
   listen('view','click',()=>runtime.resetView());
   window.addEventListener('pagehide',()=>{abort.abort();runtime.dispose();},{once:true,signal:abort.signal});
   update(document);
+  attachConcertEditorBridge(host,()=>document,next=>update(next,'Décor de la régie chargé.'),message,runtime.ready,abort.signal);
   void runtime.ready.then(()=>message('Prêt · Cliquez sur un décor ou choisissez-le dans la liste.')).catch(e=>message(String(e),true));
   return {dispose(){abort.abort();runtime.dispose();}};
 }

@@ -12,7 +12,7 @@ export function createCylinderScreen(scene: Scene, root: TransformNode, primary:
     mesh.parent = root; mesh.material = material;
     return mesh;
   };
-  cylinder('surface', 6, 4, primary);
+  const surface=cylinder('surface', 6, 4, primary);
   cylinder('inner-lining', 5.84, 4, dark, Mesh.BACKSIDE);
   for (const y of [-2, 2]) cylinder('rim-' + y, 6.12, .09, dark, Mesh.FRONTSIDE, Mesh.CAP_ALL).position.y = y;
   primary.disableLighting = false; primary.backFaceCulling = true;
@@ -20,4 +20,5 @@ export function createCylinderScreen(scene: Scene, root: TransformNode, primary:
   const collider = cylinder('collision', 6, 4, dark, Mesh.FRONTSIDE, Mesh.CAP_ALL);
   collider.visibility = 0; collider.isPickable = false; collider.metadata = { xrNavigationHelper: true };
   markNavigation(collider, 'obstacle');
+  return surface;
 }

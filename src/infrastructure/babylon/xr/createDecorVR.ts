@@ -13,7 +13,7 @@ import { createNavigationWorld } from './createNavigationWorld';
 import { bindVRPanelButton } from './bindVRPanelButton';
 
 export function createDecorVR(scene: Scene, camera: ArcRotateCamera, canvas: HTMLCanvasElement,
-  sceneReady: Promise<void>, setImmersive: (active: boolean) => void) {
+  sceneReady: Promise<void>, setImmersive: (active: boolean) => void, options:{title?:string;returnLabel?:string}={}) {
   let experience: WebXRDefaultExperience | undefined, disposed = false;
   let entering: Promise<void> | undefined;
   let ended = () => {};
@@ -24,7 +24,7 @@ export function createDecorVR(scene: Scene, camera: ArcRotateCamera, canvas: HTM
   const start = new FreeCamera('vr-start', new Vector3(0, 1.65, -28), scene);
   start.minZ = .05; start.maxZ = 250;
   start.setTarget(new Vector3(0, 1.65, 10));
-  const panel = createVRPanel(scene, () => { void session.exit(); });
+  const panel = createVRPanel(scene, () => { void session.exit(); },options);
   const restore = () => {
     panel.mesh.setEnabled(false); scene.activeCamera = camera;
     if (!disposed) { camera.attachControl(canvas, false); setImmersive(false); }
