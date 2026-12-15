@@ -9,7 +9,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import type { WebXRMotionControllerTeleportation } from '@babylonjs/core/XR/features/WebXRControllerTeleportation';
 import { navigationRole } from '../../../../packages/stage-kit/src/infrastructure/babylon/models/navigation';
-import { canTeleportTo } from '../../../domain/navigation/teleportLanding';
+import { canTeleportTo, TELEPORT_BODY_RADIUS } from '../../../domain/navigation/teleportLanding';
 
 type TeleportFloors = Pick<WebXRMotionControllerTeleportation, 'addFloorMesh' | 'removeFloorMesh' | 'addBlockerMesh' | 'removeBlockerMesh'>;
 
@@ -34,6 +34,7 @@ export function createNavigationWorld(scene: Scene) {
   floor.visibility = 0; floor.isPickable = false; floor.metadata = { xrNavigationHelper: true };
   const registered = new Map<AbstractMesh, { surface?: Mesh; collisions: boolean }>();
   const solids = new Set<AbstractMesh>();
+  let candidates: AbstractMesh[] = [];
   let teleport: TeleportFloors | undefined, disposed = false;
   const ray = new Ray(Vector3.Zero(), Vector3.Up(), 1);
   const blocked = (x: number, y: number, z: number, dx: number, dy: number, dz: number, length: number) => {
@@ -41,8 +42,7 @@ export function createNavigationWorld(scene: Scene) {
     if (dy === 1) {
       // A short ray entirely inside a tall cabinet has no intersection. Also test its exit face.
       ray.length = 250;
-      for (const mesh of solids) {
-        if (!mesh.isEnabled()) continue;
+      for (const mesh of candidates) {
         const hit = ray.intersectsMesh(mesh, false);
         if (!hit.hit) continue;
         if (hit.distance <= length) return true;
@@ -52,7 +52,7 @@ export function createNavigationWorld(scene: Scene) {
       }
       return false;
     }
-    return !!scene.pickWithRay(ray, mesh => solids.has(mesh) && mesh.isEnabled(), true)?.hit;
+    return candidates.some(mesh => ray.intersectsMesh(mesh, true).hit);
   };
   const remove = (mesh: AbstractMesh) => {
     const entry = registered.get(mesh); if (!entry) return;
@@ -80,7 +80,17 @@ export function createNavigationWorld(scene: Scene) {
         surface?.computeWorldMatrix(true);
       }
     },
-    canLand(point: Vector3, normalY: number, height: number) { return canTeleportTo(point, normalY, height, blocked); },
+    canLand(point: Vector3, normalY: number, height: number) {
+      // One broad-phase pass per destination, rather than scanning the entire crowd for every ray.
+      candidates = Array.from(solids).filter(mesh => {
+        if (!mesh.isEnabled() || mesh.isDisposed()) return false;
+        const { minimumWorld: min, maximumWorld: max } = mesh.getBoundingInfo().boundingBox;
+        return min.x <= point.x + TELEPORT_BODY_RADIUS && max.x >= point.x - TELEPORT_BODY_RADIUS &&
+          min.z <= point.z + TELEPORT_BODY_RADIUS && max.z >= point.z - TELEPORT_BODY_RADIUS &&
+          min.y <= point.y + height + .18 && max.y >= point.y + .06;
+      });
+      return canTeleportTo(point, normalY, height, blocked);
+    },
     dispose() {
       if (disposed) return; disposed = true;
       for (const mesh of registered.keys()) remove(mesh);

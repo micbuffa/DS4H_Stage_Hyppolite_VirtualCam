@@ -7,7 +7,7 @@ import type { NavigationRole } from '../navigation';
 export function mergeStaticDecor(root: TransformNode): void {
  const groups=new Map<Material,Map<NavigationRole | undefined,Mesh[]>>();
  for(const mesh of root.getChildMeshes()) {
-  if(!(mesh instanceof Mesh)||!mesh.material||mesh.getTotalVertices()===0||navigationRole(mesh)==='walkable')continue;
+  if(!(mesh instanceof Mesh)||!mesh.material||mesh.getTotalVertices()===0||mesh.metadata?.xrNavigationHelper||navigationRole(mesh)==='walkable')continue;
   mesh.computeWorldMatrix(true);
   const roles=groups.get(mesh.material)??new Map<NavigationRole | undefined,Mesh[]>();
   const role=navigationRole(mesh),group=roles.get(role)??[];group.push(mesh);roles.set(role,group);groups.set(mesh.material,roles);

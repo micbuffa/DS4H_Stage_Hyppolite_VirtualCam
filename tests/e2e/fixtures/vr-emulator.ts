@@ -20,6 +20,10 @@ const diagnostics = { device, sessions: 0, frames: 0, views: 0, draws: 0, physic
       target:[target?.position.x??0,target?.position.y??0,target?.position.z??0] as [number,number,number],visible:target?.isVisible??false,
       color:[material?.emissiveColor.r??0,material?.emissiveColor.g??0,material?.emissiveColor.b??0] as [number,number,number] };
   },
+  panelVisible() {
+    return EngineStore.Instances.flatMap(engine=>engine.scenes).find(s=>s.getMeshByName('vr-navigation-floor'))
+      ?.getMeshByName('vr-atelier-controls')?.isEnabled() ?? false;
+  },
 };
 declare global { interface Window { __vrTest: typeof diagnostics } }
 window.__vrTest = diagnostics;

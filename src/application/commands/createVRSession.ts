@@ -35,7 +35,7 @@ export function createVRSession(port: VRSessionPort): DecorVR {
       try { entering = port.enter(); } catch (cause) { error(cause); return Promise.resolve(); }
       return entering.then(() => {
         if (disposed) return port.exit().catch(() => undefined);
-        if (generation === request) set({ phase: 'active', message: 'VR active · joystick : téléporter · gâchette : sélectionner.' });
+        if (generation === request) set({ phase: 'active', message: 'VR active · joystick : téléporter · A : aide et retour à l’atelier.' });
       }).catch(cause => { if (generation === request) error(cause); });
     },
     exit() {

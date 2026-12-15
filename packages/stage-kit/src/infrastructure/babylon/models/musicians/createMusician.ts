@@ -1,5 +1,5 @@
 import type { Scene } from '@babylonjs/core/scene';
-import { musicianAnchors } from '../../../../domain/concert/bandLayout';
+import { musicianAnchors, MUSICIAN_SCALE } from '../../../../domain/concert/bandLayout';
 import type { MusicianDefinition, Point3 } from '../../../../domain/concert/bandLayout';
 import { createModelGroup } from '../modelGroup';
 import { modelGeometry } from '../modelGeometry';
@@ -7,6 +7,7 @@ import { createGuitar } from '../instruments/createGuitar';
 import { createMicrophone } from '../instruments/createMicrophone';
 import { createDrumKit } from '../instruments/createDrumKit';
 import { createAmplifier } from '../instruments/createAmplifier';
+import { createNavigationCollider } from '../navigationCollider';
 
 const wardrobe = { singer: '#c13d4b', guitarist: '#268f9d', bassist: '#cb9743', drummer: '#8d63bb' };
 
@@ -15,6 +16,7 @@ export function createMusician(scene: Scene, definition: MusicianDefinition) {
   const group = createModelGroup(scene, `musician-${role}`);
   group.root.position.set(...definition.position);
   group.root.rotation.y = definition.yaw;
+  group.root.scaling.setAll(MUSICIAN_SCALE);
   const g = modelGeometry(scene, group.root, group.root.name, 'musicians', role);
   const skin = group.material('skin', role === 'bassist' ? '#9b6449' : '#e1ac87');
   const outfit = group.material('outfit', wardrobe[role]);
@@ -70,5 +72,8 @@ export function createMusician(scene: Scene, definition: MusicianDefinition) {
     const microphone = createMicrophone(scene, group.root, materials);
     microphone.position.x = -1;
   }
+  const collider = createNavigationCollider(scene, group.root, group.root.name + '-collision',
+    [.95, seated ? 1.8 : 2.28, seated ? 2 : 1], [0, seated ? .9 : 1.14, seated ? -.4 : -.05]);
+  collider.metadata = { ...collider.metadata, category: 'concert', theme: 'musicians', performer: role };
   return { ...group, definition, anchors, instrument };
 }

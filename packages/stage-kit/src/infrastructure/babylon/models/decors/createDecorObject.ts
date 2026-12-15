@@ -11,6 +11,7 @@ import { createSurfaceTexture } from './surfaceTexture';
 import type { TextureDefinition } from '../../../../domain/decors/textureDefinition';
 import type { DecorObject } from '../../../../domain/decors/decorDocument';
 import { markNavigation, navigationRole } from '../navigation';
+import { createCylinderScreen } from './createCylinderScreen';
 
 export function createDecorObject(scene: Scene, object: DecorObject, initialTextures:readonly TextureDefinition[]=[]) {
   const group = createModelGroup(scene, object.id);
@@ -51,9 +52,7 @@ export function createDecorObject(scene: Scene, object: DecorObject, initialText
   } else if (object.kind === 'stairs') {
     for(let i=0;i<4;i++)markNavigation(box('step-'+i,[2,(i+1)*0.375,0.6],[0,(i+1)*0.1875,i*0.6],primary),'walkable');
   } else if (object.kind === 'cylinder_screen') {
-    const surface=CreateCylinder(object.id+'-surface',{height:4,diameter:6,tessellation:32,cap:0},scene);
-    surface.parent=group.root;surface.material=primary;
-    primary.disableLighting=true;primary.backFaceCulling=false;
+    createCylinderScreen(scene,group.root,primary,dark);
   } else if (object.kind === 'carpet') {
     markNavigation(box('carpet',[3,.035,9],[0,.02,0]),'walkable');
     box('border-left',[.08,.04,9],[-1.46,.02,0],steel);
@@ -65,7 +64,7 @@ export function createDecorObject(scene: Scene, object: DecorObject, initialText
     box('base',[.45,.12,.45],[0,.06,0],dark);
   } else lighting=createDecorLight(scene,group.root,primary,object);
   for(const mesh of group.root.getChildMeshes()) if(!mesh.name.endsWith('-beam')) {
-    mesh.metadata={...mesh.metadata,decorId:object.id};mesh.isPickable=true;
+    mesh.metadata={...mesh.metadata,decorId:object.id};mesh.isPickable=!mesh.metadata.xrNavigationHelper;
     if(!navigationRole(mesh))markNavigation(mesh,'obstacle');
   }
   function update(o: DecorObject, nextTextures:readonly TextureDefinition[]=textures) {
@@ -74,7 +73,8 @@ export function createDecorObject(scene: Scene, object: DecorObject, initialText
     group.root.rotationQuaternion=Quaternion.FromEulerAngles(...o.rotation);
     group.root.scaling.fromArray(o.scale);
     primary.diffuseColor=Color3.FromHexString(o.color);
-    if(['screen','cylinder_screen','glowstick','neon_arch','led_ring'].includes(o.kind))primary.emissiveColor=Color3.FromHexString(o.color);
+    if(['screen','glowstick','neon_arch','led_ring'].includes(o.kind))primary.emissiveColor=Color3.FromHexString(o.color);
+    if(o.kind==='cylinder_screen')primary.emissiveColor=Color3.FromHexString(o.color).scale(.12);
     applyTexture(o.textureId,o.textureRepeat);
     if(lighting) {
       lighting.light.diffuse=Color3.FromHexString(o.color);lighting.light.intensity=o.intensity;

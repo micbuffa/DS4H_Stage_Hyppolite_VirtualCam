@@ -12,7 +12,7 @@ export function createVRPanel(scene: Scene, quit: () => void) {
   const texture = AdvancedDynamicTexture.CreateForMesh(mesh, 1024, 512);
   const stack = new StackPanel(); stack.background = '#152235'; texture.addControl(stack);
   const title = new TextBlock('vr-title', 'ATELIER AYA'); title.height = '76px'; title.fontSize = 42; title.color = '#ddf7c5'; stack.addControl(title);
-  const instructions = 'Joystick avant : viser puis relâcher\nGâchette : identifier un décor\nAjouter / supprimer : retour à l’atelier';
+  const instructions = 'Joystick avant : viser puis relâcher\nGâchette : identifier · A : fermer\nAjouter / supprimer : retour à l’atelier';
   const help = new TextBlock('vr-help', instructions);
   help.height = '115px'; help.fontSize = 30; help.color = '#ffffff'; stack.addControl(help);
   const selected = new TextBlock('vr-selection', 'Mode visite · édition sur ordinateur');

@@ -12,6 +12,10 @@ import { mergeStaticDecor } from '../../packages/stage-kit/src/infrastructure/ba
 import { newObject } from '../../src/domain/decors/decorDocument';
 import { getStageLayout, stagePresets } from '../../packages/stage-kit/src/domain/decors/stagePresets';
 import type { StagePreset } from '../../packages/stage-kit/src/domain/decors/stagePresets';
+import { createBand } from '../../packages/stage-kit/src/infrastructure/babylon/models/musicians/createBand';
+import { createDecorAudience } from '../../packages/stage-kit/src/infrastructure/babylon/models/audience/createDecorAudience';
+import { createAudiencePositions, defaultAudience } from '../../packages/stage-kit/src/domain/decors/audienceDefinition';
+import { worldAnchor } from '../../packages/stage-kit/src/domain/concert/bandLayout';
 
 function fixture() {
   const engine = new NullEngine(), scene = new Scene(engine), world = createNavigationWorld(scene);
@@ -19,6 +23,49 @@ function fixture() {
   return { scene, world, pick, dispose() { world.dispose(); scene.dispose(); engine.dispose(); } };
 }
 describe('surfaces et collisions du concert en VR', () => {
+  it('refuse les musiciens, la batterie et les amplis après optimisation, puis libère leurs places',()=>{
+    const f=fixture();
+    try {
+      const layout=getStageLayout('festival'),band=createBand(f.scene,layout);
+      mergeStaticDecor(band.root);f.world.sync([band.root]);
+      for(const musician of band.musicians){
+        const [x,y,z]=musician.definition.position;
+        expect(f.world.canLand(new Vector3(x,y+.004,z),1,1.65)).toBe(false);
+      }
+      const amp=worldAnchor(band.musicians[1].definition,[-.6,0,1.4]);
+      expect(f.world.canLand(Vector3.FromArray(amp),1,1.65)).toBe(false);
+      expect(f.world.canLand(new Vector3(2,layout.height+.004,6.2),1,1.65)).toBe(true);
+      band.dispose();f.world.sync([]);
+      expect(f.world.canLand(new Vector3(0,layout.height+.004,6.2),1,1.65)).toBe(true);
+    } finally {f.dispose();}
+  });
+  it.each(['rows','semicircle','scattered'] as const)('évite le public %s sans condamner les espaces libres',layout=>{
+    const f=fixture();
+    try {
+      const definition={...defaultAudience,layout,count:1},audience=createDecorAudience(f.scene,definition);
+      f.world.sync([audience.root]);
+      const person=createAudiencePositions(definition)[0];
+      expect(f.world.canLand(new Vector3(person.x,0,person.z),1,1.65)).toBe(false);
+      expect(f.world.canLand(new Vector3(person.x+1,0,person.z),1,1.65)).toBe(true);
+      audience.dispose();f.world.sync([]);
+      expect(f.world.canLand(new Vector3(person.x,0,person.z),1,1.65)).toBe(true);
+    } finally {f.dispose();}
+  });
+  it('interdit le centre et le bord d’un écran cylindrique, même tourné et redimensionné',()=>{
+    const f=fixture();
+    try {
+      const o=newObject('cylinder_screen','cylinder');o.position=[0,2,0];
+      const screen=createDecorObject(f.scene,o);f.world.sync([screen.root]);
+      expect(f.world.canLand(new Vector3(0,0,0),1,1.65)).toBe(false);
+      expect(f.world.canLand(new Vector3(2.9,0,0),1,1.65)).toBe(false);
+      expect(f.world.canLand(new Vector3(3.4,0,0),1,1.65)).toBe(true);
+      o.position=[4,2,-4];o.rotation=[0,Math.PI/2,0];o.scale=[.5,1,1.5];
+      screen.update(o);f.world.sync([screen.root]);
+      expect(f.world.canLand(new Vector3(4,0,-4),1,1.65)).toBe(false);
+      expect(f.world.canLand(new Vector3(4,0,-1),1,1.65)).toBe(true);
+      expect(screen.root.getChildMeshes().filter(mesh=>mesh.metadata?.xrNavigationHelper).every(mesh=>!mesh.isPickable&&mesh.visibility===0)).toBe(true);
+    } finally {f.dispose();}
+  });
   it('ne traite pas les joints décoratifs du plateau comme un obstacle à son propre sol', () => {
     const f=fixture();
     try {

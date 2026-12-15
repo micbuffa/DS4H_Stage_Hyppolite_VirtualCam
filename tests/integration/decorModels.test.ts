@@ -5,8 +5,21 @@ import { catalog,newObject } from '../../src/domain/decors/decorDocument';
 import type { DecorKind } from '../../src/domain/decors/decorDocument';
 import { createDecorObject } from '../../src/infrastructure/babylon/models/decors/createDecorObject';
 import { createDecorAudience } from '../../src/infrastructure/babylon/models/audience/createDecorAudience';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 
 describe('modèles procéduraux de décors',()=>{
+  it('éclaire la courbure du cylindre et conserve ses changements de couleur',()=>{
+    const engine=new NullEngine(),scene=new Scene(engine),object=newObject('cylinder_screen','curved');
+    const model=createDecorObject(scene,object),material=scene.getMaterialByName('curved-primary') as StandardMaterial;
+    expect(material.disableLighting).toBe(false);expect(material.backFaceCulling).toBe(true);
+    expect(scene.getMeshByName('curved-inner-lining')?.material).not.toBe(material);
+    expect(scene.meshes.filter(mesh=>mesh.name.startsWith('curved-rim-'))).toHaveLength(2);
+    object.color='#00ff00';object.textureRepeat=[3,2];model.update(object);
+    expect(material.diffuseColor.asArray()).toEqual([0,1,0]);
+    expect(material.emissiveColor.g).toBeCloseTo(.12);expect(material.disableLighting).toBe(false);
+    model.dispose();expect(scene.meshes).toHaveLength(0);expect(scene.materials).toHaveLength(0);
+    scene.dispose();engine.dispose();
+  });
   it.each(Object.keys(catalog) as DecorKind[])('construit, transforme et libère %s',kind=>{
     const engine=new NullEngine(),scene=new Scene(engine);
     const before={meshes:scene.meshes.length,nodes:scene.transformNodes.length,materials:scene.materials.length,lights:scene.lights.length};

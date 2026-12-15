@@ -18,8 +18,13 @@ Le décor, les textures et l’ambiance courants sont réutilisés. Le point de 
 
 - Joystick vers l’avant : viser une destination sur le sol, une marche ou le plateau, puis relâcher pour se téléporter. Viser plus haut permet d’utiliser l’arc pour atteindre un niveau supérieur.
 - Joystick latéral : tourner par crans.
+- **A, manette droite** : afficher ou masquer l’aide et le bouton de retour. Le panneau est masqué à chaque entrée en VR pour dégager le concert.
 - Rayon et gâchette : identifier un décor. Le panneau spatial affiche sa catégorie.
 - Bouton spatial **Retour à l’atelier**, ou sortie immersive du navigateur : revenir au bureau avec le document et sa sélection conservés.
+
+Les musiciens debout mesurent environ 1,72 à 1,81 m, accessoires de coiffure inclus. Leurs instruments suivent la même échelle ; leurs pieds restent sur le plateau ou l’estrade. Les musiciens, amplificateurs et spectateurs possèdent des volumes de collision : une place occupée ne sert pas de destination. Ces volumes simples suivent leur modèle ; ils ne constituent pas une simulation physique anatomique.
+
+L’écran cylindrique est un écran extérieur non traversable, conformément au choix d’Aya. Le contour, la doublure sombre et une émission réduite permettent à l’éclairage de montrer sa courbure. Sa partie centrale n’est pas un espace de visite ; elle est interdite à la téléportation, même après rotation et redimensionnement.
 
 Le dessus des six plateaux, des passerelles, de l’estrade et des escaliers est une destination. Un escalier ajouté suit sa position, sa rotation et son échelle. Les murs, cadres et autres objets solides bloquent le rayon ; un espace occupé à l’arrivée est refusé avec un indicateur rouge. Le petit recul instantané natif est désactivé pour ne pas contourner ces contrôles. Les accès intégrés sont dégagés des caissons de basses et une ouverture centrale est prévue dans les barrières.
 
@@ -38,5 +43,7 @@ Sans prise en charge immersive, le bouton **VR · connecter un casque** ouvre le
 Les tests vérifient l’absence de casque, le refus d’autorisation, une session stéréoscopique, le rendu continu après le délai d’inactivité, la sélection par contrôleur et deux entrées/sorties conservant le décor. Les tests de commandes couvrent aussi les arrivées tardives et le démontage.
 
 Un premier essai matériel a été rapporté par Aya et M. Buffa : immersion et sol fonctionnels, mais accès aux marches et au plateau défaillant. Il motive la correction T15. L’émulation ne valide pas les performances ni le confort ; un nouvel essai du casque est requis pour valider cette correction.
+
+Le retour suivant motive T16 : vérifier sur le Quest l’échelle des personnages, la lisibilité du cylindre et A (ouvrir, fermer, rouvrir puis Retour à l’atelier). Tester une place occupée par un musicien, un spectateur et le cylindre, puis une place libre et les quatre marches. La future édition immersive doit utiliser le catalogue et les outils de WAM JAM Party ; le panneau de l’atelier reste une aide provisoire, sans magasin concurrent.
 
 Références : [BabylonJS WebXR](https://doc.babylonjs.com/features/featuresDeepDive/webXR/introToWebXR/), [connexion USB Meta](https://developers.meta.com/vr/documentation/web/browser-remote-debugging/), [IWER](https://github.com/meta-quest/immersive-web-emulation-runtime).

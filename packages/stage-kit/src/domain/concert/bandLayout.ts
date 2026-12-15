@@ -4,6 +4,8 @@ import { drumRiserLayout } from './concertLayout';
 export type MusicianRole = 'singer' | 'guitarist' | 'bassist' | 'drummer';
 export type InstrumentKind = 'microphone' | 'guitar' | 'bass' | 'drums';
 export type Point3 = readonly [number, number, number];
+// Models were drawn up to 2.265 m; preserve their proportions with feet on the deck.
+export const MUSICIAN_SCALE = .8;
 export interface MusicianDefinition {
   role: MusicianRole;
   instrument: InstrumentKind;
@@ -49,7 +51,7 @@ export function validateBandLayout(definitions: readonly MusicianDefinition[], s
 }
 
 export function worldAnchor(definition: MusicianDefinition, local: Point3): Point3 {
-  const [x, y, z] = local;
+  const [x, y, z] = local.map(value => value * MUSICIAN_SCALE);
   const [px, py, pz] = definition.position;
   return [px + x * Math.cos(definition.yaw) + z * Math.sin(definition.yaw), py + y, pz - x * Math.sin(definition.yaw) + z * Math.cos(definition.yaw)];
 }

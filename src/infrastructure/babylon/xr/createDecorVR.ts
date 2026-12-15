@@ -10,12 +10,14 @@ import type { Scene } from '@babylonjs/core/scene';
 import { createVRSession } from '../../../application/commands/createVRSession';
 import { createVRPanel } from './createVRPanel';
 import { createNavigationWorld } from './createNavigationWorld';
+import { bindVRPanelButton } from './bindVRPanelButton';
 
 export function createDecorVR(scene: Scene, camera: ArcRotateCamera, canvas: HTMLCanvasElement,
   sceneReady: Promise<void>, setImmersive: (active: boolean) => void) {
   let experience: WebXRDefaultExperience | undefined, disposed = false;
   let entering: Promise<void> | undefined;
   let ended = () => {};
+  let unbindPanelButton = () => {};
   const navigation = createNavigationWorld(scene);
   const targetMaterial = new StandardMaterial('vr-landing-indicator', scene);
   targetMaterial.disableLighting = true; targetMaterial.emissiveColor.set(.25, 1, .45);
@@ -45,6 +47,9 @@ export function createDecorVR(scene: Scene, camera: ArcRotateCamera, canvas: HTM
       });
       if (disposed) { created.dispose(); return { available: false }; }
       experience = created;
+      unbindPanelButton = bindVRPanelButton(created.input, () => {
+        if (created.baseExperience.state === WebXRState.IN_XR) panel.mesh.setEnabled(!panel.mesh.isEnabled());
+      });
       navigation.bind(experience.teleportation);
       panel.mesh.parent=experience.baseExperience.camera;
       experience.baseExperience.camera.minZ = .05;
@@ -72,8 +77,8 @@ export function createDecorVR(scene: Scene, camera: ArcRotateCamera, canvas: HTM
       start.position.set(0, 1.65, -28);start.setTarget(new Vector3(0, 1.65, 10));
       camera.detachControl(); scene.activeCamera = start; setImmersive(true);
       experience.teleportation.skipNextTeleportation = false; panel.navigation();
-      // Keep the return control available after teleporting, below the main concert view.
-      panel.mesh.position.set(0, -.8, 2.5); panel.mesh.setEnabled(true);
+      // The concert stays unobstructed; Quest A opens the temporary help/return panel.
+      panel.mesh.position.set(0, -.8, 2.5); panel.mesh.setEnabled(false);
       entering=experience.baseExperience.enterXRAsync('immersive-vr', 'local-floor', experience.renderTarget)
         .then(() => undefined).catch(error => { restore(); throw error; });
       return entering;
@@ -81,7 +86,7 @@ export function createDecorVR(scene: Scene, camera: ArcRotateCamera, canvas: HTM
     exit() { return experience?.baseExperience.exitXRAsync() ?? Promise.resolve(); },
     onEnded(listener) { ended = listener; return () => { ended = () => {}; }; },
     dispose() {
-      disposed = true; panel.dispose(); navigation.dispose(); start.dispose();
+      disposed = true; unbindPanelButton(); panel.dispose(); navigation.dispose(); start.dispose();
       // Session termination restores the browser compositor before dropping native resources.
       const owned = experience; experience = undefined;
       if (owned) void (entering??Promise.resolve()).catch(()=>undefined)

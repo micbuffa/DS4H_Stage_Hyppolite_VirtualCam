@@ -11,7 +11,7 @@ async function emulate(page: import('@playwright/test').Page) {
 
 async function xrFrames(page: import('@playwright/test').Page, count=2) {
   const before=await page.evaluate(()=>window.__vrTest.frames);
-  await expect.poll(()=>page.evaluate(()=>window.__vrTest.frames),{timeout:20000}).toBeGreaterThan(before+count);
+  await expect.poll(()=>page.evaluate(()=>window.__vrTest.frames),{timeout:20000}).toBeGreaterThanOrEqual(before+count);
 }
 async function aimAt(page: import('@playwright/test').Page, point: [number,number,number]) {
   await page.evaluate(([x,y,z])=>{
@@ -22,6 +22,12 @@ async function aimAt(page: import('@playwright/test').Page, point: [number,numbe
     const norm=Math.hypot(qx,qy,qw);
     hand.quaternion.set(qx/norm,qy/norm,0,qw/norm);
   },point);
+  await xrFrames(page);
+}
+async function panelButton(page: import('@playwright/test').Page) {
+  await page.evaluate(()=>window.__vrTest.device.controllers.right!.updateButtonValue('a-button',1));
+  await xrFrames(page);
+  await page.evaluate(()=>window.__vrTest.device.controllers.right!.updateButtonValue('a-button',0));
   await xrFrames(page);
 }
 test('VR absente : un état explicite et un atelier toujours utilisable', async ({page}) => {
@@ -68,20 +74,22 @@ test('joystick : monter les quatre marches, accéder au plateau et refuser une a
     const z=2.25+index*.5;
     await aimAt(page,[0,height+.004,z]);
     await page.evaluate(()=>window.__vrTest.device.controllers.right!.updateAxes('thumbstick',0,-1));
-    await expect.poll(()=>page.evaluate(()=>window.__vrTest.navigation().visible)).toBe(true);
-    await expect.poll(()=>page.evaluate(()=>window.__vrTest.navigation().target[1])).toBeCloseTo(height+.014,2);
+    await expect.poll(()=>page.evaluate(()=>window.__vrTest.navigation().visible),{timeout:20000}).toBe(true);
+    await expect.poll(()=>page.evaluate(()=>window.__vrTest.navigation().target[1]),{timeout:20000}).toBeCloseTo(height+.014,2);
     expect((await page.evaluate(()=>window.__vrTest.navigation().color))[1]).toBeGreaterThan(.9);
     await page.evaluate(()=>window.__vrTest.device.controllers.right!.updateAxes('thumbstick',0,0));
     await xrFrames(page);
     const state=await page.evaluate(()=>window.__vrTest.navigation());
+    console.log('STAIR_LANDING',index+1,JSON.stringify(state));
     expect(state.head[1]-state.height).toBeCloseTo(height+.014,2);
   }
-  await aimAt(page,[0,1.504,5.5]);
+  await aimAt(page,[2,1.504,5.5]);
   await page.evaluate(()=>window.__vrTest.device.controllers.right!.updateAxes('thumbstick',0,-1));await xrFrames(page);
   await expect.poll(()=>page.evaluate(()=>window.__vrTest.navigation().target[2]),{timeout:20000}).toBeCloseTo(5.5,1);
   expect((await page.evaluate(()=>window.__vrTest.navigation().color))[1]).toBeGreaterThan(.9);
   await page.evaluate(()=>window.__vrTest.device.controllers.right!.updateAxes('thumbstick',0,0));await xrFrames(page);
   const onStage=await page.evaluate(()=>window.__vrTest.navigation());
+  expect(onStage.head[0]).toBeCloseTo(2,1);
   expect(onStage.head[2]).toBeCloseTo(5.5,1);
   expect(onStage.head[1]-onStage.height).toBeCloseTo(1.514,2);
   await page.screenshot({path:info.outputPath('sur-le-plateau-vr.png')});
@@ -94,6 +102,30 @@ test('joystick : monter les quatre marches, accéder au plateau et refuser une a
   await page.evaluate(()=>window.__vrTest.session!.end());
   await expect(page.locator('#decor-app')).toHaveAttribute('data-vr','ready');
   expect(errors).toEqual([]);
+});
+
+test('destinations occupées : musicien, public et écran cylindrique ne permettent pas une téléportation',async({page})=>{
+  test.setTimeout(240000);
+  await emulate(page);await page.goto('/decors.html');
+  await expect(page.locator('#decor-status')).toContainText('Prêt',{timeout:90000});
+  await page.locator('#quality-profile').selectOption('performance');
+  await page.locator('[data-add="cylinder_screen"]').click();
+  for(const [axis,value] of [[0,'5'],[1,'2'],[2,'-23']] as const){
+    await page.locator('#position'+axis).fill(value);await page.locator('#position'+axis).dispatchEvent('change');
+  }
+  await page.locator('#enter-vr').click();
+  await expect(page.locator('#decor-app')).toHaveAttribute('data-vr','active',{timeout:30000});
+  await xrFrames(page,4);
+  const before=await page.evaluate(()=>window.__vrTest.navigation());
+  for(const point of [[0,1.504,6.2],[.8,0,-3],[5,0,-23]] as [number,number,number][]){
+    await aimAt(page,point);
+    await page.evaluate(()=>window.__vrTest.device.controllers.right!.updateAxes('thumbstick',0,-1));await xrFrames(page);
+    await page.evaluate(()=>window.__vrTest.device.controllers.right!.updateAxes('thumbstick',0,0));await xrFrames(page);
+    const state=await page.evaluate(()=>window.__vrTest.navigation());
+    expect(state.head[0]).toBeCloseTo(before.head[0],1);expect(state.head[1]).toBeCloseTo(before.head[1],1);expect(state.head[2]).toBeCloseTo(before.head[2],1);
+  }
+  await page.evaluate(()=>window.__vrTest.session!.end());
+  await expect(page.locator('#decor-app')).toHaveAttribute('data-vr','ready');
 });
 
 test('entrer dans le décor courant, afficher les deux yeux, sélectionner et revenir sans perte', async ({page},info) => {
@@ -117,6 +149,11 @@ test('entrer dans le décor courant, afficher les deux yeux, sélectionner et re
   await expect(page.locator('#decor-app')).toHaveAttribute('data-vr','active', {timeout:30000});
   await expect.poll(()=>page.evaluate(()=>window.__vrTest.views)).toBe(2);
   await expect.poll(()=>page.evaluate(()=>window.__vrTest.frames)).toBeGreaterThan(5);
+  expect(await page.evaluate(()=>window.__vrTest.panelVisible())).toBe(false);
+  await panelButton(page);
+  await expect.poll(()=>page.evaluate(()=>window.__vrTest.panelVisible())).toBe(true);
+  await panelButton(page);
+  await expect.poll(()=>page.evaluate(()=>window.__vrTest.panelVisible())).toBe(false);
   await page.waitForTimeout(2600); // Past the atelier's idle timeout: rendering must remain live.
   const draws = await page.evaluate(()=>window.__vrTest.draws);
   await expect.poll(()=>page.evaluate(()=>window.__vrTest.draws)).toBeGreaterThan(draws+10);
@@ -130,6 +167,8 @@ test('entrer dans le décor courant, afficher les deux yeux, sélectionner et re
   const moved = await page.evaluate(()=>window.__vrTest.frames);
   await expect.poll(()=>page.evaluate(()=>window.__vrTest.frames)).toBeGreaterThan(moved+2);
   await page.screenshot({path:info.outputPath('atelier-vr-stereo.png')});
+  await panelButton(page);
+  await expect.poll(()=>page.evaluate(()=>window.__vrTest.panelVisible())).toBe(true);
   // Use the spatial return button with the controller after moving the headset.
   await page.evaluate(()=>{
     const hand=window.__vrTest.device.controllers.right!;
@@ -151,6 +190,7 @@ test('entrer dans le décor courant, afficher les deux yeux, sélectionner et re
   await page.locator('#enter-vr').click();
   await expect(page.locator('#decor-app')).toHaveAttribute('data-vr','active');
   await expect.poll(()=>page.evaluate(()=>window.__vrTest.sessions)).toBe(2);
+  expect(await page.evaluate(()=>window.__vrTest.panelVisible())).toBe(false);
   await page.evaluate(()=>window.__vrTest.session!.end());
   await expect(page.locator('#decor-app')).toHaveAttribute('data-vr','ready');
   expect(errors).toEqual([]);

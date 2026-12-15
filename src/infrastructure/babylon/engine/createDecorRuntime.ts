@@ -125,7 +125,7 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
         else objects.get(object.id)!.update(object,document.textures);
       }
       current=structuredClone(document);
-      vr.syncNavigation([...(stage ? [stage.root] : []), ...Array.from(objects.values(), object => object.root)]);
+      vr.syncNavigation([...[stage,band,audience].flatMap(model=>model?[model.root]:[]), ...Array.from(objects.values(), object => object.root)]);
       if(selected&&!ids.has(selected))selected=undefined;
       enableTool();
     },
