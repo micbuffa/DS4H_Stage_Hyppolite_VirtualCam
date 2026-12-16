@@ -181,11 +181,13 @@ Ajouter aux spots existants les types ponctuel, directionnel et ambiant hémisph
 
 Validation T18 : 13 tests ciblés de schéma/ressources, 19 tests existants de modèles, TypeScript et lint ciblé ; parcours Chrome sur GPU avec quatre vraies classes Light, curseurs, annulation d’un geste, export/rechargement et capture inspectée. La validation sur casque reste ouverte. Voir ../validation/AYA_ASSETS_MODULABLES.md.
 
-## T19 [CURRENT] - Écrans ajoutés et supprimés suivis dans la régie
+## T19 [DONE] - Écrans ajoutés et supprimés suivis dans la régie (validation PC)
 
 La régie doit lister les écrans physiques du décor, leur type et leur sortie vidéo. Ajouter/supprimer depuis l’atelier met cette liste à jour après application ; changer une affectation conserve les caméras et les flux existants. Préserver les trois sorties logiques et leurs budgets, partager une sortie entre plusieurs écrans et couvrir aussi le cas sans écran. Vérifier la restauration locale et le rejet d’un document invalide.
 
-## T20 - Manipulation des décors depuis l’atelier VR
+Validation T19 : deux tests de projection métier de la liste, deux tests de cycle de vie du runtime, TypeScript et parcours Chrome avec affectation, écran plat/cylindrique ajouté, suppressions jusqu’à zéro, conservation des caméras/flux et rechargement. Les trois sorties logiques restent partagées ; le nombre d’écrans physiques est indépendant.
+
+## T20 [CURRENT] - Manipulation des décors depuis l’atelier VR
 
 Réutiliser les comportements BabylonJS et la navigation existante pour saisir, déplacer et poser un décor, puis conserver sa transformation dans le document. Ne pas développer un autre système de locomotion. Vérifier les contrôleurs émulés, la libération de l’objet, le retour au bureau et l’export. Le branchement aux interactions de WAM attend son dépôt/branche confirmé. Aya demande explicitement le 16 décembre de ne pas toucher à WAM pour le moment ; les enceintes audio restent en suspens.
 

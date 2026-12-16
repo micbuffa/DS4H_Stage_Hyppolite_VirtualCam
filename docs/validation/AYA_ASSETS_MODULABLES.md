@@ -12,9 +12,11 @@ Validation exécutée : 13 tests unitaires/intégration nouveaux, 19 tests exist
 
 Référence : [Introduction aux lumières BabylonJS](https://doc.babylonjs.com/features/featuresDeepDive/lights/lights_introduction). Les sources surfaciques rectangulaires et leurs tables LTC ne sont pas incluses dans cette étape.
 
-## T19 : écrans physiques — en cours
+## T19 : écrans physiques — validé sur PC
 
-Liste et affectations dans la régie, suivi des ajouts/suppressions depuis l’atelier ; validation à consigner après exécution.
+La rubrique « Écrans du décor » liste les surfaces plates/cylindriques, leur sortie vidéo et la caméra diffusée. Une sortie peut être partagée ; le choix « Couleur / texture » conserve une surface décorative. Les ajouts et suppressions sont suivis après application depuis l’atelier. Le cas sans écran est explicite et conservé au rechargement. Les trois sorties logiques et leurs ressources restent celles de la régie.
+
+Validation : deux tests métier et les deux tests existants de cycle de vie du runtime, TypeScript ; un parcours Chrome effectue affectation, ajouts, suppressions jusqu’à zéro, vérifie les identités des caméras/flux et recharge le décor. Aucun objet caméra n’est supprimé par la suppression d’un écran.
 
 ## T20 : manipulation immersive — prévue
 

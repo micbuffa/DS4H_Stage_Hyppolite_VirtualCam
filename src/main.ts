@@ -5,6 +5,8 @@ import { attachDraggablePanel } from './infrastructure/browser/attachDraggablePa
 import { createBabylonRuntime } from './infrastructure/babylon/engine/createBabylonRuntime';
 import { attachDirectorConcertControls } from './app/attachDirectorConcertControls';
 import { attachVRControls } from './app/attachVRControls';
+import {attachScreenInventory} from './app/attachScreenInventory';
+import './screen-inventory.css';
 import { concertWorkspace,currentConcertKey } from './infrastructure/persistence/concertWorkspace';
 import type { StageAsset } from '../packages/stage-kit/src/stageAsset';
 
@@ -31,6 +33,7 @@ async function start(){
   const panel=document.querySelector<HTMLElement>('#state-panel');
   detachPanel=panel?attachDraggablePanel(panel,()=>window.localStorage):()=>{};
   attachDirectorConcertControls(host!,runtime,app.ready,abort.signal);
+  attachScreenInventory(host!,runtime,abort.signal);
   attachVRControls(host!,runtime.vr,abort.signal);
   canvas!.focus({preventScroll:true});status!.textContent='Préparation des shaders et du rendu…';
   await app.ready;

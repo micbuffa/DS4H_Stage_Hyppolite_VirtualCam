@@ -220,6 +220,7 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
     const detachKeyboard = attachObserverKeyboard(scene.activeCamera as ArcRotateCamera, canvas, () => !editor.snapshot().dragging);
     const readiness = watchSceneReadiness(scene);
     let immersive=false,concertEditing=false;
+    const concertListeners=new Set<()=>void>();
     const hiddenHelpers=new Map<import('@babylonjs/core/Meshes/abstractMesh').AbstractMesh,boolean>();
     let panelEnabled=false;
     const vr=createDecorVR(scene,concert.observer,canvas,readiness.ready,active=>{
@@ -242,6 +243,8 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
     return {
       vr:vr.session,
       currentConcert:()=>concert.source?structuredClone(concert.source):undefined,
+      concertRouting:()=>director.snapshot().routes,
+      subscribeConcert(listener){concertListeners.add(listener);const detach=director.subscribe(listener);return()=>{concertListeners.delete(listener);detach();};},
       setConcert(value){
         if(disposed||immersive)throw new Error('Quittez la VR avant de modifier le décor.');
         if(director.snapshot().pending!==null)throw new Error('Attendez la fin de la transition.');
@@ -249,6 +252,7 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
         concert.replaceSource(next);
         travelObstacles.splice(0,travelObstacles.length,...concert.obstacles);
         vr.syncNavigation(concert.roots);
+        concertListeners.forEach(listener=>listener());
         return structuredClone(next);
       },
       setConcertEditing(active){
@@ -269,6 +273,7 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
       dispose() {
         if (disposed) return;
         disposed = true;
+        concertListeners.clear();
         readiness.dispose();
         vr.session.dispose();
         engine.stopRenderLoop(render);
