@@ -35,6 +35,21 @@ test('quatre lumières réelles, curseurs en direct, annulation et export rechar
  await expect(page.locator('#light-angle')).toHaveValue('40');expect((await lamp())!.intensity).toBe(1.7);expect(errors).toEqual([]);
 });
 
+test('compteurs réels : géométrie, public instancié, lumières et taille du JSON',async({page},info)=>{
+ await page.goto('/decors.html');await expect(page.locator('#decor-status')).toContainText('Prêt',{timeout:90000});
+ const metric=(name:string)=>page.locator('[data-scene-stat="'+name+'"]');
+ await expect.poll(async()=>Number(await metric('triangles').getAttribute('data-value'))).toBeGreaterThan(0);
+ await expect(metric('lights')).toHaveAttribute('data-value','5');
+ const initialTriangles=Number(await metric('triangles').getAttribute('data-value'));
+ await page.locator('#audience-count').fill('0');await page.locator('#audience-count').dispatchEvent('change');
+ await expect.poll(async()=>Number(await metric('triangles').getAttribute('data-value'))).toBeLessThan(initialTriangles-500);
+ await page.locator('#objects').selectOption('lamp-0');await page.locator('#intensity').evaluate(element=>{(element as HTMLInputElement).value='0';});await page.locator('#intensity').dispatchEvent('change');
+ await expect(metric('lights')).toHaveAttribute('data-value','4');
+ const download=page.waitForEvent('download');await page.locator('#export').click();const document=parseDocument(await readFile((await(await download).path())!,'utf8'));
+ await expect(metric('dataBytes')).toHaveAttribute('data-value',String(Buffer.byteLength(JSON.stringify(document),'utf8')));
+ await page.screenshot({path:info.outputPath('compteurs-du-decor.png')});
+});
+
 test('projet complet nommé : trois escaliers, quatre écrans, texture, public et lumières après rechargement',async({page},info)=>{
  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto('/decors.html');await expect(page.locator('#decor-status')).toContainText('Prêt',{timeout:90000});

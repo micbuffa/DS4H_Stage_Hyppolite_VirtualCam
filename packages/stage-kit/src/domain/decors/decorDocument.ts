@@ -6,7 +6,7 @@ import { validateTextures, MAX_DOCUMENT_BYTES } from './textureDefinition';
 import type { TextureDefinition } from './textureDefinition';
 import {validateEnvironment,defaultEnvironment} from './environmentDefinition';
 import type {EnvironmentDefinition} from './environmentDefinition';
-import {lightSettings} from './lightDefinition';
+import {lightSettings,lightTypes} from './lightDefinition';
 import type {LightDefinition} from './lightDefinition';
 
 export const catalog = {
@@ -30,6 +30,7 @@ export interface DecorDocument {
   audience?: AudienceDefinition; textures?: TextureDefinition[]; floorTextureId?: string;
   environment?:EnvironmentDefinition;
 }
+export function decorLabel(object:DecorObject):string{return object.kind==='lamp'?lightTypes[lightSettings(object.light).type]:catalog[object.kind];}
 export function newObject(kind: DecorKind, id: string): DecorObject {
   if (!Object.hasOwn(catalog, kind) || !id) throw new Error('Type ou identifiant de décor invalide.');
   return { id, kind, position: [0, ['stairs','carpet','glowstick','neon_arch','crystals','plant','banner','pallet','geometric_totem'].includes(kind)?0:['cylinder_screen','led_ring'].includes(kind)?5:1.5, 3], rotation: [0, 0, 0], scale: [1, 1, 1],

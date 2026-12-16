@@ -118,9 +118,9 @@ Après une mise à jour de l'outillage, recharger une fois la page (⌘⇧R sur 
 Les documents du futur éditeur de décors sont regroupés dans [docs/decors/](docs/decors/Decors.md) : [spécification](docs/decors/Decors.md), [instructions IA](docs/decors/AGENTS.md), [architecture proposée](docs/decors/ACHITECTURE.md) et [bonnes pratiques BabylonJS](docs/decors/BABYLONJS_BONNES_PRATIQUES.md). Leurs tâches sont distinctes de celles du laboratoire ; aucun code ni statut de validation existant n’est modifié par cet ajout.
 
 ## Atelier de décors - prototype Aya
-Après démarrage du serveur Vite, ouvrir /decors.html. Cette page est indépendante du laboratoire de caméras.
+Après démarrage du serveur Vite, ouvrir /decors.html. « Régie sur ce décor » ouvre la réalisation de Hyppolite dans le même concert ; depuis la régie, « Atelier de décors » permet de revenir modifier le décor sans perdre les caméras et les flux.
 Configurations, catalogue, gizmos, valeurs numériques, couleurs, spots RGB, public statique, sauvegarde locale explicite et export/import du JSON du prototype.
-Intégration desktop WAM JAM Party validée ; performances casque restant à mesurer sur matériel réel.
+L’ancienne intégration desktop dans la base de Dorian est documentée séparément. La cible officielle `WAM-Jam-Party/WAM-Jam-Party` est analysée en lecture seule : aucune nouvelle intégration ni performance casque n’est déclarée validée.
 Voir [le parcours de démonstration](docs/decors/POINT_PROF.md), [l’étude](docs/decors/ETUDE_EXISTANT.md) et [la décision 0005](docs/decisions/0005-atelier-decors-experimental.md).
 Tests dédiés : npx playwright test --config playwright.decors.config.ts (Google Chrome installé requis).
 
@@ -141,4 +141,12 @@ Les rapports constituent un état d’avancement daté : leur mention du blocage
 
 Six modèles de plateau, seize types de décor et trois assemblages prêts à poser sont disponibles dans l’atelier. L’export permet de choisir le stage complet, un décor isolé, des éléments cochés, les éclairages ou le public. Les modèles et projets avec textures se conservent dans la bibliothèque locale IndexedDB. Le public se dispose en rangées, demi-cercle ou foule organique.
 
-Le contrat partagé `wam-stage` v2 et ses limites sont documentés dans [INTEGRATION_WAM.md](docs/decors/INTEGRATION_WAM.md). La version v1 reste lisible. Le dépôt WAM possède un panneau d’import et de sauvegarde/restauration locale des décors, ainsi que dix modèles dans Stages/Stages. Les instruments existants sont préservés lors d’une restauration.
+Le contrat partagé `wam-stage` v2 et les essais historiques dans la base de Dorian sont documentés dans [INTEGRATION_WAM.md](docs/decors/INTEGRATION_WAM.md). La version v1 reste lisible. Le panneau d’import, les sauvegardes et le catalogue décrits dans ce rapport concernent cette ancienne base, pas le nouveau dépôt officiel.
+
+## Projets complets et assets modulables (16 décembre 2026)
+
+« Mes projets complets » sauvegarde plusieurs configurations nommées et télécharge un JSON `aya-concert-project` : stage, décors, public, positions, textures, lumières et ambiance. Le même lecteur partagé alimente le visualiseur et la régie locale. Les poses caméra ne sont pas encore incluses dans cet export.
+
+Les lumières sont réglables par type, couleur, intensité, taille et paramètres du faisceau. L’inventaire des écrans plats/cylindriques suit les ajouts, suppressions et affectations aux trois sorties de Hyppolite. L’atelier VR utilise la saisie BabylonJS et la téléportation existante. Les compteurs affichent triangles, maillages, lumières actives, textures et poids du JSON ; ils ne mesurent pas la cadence du casque.
+
+Validation PC : 844 tests unitaires/intégration et 15 parcours navigateur ciblés, TypeScript, ESLint et build réussis. Voir le [rapport avec captures](docs/validation/AYA_ASSETS_MODULABLES.md), la [passation](HANDOFF.md) et le [plan WAM/régie distante](docs/decors/INTEGRATION_WAM_ET_REGIE_DISTANTE_SPEC.md). La branche WAM reste à convenir, les enceintes audio sont en suspens et la recette Quest reste ouverte. La préparation du site compilé ne signifie pas que les derniers commits ont été poussés ; vérifier l’état de publication dans HANDOFF.md.

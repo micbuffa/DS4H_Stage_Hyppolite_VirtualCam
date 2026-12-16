@@ -41,7 +41,7 @@ export function createDecorLight(scene: Scene, root: TransformNode, material: St
       light.groundColor=Color3.FromHexString(settings.groundColor);
       light.direction=Vector3.TransformNormal(Vector3.Up(),root.computeWorldMatrix(true)).normalize();
     }
-    const length=Math.min(settings.range,10),radius=length*Math.tan(settings.angle*Math.PI/360);
+    const length=Math.min(settings.range,8),radius=length*Math.tan(settings.angle*Math.PI/360);
     cone.scaling.set(radius/value.scale[0],length/value.scale[1],radius/value.scale[2]);
     cone.position.y=-length/(2*value.scale[1]);
     cone.setEnabled(type==='spot'&&value.beam&&value.intensity>0);

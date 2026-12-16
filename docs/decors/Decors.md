@@ -127,7 +127,7 @@ Validation : tests unitaires des schémas, compositions, public et limites ; tes
 
 Résultats : 218 tests dans la suite complète, puis quatre tests d’erreur du stockage ; deux recettes navigateur atelier et deux recettes WAM. La restauration dans une nouvelle session temporaire est vérifiée avec une vraie texture. Les instruments existants sont préservés et une image corrompue est rejetée avant suppression du décor courant. Voir ../validation/AYA_DECORS_COMPOSITIONS_PC.md.
 
-## T12 [EN ATTENTE] - Recette matériel et validation du tuteur (nouvel essai requis)
+## T12 [CURRENT] - Recette matériel et validation du tuteur (nouvel essai requis)
 
 Premier essai casque rapporté par Aya et M. Buffa dans la transcription transmise le 14 décembre : immersion et téléportation au sol fonctionnent, mais les marches et le plateau ne sont pas accessibles et une arrivée sous la scène est possible. Ce retour matériel motive T15. Il ne valide ni les performances ni la correction à venir. Confirmer les budgets de rendu et la priorité des ports audio (T8). Les effets réactifs au son et la sauvegarde partagée du graphe musical restent des travaux distincts.
 
@@ -199,9 +199,11 @@ Priorité du dernier retour du tuteur : retrouver stage, accessoires, public, po
 
 Validation T21 : format `aya-concert-project` dans la bibliothèque partagée, bibliothèque locale de projets nommés, ancien JSON toujours accepté. 14 tests ciblés, TypeScript/lint et parcours Chrome : trois escaliers, quatre écrans, public, vraie texture et nouveaux éclairages conservés après sauvegarde/rechargement ; fichier corrompu refusé ; même fichier chargé dans le visualiseur indépendant et la régie locale. Les poses des caméras de la régie ne font pas encore partie du format projet.
 
-## T22 [CURRENT] - Indicateurs de charge et préparation de l’intégration
+## T22 [DONE] - Indicateurs de charge et préparation de l’intégration (validation PC)
 
 Afficher triangles, maillages visibles, lumières et poids des données, en tenant compte des instances. Distinguer ces indicateurs d’un pourcentage CPU/GPU ou d’une recette Quest. Maintenir HANDOFF.md et la spécification séparée INTEGRATION_WAM_ET_REGIE_DISTANTE_SPEC.md. WAM, caméras exportées et régie distante restent les étapes prévues dans cette spécification.
+
+Validation : compteurs de géométrie activée, instances comprises, lumières actives, textures et taille UTF-8 du JSON compact. Un test d’adaptateur et un parcours navigateur vérifient les mises à jour après changement du public et extinction d’une lampe. À la clôture : 844 tests dans 100 fichiers, TypeScript, ESLint, build et préparation Pages réussis ; 15 parcours navigateur ciblés réussis (assets, bureau, VR émulée, fusion et version compilée sous le chemin du dépôt). Les bornes des racines saisissables et les cônes visuels ont aussi été corrigés. Aucun fichier WAM modifié. Détails et captures : [AYA_ASSETS_MODULABLES](../validation/AYA_ASSETS_MODULABLES.md). La recette physique et les budgets Quest restent T12.
 
 ## T13b - Bibliothèque étendue et scénographies
 

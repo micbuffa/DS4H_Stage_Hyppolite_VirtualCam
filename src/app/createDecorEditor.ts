@@ -1,5 +1,5 @@
 import { createHistory } from '../domain/decors/history';
-import { catalog, createPreset, duplicateObject, newObject, serializeDocument, validateDocument } from '../domain/decors/decorDocument';
+import { catalog, createPreset, duplicateObject, newObject, serializeDocument, validateDocument,decorLabel } from '../domain/decors/decorDocument';
 import type { DecorDocument, DecorKind, DecorObject } from '../domain/decors/decorDocument';
 import type { DecorTool } from '../application/ports/decorRenderer';
 import { createDecorRuntime } from '../infrastructure/babylon/engine/createDecorRuntime';
@@ -7,6 +7,7 @@ import { attachDecorExtensions } from './attachDecorExtensions';
 import { attachVRControls } from './attachVRControls';
 import { attachConcertEditorBridge } from './attachConcertEditorBridge';
 import {attachLightControls} from './attachLightControls';
+import {renderSceneStatistics} from './renderSceneStatistics';
 
 export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) {
   let document=createPreset('festival'), selected:string|undefined, tool:DecorTool='move';
@@ -14,7 +15,6 @@ export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) 
   const abort=new AbortController();
   const find=<T extends HTMLElement>(id:string)=>host.querySelector<T>('#'+id)!;
   let notifyError: (message:string)=>void=()=>{};
-  let lights:ReturnType<typeof attachLightControls>|undefined;
   const message=(text:string,error=false)=>{const el=find('decor-status');el.textContent=text;el.dataset.state=error?'error':'ready';if(error)notifyError(text);};
   const protect=(fn:()=>void)=>{try{fn();}catch(e){runtime.sync(document);render();message(e instanceof Error?e.message:'Erreur inattendue.',true);}};
   const update=(next:DecorDocument,text?:string,record=true)=>{
@@ -27,22 +27,23 @@ export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) 
     if(!obj)throw new Error('Sélectionnez un décor.');
     Object.assign(obj,patch);update(next,undefined,record);
   };
+  const lights=attachLightControls(host,()=>document.objects.find(o=>o.id===selected),change,abort.signal);
   const choose=(id:string|undefined)=>{selected=id;render();};
   function render() {
     find<HTMLButtonElement>('undo').disabled=!history.canUndo;find<HTMLButtonElement>('redo').disabled=!history.canRedo;
     const list=find<HTMLSelectElement>('objects');
-    list.replaceChildren(...document.objects.map((o,i)=>new Option((i+1)+'. '+catalog[o.kind],o.id)));
+    list.replaceChildren(...document.objects.map((o,i)=>new Option((i+1)+'. '+decorLabel(o),o.id)));
     list.value=selected??''; list.selectedIndex=selected?list.selectedIndex:-1;
     find('count').textContent=document.objects.length+' décors';
     find<HTMLSelectElement>('preset').value=document.preset;find<HTMLSelectElement>('floor').value=document.floor;
     const obj=document.objects.find(o=>o.id===selected);
-    find('selection-name').textContent=obj?catalog[obj.kind]:'Aucun décor sélectionné';
+    find('selection-name').textContent=obj?decorLabel(obj):'Aucun décor sélectionné';
     find<HTMLFieldSetElement>('properties').disabled=!obj;
     for(const [key,values]of Object.entries({position:obj?.position,rotation:obj?.rotation,scale:obj?.scale})) {
       for(let i=0;i<3;i++)find<HTMLInputElement>(key+i).value=String(Number(((values?.[i]??(key==='scale'?1:0))*(key==='rotation'?180/Math.PI:1)).toFixed(2)));
     }
     find<HTMLInputElement>('color').value=obj?.color??'#865bff';
-    lights?.render(obj);
+    lights.render(obj);
     find('video-channel-controls').hidden=!obj||!['screen','cylinder_screen'].includes(obj.kind);
     find<HTMLSelectElement>('video-channel').value=String(obj?.videoChannel??'auto');
     find<HTMLButtonElement>('duplicate').disabled=!obj;find<HTMLButtonElement>('delete').disabled=!obj;
@@ -51,6 +52,7 @@ export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) 
     extensions?.render();
   }
   const runtime=createDecorRuntime(canvas,{
+    statistics:value=>renderSceneStatistics(host,value),
     select:choose,
     transform(id,value){selected=id;protect(()=>change(value));},
   });
@@ -58,7 +60,6 @@ export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) 
     thumbnail:async asset=>{await runtime.ready;return runtime.captureThumbnail(asset);}},abort.signal);
   attachVRControls(host,runtime.vr,abort.signal);
   notifyError=extensions.notifyError;
-  lights=attachLightControls(host,()=>document.objects.find(o=>o.id===selected),change,abort.signal);
   const listen=(id:string,event:string,fn:()=>void)=>find(id).addEventListener(event,()=>protect(fn),{signal:abort.signal});
   host.querySelectorAll<HTMLButtonElement>('[data-add]').forEach(button=>button.addEventListener('click',()=>protect(()=>{
     const next=structuredClone(document),o=newObject(button.dataset.add as DecorKind,crypto.randomUUID());

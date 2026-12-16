@@ -17,7 +17,7 @@ it('modifie une vraie lumière et libère les anciens types sans fuite',()=>{
   model.update(object);
   expect(scene.getLightByName('editable-light')).toBe(spot);expect(spot.angle).toBeCloseTo(Math.PI/6);expect(spot.exponent).toBe(4);expect(spot.range).toBe(12);expect(spot.intensity).toBe(2.2);expect(spot.diffuse.g).toBe(1);
   const cone=scene.getMeshByName('editable-beam')!;cone.computeWorldMatrix(true);
-  const bounds=cone.getBoundingInfo().boundingBox;expect(bounds.maximumWorld.y-bounds.minimumWorld.y).toBeCloseTo(10);
+  const bounds=cone.getBoundingInfo().boundingBox;expect(bounds.maximumWorld.y-bounds.minimumWorld.y).toBeCloseTo(8);
   for(const [type,ctor]of [['point',PointLight],['directional',DirectionalLight],['hemispheric',HemisphericLight]] as const){
    object.light.type=type;model.update(object);
    expect(scene.getLightByName('editable-light')).toBeInstanceOf(ctor);expect(scene.lights).toHaveLength(1);expect(scene.materials).toHaveLength(materials);expect(cone.isEnabled()).toBe(false);

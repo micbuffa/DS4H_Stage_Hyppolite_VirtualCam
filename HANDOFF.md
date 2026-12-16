@@ -25,13 +25,17 @@ Dernier retour du tuteur : priorité à sauver/charger une configuration complè
 3. **Écrans physiques** `ee72bd2` : inventaire, affectation à une sortie, suivi des ajouts/suppressions, cas zéro écran, conservation des caméras/flux. Deux tests métier, cycle du runtime et un parcours Chrome réussis.
 4. **Manipulation dans l’atelier VR** : validée sur PC. Le parcours Chrome/IWER de saisie avec la main gauche, téléportation existante avec la droite, dépose, retour au bureau, annulation et export réussit ; 21 tests ciblés, TypeScript et lint réussissent. Aucun essai physique Quest n’a validé cette version.
 
-T21 est validée : bibliothèque nommée et format portable `aya-concert-project` dans la bibliothèque partagée ; 14 tests ciblés, TypeScript/lint et parcours Chrome avec trois escaliers, quatre écrans, texture, public, lumières, rechargement, fichier invalide et lecture dans le visualiseur/régie. Les poses caméra ne sont pas encore exportées. Étape active T22 : compteurs de complexité. Le plan WAM/régie distante décrit du travail futur, pas une intégration réalisée.
+T21 est validée (`e908b14`) : bibliothèque nommée et format portable `aya-concert-project` dans la bibliothèque partagée ; 14 tests ciblés et parcours Chrome avec trois escaliers, quatre écrans, texture, public, lumières, rechargement, fichier invalide et lecture dans le visualiseur/régie. Les poses caméra ne sont pas encore exportées. T20 est enregistrée dans `198e890`.
+
+T22 est validée : compteurs de triangles avec instances, maillages, lumières actives, textures et poids UTF-8 du JSON compact. Les bornes des racines Mesh vides et les cônes visuels sous le sol ont été corrigés. À la clôture, 844 tests dans 100 fichiers passent, ainsi que TypeScript, ESLint, build et préparation Pages ; 15 parcours navigateur ciblés passent (5 assets, 3 bureau, 3 navigation VR émulée, 3 fusion, 1 site compilé sous le préfixe du dépôt). Captures inspectées dans `docs/validation/AYA_ASSETS_MODULABLES.md`. Aucun accès de fixture ou IWER dans les bundles. T12 redevient la seule tâche décors courante : recette sur casque réel. Le plan WAM/régie distante décrit du travail futur, pas une intégration réalisée.
+
+La préparation Pages normalise les fins de ligne des seuls fichiers HTML générés ; Vite produisait un mélange CRLF/LF et un CR doublé sous Windows. Les chaînes des bundles/shaders restent intactes.
 
 ## Priorités suivantes
 
-- Rendre explicite la sauvegarde/lecture de plusieurs projets complets (stage, décors, public, positions, textures, lumières et ambiance), en réutilisant le stockage existant.
-- Afficher les compteurs réels de géométrie/lumières et le poids des données. Distinguer ces indicateurs d’une mesure de cadence ou de charge CPU/GPU sur casque.
-- Compléter le plan d’intégration WAM par petites tâches : analyse sans code, affichage/placement d’une stage puis environnement complet, contraintes de sol, lumières, caméras statiques, test local des écrans, régie distante ensuite.
+- Publier normalement les commits Aya une fois VS Code restauré, puis vérifier les SHA distants et Pages ; ne pas annoncer la nouvelle version en ligne avant ces contrôles.
+- Faire la recette physique : sauvegarde/rechargement, accès au plateau, collisions, saisie/portage/dépose, boutons et lisibilité ; mesurer les performances du casque avant de définir ses budgets.
+- Attendre la branche WAM convenue et l’autorisation d’y travailler. Suivre ensuite le plan : lancement intact, une stage au catalogue, environnement complet, contraintes de sol, lumières, caméras statiques, test local des écrans, régie distante ensuite. La différence BabylonJS 8/9 doit être résolue sans copier la bibliothèque ni installer un deuxième moteur dans WAM.
 
 ## Architecture à préserver
 
@@ -48,7 +52,7 @@ Le VR standalone utilise `createDecorVR`, la téléportation existante et `SixDo
 Node doit être ≥ 22.18. Sur cette machine le `npm.cmd` système lance un ancien Node ; préférer le runtime fourni :
 `C:/Users/PC/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe` avec `--preserve-symlinks-main`, puis les CLI locaux TypeScript, ESLint, Vitest, Vite et Playwright.
 
-Le serveur canonique de démonstration 5184 doit être conservé. Le serveur des tests de cette intervention est 5189, mode `e2e`, avec des caches `.cache` séparés. Les anciens serveurs 5188 et Pages 5198 de l’intégration ont été arrêtés.
+Le serveur canonique de démonstration 5184 doit être conservé. Les serveurs de tests 5189 et Pages 5198 ont été arrêtés après la recette finale. L’ancien serveur 5188 de l’intégration est aussi arrêté. Le test Pages sous le chemin du dépôt est local ; ce n’est pas une publication en ligne.
 
 Tests ciblés : `playwright.assets.config.ts`. Régressions : `playwright.concert.config.ts`, `playwright.fusion-regression.config.ts`, `playwright.decors.config.ts`, `playwright.vr.config.ts`, `playwright.pages.config.ts`. `CONCERT_GPU=hardware` utilise ANGLE/D3D11 ; la sonde de cette machine identifie Intel HD Graphics 520. L’émulation ne prouve pas les performances Quest.
 

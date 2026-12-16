@@ -21,12 +21,14 @@ import { watchSceneReadiness } from './watchSceneReadiness';
 import {createConcertEnvironment,qualityBudget} from '../../../../packages/stage-kit/src';
 import { createDecorVR } from '../xr/createDecorVR';
 import {createVRDecorManipulation} from '../xr/createVRDecorManipulation';
-import { catalog } from '../../../domain/decors/decorDocument';
+import {observeSceneStatistics} from './observeSceneStatistics';
+import { decorLabel } from '../../../domain/decors/decorDocument';
 
 export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCallbacks): DecorRenderer {
   const engine=new Engine(canvas,true,{stencil:true,preserveDrawingBuffer:true});
   engine.maxFPS=30;
   const scene=new Scene(engine);
+  const statistics=observeSceneStatistics(scene,value=>callbacks.statistics?.(value));
   scene.skipPointerMovePicking=true;
   let awakeUntil=performance.now()+2000;
   const wake=()=>{awakeUntil=performance.now()+1200;};
@@ -133,18 +135,19 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
       }
       current=structuredClone(document);
       manipulation!.sync(Array.from(objects,([id,object])=>({id,root:object.root})));
+      statistics.document(document);
       syncNavigation();
       if(selected&&!ids.has(selected))selected=undefined;
       enableTool();
     },
     select(id,newTool) {
       wake();if(dragging)restore();selected=id;tool=newTool;enableTool();
-      const object=current?.objects.find(o=>o.id===id);vr.select(object?catalog[object.kind]:undefined);
+      const object=current?.objects.find(o=>o.id===id);vr.select(object?decorLabel(object):undefined);
       for(const [key,obj]of objects)for(const mesh of obj.root.getChildMeshes())mesh.showBoundingBox=key===id && mesh.isPickable;
     },
     dispose() {
       if(disposed)return;disposed=true;controller.abort();readiness.dispose();
-      manipulation!.dispose();vr.session.dispose();engine.stopRenderLoop();manager.dispose();objects.forEach(o=>o.dispose());
+      statistics.dispose();manipulation!.dispose();vr.session.dispose();engine.stopRenderLoop();manager.dispose();objects.forEach(o=>o.dispose());
       band?.dispose();stage?.dispose();audience?.dispose();environment.dispose();scene.dispose();engine.dispose();
     },
   };
