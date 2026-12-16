@@ -6,6 +6,8 @@ import { validateTextures, MAX_DOCUMENT_BYTES } from './textureDefinition';
 import type { TextureDefinition } from './textureDefinition';
 import {validateEnvironment,defaultEnvironment} from './environmentDefinition';
 import type {EnvironmentDefinition} from './environmentDefinition';
+import {lightSettings} from './lightDefinition';
+import type {LightDefinition} from './lightDefinition';
 
 export const catalog = {
   neon_arch: 'Portail néon', led_ring: 'Anneau lumineux', crystals: 'Cristaux facettés',
@@ -20,6 +22,7 @@ export interface DecorObject {
   color: string; intensity: number; beam: boolean;
   textureId?: string; textureRepeat?: [number,number];
   videoChannel?: 0 | 1 | 2 | 3;
+  light?:LightDefinition;
 }
 export interface DecorDocument {
   format: 'aya-decors'; version: 1; preset: StagePreset; floor: 'dark' | 'wood';
@@ -48,6 +51,7 @@ export function validateDocument(value: unknown): DecorDocument {
     if (!obj || typeof obj !== 'object' || !Object.hasOwn(catalog, obj.kind) ||
         typeof obj.id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(obj.id) || ids.has(obj.id)) throw new Error('Décor inconnu ou identifiant dupliqué.');
     ids.add(obj.id);
+    if(obj.light!==undefined){if(obj.kind!=='lamp')throw new Error('Réglages de lumière sur un autre décor.');lightSettings(obj.light);}
     if(obj.videoChannel!==undefined&&(!['screen','cylinder_screen'].includes(obj.kind)||![0,1,2,3].includes(obj.videoChannel)))throw new Error('Canal vidéo invalide pour ce décor.');
     if(obj.textureId!==undefined&&!textureIds.has(obj.textureId))throw new Error('Texture du décor introuvable.');
     if(obj.textureRepeat!==undefined&&(!Array.isArray(obj.textureRepeat)||obj.textureRepeat.length!==2||

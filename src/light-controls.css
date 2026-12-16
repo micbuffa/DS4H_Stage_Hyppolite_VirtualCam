@@ -1,0 +1,5 @@
+#light-controls [hidden]{display:none!important}
+#light-controls output{color:#c3f985;font-variant-numeric:tabular-nums;float:right}
+#light-controls label{margin-top:12px}
+#light-controls input[type=range]{width:100%;accent-color:#c3f985}
+#light-controls select{width:100%}

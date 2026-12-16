@@ -127,7 +127,7 @@ Validation : tests unitaires des schémas, compositions, public et limites ; tes
 
 Résultats : 218 tests dans la suite complète, puis quatre tests d’erreur du stockage ; deux recettes navigateur atelier et deux recettes WAM. La restauration dans une nouvelle session temporaire est vérifiée avec une vraie texture. Les instruments existants sont préservés et une image corrompue est rejetée avant suppression du décor courant. Voir ../validation/AYA_DECORS_COMPOSITIONS_PC.md.
 
-## T12 [CURRENT] - Recette matériel et validation du tuteur (nouvel essai requis)
+## T12 [EN ATTENTE] - Recette matériel et validation du tuteur (nouvel essai requis)
 
 Premier essai casque rapporté par Aya et M. Buffa dans la transcription transmise le 14 décembre : immersion et téléportation au sol fonctionnent, mais les marches et le plateau ne sont pas accessibles et une arrivée sous la scène est possible. Ce retour matériel motive T15. Il ne valide ni les performances ni la correction à venir. Confirmer les budgets de rendu et la priorité des ports audio (T8). Les effets réactifs au son et la sauvegarde partagée du graphe musical restent des travaux distincts.
 
@@ -174,6 +174,20 @@ Validation PC obtenue : 280 tests unitaires/intégration, TypeScript, ESLint et 
 ## T17 [DONE] - Atelier et régie Hyppolite dans un même concert (validation PC)
 
 Demande d’Aya du 15 décembre : fusionner les décors avec le projet du réalisateur pour que ses caméras s’affichent sur les écrans. La base caméra est `hippolyte_branch_virtual_cam`, commit `21ef812`. Le document partagé construit la géométrie dans la régie ; les écrans plats et cylindriques réutilisent ses sorties et transitions. L’atelier s’ouvre depuis la régie sans perdre les caméras. Le décor est conservé localement et la VR de la régie montre la même scène et ses flux. Tests, captures et limites : [AYA_REGIE_FUSION](../validation/AYA_REGIE_FUSION.md) ; utilisation : [ATELIER_ET_REGIE](ATELIER_ET_REGIE.md). T12 reste la recette casque courante. Le nouveau dépôt/branche WAM demeure à confirmer avec Michel/Adam.
+
+## T18 [DONE] - Lumières modulables (validation PC, 16 décembre)
+
+Ajouter aux spots existants les types ponctuel, directionnel et ambiant hémisphérique. Régler la couleur, l’intensité, la taille du luminaire, la portée et l’angle/concentration du spot avec des commandes directes. Conserver les anciens JSON et enregistrer les nouveaux paramètres dans la bibliothèque partagée. Prévisualiser les curseurs en direct et annuler un geste complet. Critères : vrais objets Light BabylonJS, paramètres contextualisés selon le type, nettoyage lors d’un changement de type, export/rechargement et rendu navigateur vérifiés. Les sources surfaciques rectangulaires avec leurs tables LTC restent une extension distincte ; aucun faux panneau émissif présenté comme un RectAreaLight.
+
+Validation T18 : 13 tests ciblés de schéma/ressources, 19 tests existants de modèles, TypeScript et lint ciblé ; parcours Chrome sur GPU avec quatre vraies classes Light, curseurs, annulation d’un geste, export/rechargement et capture inspectée. La validation sur casque reste ouverte. Voir ../validation/AYA_ASSETS_MODULABLES.md.
+
+## T19 [CURRENT] - Écrans ajoutés et supprimés suivis dans la régie
+
+La régie doit lister les écrans physiques du décor, leur type et leur sortie vidéo. Ajouter/supprimer depuis l’atelier met cette liste à jour après application ; changer une affectation conserve les caméras et les flux existants. Préserver les trois sorties logiques et leurs budgets, partager une sortie entre plusieurs écrans et couvrir aussi le cas sans écran. Vérifier la restauration locale et le rejet d’un document invalide.
+
+## T20 - Manipulation des décors depuis l’atelier VR
+
+Réutiliser les comportements BabylonJS et la navigation existante pour saisir, déplacer et poser un décor, puis conserver sa transformation dans le document. Ne pas développer un autre système de locomotion. Vérifier les contrôleurs émulés, la libération de l’objet, le retour au bureau et l’export. Le branchement aux interactions de WAM attend son dépôt/branche confirmé. Aya demande explicitement le 16 décembre de ne pas toucher à WAM pour le moment ; les enceintes audio restent en suspens.
 
 ## T13b - Bibliothèque étendue et scénographies
 

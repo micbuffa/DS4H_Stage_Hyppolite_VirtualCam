@@ -6,6 +6,7 @@ import { createDecorRuntime } from '../infrastructure/babylon/engine/createDecor
 import { attachDecorExtensions } from './attachDecorExtensions';
 import { attachVRControls } from './attachVRControls';
 import { attachConcertEditorBridge } from './attachConcertEditorBridge';
+import {attachLightControls} from './attachLightControls';
 
 export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) {
   let document=createPreset('festival'), selected:string|undefined, tool:DecorTool='move';
@@ -13,6 +14,7 @@ export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) 
   const abort=new AbortController();
   const find=<T extends HTMLElement>(id:string)=>host.querySelector<T>('#'+id)!;
   let notifyError: (message:string)=>void=()=>{};
+  let lights:ReturnType<typeof attachLightControls>|undefined;
   const message=(text:string,error=false)=>{const el=find('decor-status');el.textContent=text;el.dataset.state=error?'error':'ready';if(error)notifyError(text);};
   const protect=(fn:()=>void)=>{try{fn();}catch(e){runtime.sync(document);render();message(e instanceof Error?e.message:'Erreur inattendue.',true);}};
   const update=(next:DecorDocument,text?:string,record=true)=>{
@@ -20,10 +22,10 @@ export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) 
     document=valid;if(selected&&!document.objects.some(o=>o.id===selected))selected=undefined;runtime.sync(document);render();
     if(text)message(text);
   };
-  const change=(patch:Partial<DecorObject>)=>{
+  const change=(patch:Partial<DecorObject>,record=true)=>{
     const next=structuredClone(document),obj=next.objects.find(o=>o.id===selected);
     if(!obj)throw new Error('Sélectionnez un décor.');
-    Object.assign(obj,patch);update(next);
+    Object.assign(obj,patch);update(next,undefined,record);
   };
   const choose=(id:string|undefined)=>{selected=id;render();};
   function render() {
@@ -40,9 +42,7 @@ export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) 
       for(let i=0;i<3;i++)find<HTMLInputElement>(key+i).value=String(Number(((values?.[i]??(key==='scale'?1:0))*(key==='rotation'?180/Math.PI:1)).toFixed(2)));
     }
     find<HTMLInputElement>('color').value=obj?.color??'#865bff';
-    find<HTMLInputElement>('intensity').value=String(obj?.intensity??3);
-    find<HTMLInputElement>('beam').checked=obj?.beam??true;
-    find('light-controls').hidden=obj?.kind!=='lamp';
+    lights?.render(obj);
     find('video-channel-controls').hidden=!obj||!['screen','cylinder_screen'].includes(obj.kind);
     find<HTMLSelectElement>('video-channel').value=String(obj?.videoChannel??'auto');
     find<HTMLButtonElement>('duplicate').disabled=!obj;find<HTMLButtonElement>('delete').disabled=!obj;
@@ -58,6 +58,7 @@ export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) 
     thumbnail:async asset=>{await runtime.ready;return runtime.captureThumbnail(asset);}},abort.signal);
   attachVRControls(host,runtime.vr,abort.signal);
   notifyError=extensions.notifyError;
+  lights=attachLightControls(host,()=>document.objects.find(o=>o.id===selected),change,abort.signal);
   const listen=(id:string,event:string,fn:()=>void)=>find(id).addEventListener(event,()=>protect(fn),{signal:abort.signal});
   host.querySelectorAll<HTMLButtonElement>('[data-add]').forEach(button=>button.addEventListener('click',()=>protect(()=>{
     const next=structuredClone(document),o=newObject(button.dataset.add as DecorKind,crypto.randomUUID());
@@ -95,8 +96,7 @@ export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) 
     change({[key]:values});
   });
   listen('color','change',()=>change({color:find<HTMLInputElement>('color').value}));
-  listen('intensity','change',()=>change({intensity:Number(find<HTMLInputElement>('intensity').value)}));
-  listen('beam','change',()=>change({beam:find<HTMLInputElement>('beam').checked}));
+  listen('color','input',()=>change({color:find<HTMLInputElement>('color').value},false));
   listen('video-channel','change',()=>change({videoChannel:find<HTMLSelectElement>('video-channel').value==='auto'?undefined:Number(find<HTMLSelectElement>('video-channel').value) as 0|1|2|3}));
   listen('duplicate','click',()=>{
     const id=crypto.randomUUID(),next=duplicateObject(document,selected??'',id);selected=id;update(next,'Décor dupliqué.');

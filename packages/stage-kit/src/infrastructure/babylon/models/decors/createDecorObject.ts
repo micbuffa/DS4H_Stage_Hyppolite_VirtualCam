@@ -85,15 +85,14 @@ export function createDecorObject(scene: Scene, object: DecorObject, initialText
     if(o.kind==='cylinder_screen')primary.emissiveColor=Color3.FromHexString(o.color).scale(.12);
     applyTexture(o.textureId,o.textureRepeat);
     if(lighting) {
-      lighting.light.diffuse=Color3.FromHexString(o.color);lighting.light.intensity=o.intensity;
-      lighting.cone.setEnabled(o.beam);lighting.beamMaterial.emissiveColor=Color3.FromHexString(o.color);
+      lighting.update(o);
     }
   }
   update(object);
   let disposed=false;
   return {root:group.root, display, update, dispose() {
     if(disposed)return;disposed=true;
-    lighting?.light.dispose();lighting?.beamMaterial.dispose();group.dispose();
+    lighting?.dispose();group.dispose();
   }};
 }
 export function decorIdFromNode(node: TransformNode | null): string | undefined {

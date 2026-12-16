@@ -7,4 +7,5 @@ export * from './domain/decors/audienceDefinition';
 export * from './domain/decors/textureDefinition';
 export * from './stageWorld';
 export * from './domain/decors/environmentDefinition';
+export * from './domain/decors/lightDefinition';
 export * from './infrastructure/babylon/environment/createConcertEnvironment';
