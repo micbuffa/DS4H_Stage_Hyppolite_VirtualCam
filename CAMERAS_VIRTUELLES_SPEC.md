@@ -80,7 +80,7 @@ Ces préréglages donnent des plans distincts et testables, sans imposer une pr�
 2. Choisir « DÉPLACER » ou « ORIENTER » affiche le gizmo approprié sur son rig.
 3. Glisser les axes/plans du gizmo déplace la caméra ; glisser les anneaux modifie son orientation. Aucun gizmo d'échelle.
 4. Le déplacement utilise le repère monde ; la rotation est locale. Le frustum et tout écran diffusant cette caméra se mettent à jour pendant le geste.
-5. Les boutons « FOV − » et « FOV + » ajustent par pas de 5° le champ vertical entre 20° et 90°, sans toucher la vue d'observation.
+5. Le curseur « FOV » (révision du 15 décembre 2026, à la place des boutons « FOV − » et « FOV + ») règle le champ vertical entre 20° et 90°, au degré près : appuyer place la valeur sous le pointeur, glisser la change en continu. La vue d'observation n'est pas touchée.
 6. « VISER LA SCÈNE » oriente la caméra vers le centre des musiciens, sans déplacer son origine. Refuser une cible confondue avec l'origine.
 7. « RÉINITIALISER CAMÉRA » restaure uniquement le préréglage de la caméra sélectionnée ; les affectations d'écrans restent actives.
 
@@ -98,7 +98,7 @@ Panneau spatial assez grand pour lire les labels depuis la vue initiale sur un v
 
 - Une grille 3 × 3 de boutons numérotés 1 à 9, titrée « CAMÉRAS ».
 - Une rangée de boutons 1 à 3, titrée « ÉCRANS CIBLES », avec les labels Gauche, Droite, Centre.
-- Les commandes « TOUS LES ÉCRANS », « DIFFUSER », « DÉPLACER », « ORIENTER », « FOV − », « FOV + », « VISER LA SCÈNE », « RÉINITIALISER CAMÉRA », « AIDES » et « PAUSE/REPRENDRE ».
+- Les commandes « TOUS LES ÉCRANS », « DIFFUSER », « DÉPLACER », « ORIENTER », le curseur « FOV », « VISER LA SCÈNE », « RÉINITIALISER CAMÉRA », « AIDES » et « PAUSE/REPRENDRE ».
 - Une zone d'état : « Caméra sélectionnée : Cn », FOV, cibles cochées et trois lignes « Écran n ← Cn » ou « Sans signal ».
 
 La caméra sélectionnée a un contour et le texte « SÉLECTION ». Les cibles portent une coche ; les caméras effectivement diffusées portent un indicateur « EN DIFFUSION ». Une légende explique ces états sans dépendre uniquement des couleurs. Les commandes indisponibles sont visiblement désactivées avec une explication textuelle.
@@ -255,6 +255,8 @@ Une page « PROJECTION », accessible depuis la régie, comporte un aperçu prop
 - Arrêter la projection pendant un enregistrement le termine et le sauvegarde. Durée maximale : 30 minutes, puis arrêt et sauvegarde automatiques.
 - « Rejouer » ouvre un lecteur sur la dernière vidéo ; « Ouvrir un fichier… » y relit n'importe quelle vidéo sauvegardée. Le cadre reste visible après la projection tant qu'une vidéo peut être rejouée.
 - L'enregistrement ne change ni la projection, ni les écrans du concert, ni les caméras ; il ajoute une lecture de la même copie GPU→CPU et un encodeur vidéo du navigateur. Navigateur sans `MediaRecorder` : « Enregistrement vidéo indisponible dans ce navigateur. »
+
+**Curseurs FOV et ZOOM du pupitre (révision du 15 décembre 2026, à la demande de l'utilisateur).** Sur la page PROJECTION, un curseur « ZOOM » remplace « ZOOM − » et « ZOOM + » sur toute la dernière ligne, sous les quatre touches CIBLE (le curseur « FOV » occupe de même la dernière ligne de la page d'édition). Glisser vers la droite resserre le champ (FOV de 90° à 20°) ; la caméra générale rejoint la valeur choisie avec ses vitesses et son amortissement habituels, sans déplacer sa position. Le curseur est refusé, avec son explication, quand une caméra de captation est projetée. Les boutons clavier ZOOM − / ZOOM + restent disponibles hors du pupitre.
 
 #### 5.5.3 Écran externe du même ordinateur
 

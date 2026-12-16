@@ -16,8 +16,10 @@ import { isProjectionPending, isPublic } from '../../domain/projection/projectio
 import { projectionLabel } from './projectionPanelModel';
 import { isProjectionCommand, projectionCommandLabels } from '../../domain/projection/projectionCommands';
 import type { ReceiverLinkSnapshot } from '../commands/receiverDestination';
+import { sliderFraction } from '../../domain/direction/panelSlider';
+import { framingRefusal } from '../../domain/projection/projectionSource';
 
-export interface PanelButtonState { id: PanelButtonId; label: string; detail: string; enabled: boolean; selected: boolean; onAir: boolean; reason: string; visible: boolean; /** False for the passage commands, shown in the HTML effect gallery. */ onPanel: boolean }
+export interface PanelButtonState { id: PanelButtonId; label: string; detail: string; enabled: boolean; selected: boolean; onAir: boolean; reason: string; visible: boolean; /** False for the passage commands, shown in the HTML effect gallery. */ onPanel: boolean; /** Thumb position (0–1) of a slider key. */ slider?: number }
 export interface DirectorPanelModel {
   buttons: PanelButtonState[];
   selected: string;
@@ -52,9 +54,9 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
   const travel = settings.mode === 'virtual-travel', travelPage = transitionPage && parametersPage && travel && !sequencePage;
   const pointIndex = Math.min(travelEditor.point, Math.max(0, settings.waypoints.length - 1)), point = settings.waypoints[pointIndex];
   const axis = ['X', 'Y', 'Z'][travelEditor.axis], coordinate = point?.[travelEditor.axis];
-  const names: Partial<Record<PanelButtonId, string>> = { all: 'TOUS LES ÉCRANS', broadcast: 'DIFFUSER', move: 'DÉPLACER', rotate: 'ORIENTER', 'fov-minus': 'FOV −', 'fov-plus': 'FOV +', aim: 'VISER LA SCÈNE', reset: 'RÉINITIALISER', aids: cameras.aidsVisible ? 'AIDES : OUI' : 'AIDES : NON', pause: paused === true ? 'REPRENDRE' : 'PAUSE', home: 'VUE RÉGIE (R)', help: helpVisible ? 'FERMER L’AIDE' : 'AIDE' };
+  const names: Partial<Record<PanelButtonId, string>> = { all: 'TOUS LES ÉCRANS', broadcast: 'DIFFUSER', move: 'DÉPLACER', rotate: 'ORIENTER', 'fov-slider': 'FOV', aim: 'VISER LA SCÈNE', reset: 'RÉINITIALISER', aids: cameras.aidsVisible ? 'AIDES : OUI' : 'AIDES : NON', pause: paused === true ? 'REPRENDRE' : 'PAUSE', home: 'VUE RÉGIE (R)', help: helpVisible ? 'FERMER L’AIDE' : 'AIDE' };
   const buttons = panelButtons.map(({ id }): PanelButtonState => {
-    let label = names[id] ?? '', detail = '', selected = false, onAir = false, reason = '';
+    let label = names[id] ?? '', detail = '', selected = false, onAir = false, reason = '', slider: number | undefined;
     if (id.startsWith('camera-')) {
       const number = Number(id.slice(7));
       label = String(number); selected = cameras.selectedId === number; onAir = Object.values(direction.routes).includes(number as typeof camera.id);
@@ -88,7 +90,7 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
     const travelControl = id.startsWith('travel-');
     const sequenceControl = id.startsWith('sequence-') || id.startsWith('delay-');
     const transitionControl = effectControl || parameterControl || travelControl || sequenceControl || ['wipe-direction', 'cancel-transition'].includes(id);
-    const editControl = ['move', 'rotate', 'fov-minus', 'fov-plus', 'aim', 'reset', 'aids', 'pause'].includes(id);
+    const editControl = ['move', 'rotate', 'fov-slider', 'aim', 'reset', 'aids', 'pause'].includes(id);
     // The gallery (transition page) no longer shares the 3D panel: editing controls stay in place while it is open.
     let visible = transitionControl ? transitionPage : true;
     if (effectControl && parametersPage || parameterControl && !parametersPage) visible = false;
@@ -130,6 +132,12 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
       if (framingCommand === 'target-forward') detail = 'AVANT';
       if (framingCommand === 'target-back') detail = 'ARRIÈRE';
       reason = projection ? '' : 'Projection indisponible.';
+    }
+    if (id === 'projection-zoom') {
+      const fov = projection?.goalFovDegrees ?? projection?.framing.fovDegrees;
+      visible = projectionPage; label = 'ZOOM';
+      if (fov !== undefined) { detail = `FOV ${Math.round(fov)}°`; slider = sliderFraction('projection-zoom', fov); }
+      reason = !projection ? 'Projection indisponible.' : framingRefusal(projection.source) ?? '';
     }
     if (id === 'sequence-mode') { label = settings.order === 'staggered' ? 'MODE DÉCALÉ' : 'MODE SIMULTANÉ'; selected = settings.order === 'staggered'; if (travel) reason = 'Les trajets imposent une séquence successive.'; if (settings.mode === 'drone-spiral') reason = spiralReason; }
     if (id === 'sequence-order') { label = 'ORDRE DES ÉCRANS'; detail = settings.screenOrder.join(' → '); if (settings.mode === 'drone-spiral') reason = spiralReason; else if (settings.order === 'simultaneous') reason = 'Ordre utilisé en mode décalé.'; }
@@ -183,14 +191,13 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
       selected = paused === true;
       if (paused === undefined) reason = 'Animations indisponibles.';
     }
-    if (id === 'fov-minus' && camera.fovDegrees <= 20) reason = 'FOV minimum : 20°.';
-    if (id === 'fov-plus' && camera.fovDegrees >= 90) reason = 'FOV maximum : 90°.';
-    if (editing.locked && ['move', 'rotate', 'fov-minus', 'fov-plus', 'aim', 'reset'].includes(id)) reason = 'Caméra participante verrouillée pendant le passage.';
+    if (id === 'fov-slider') { label = `FOV ${camera.fovDegrees}°`; slider = sliderFraction('fov-slider', camera.fovDegrees); }
+    if (editing.locked && ['move', 'rotate', 'fov-slider', 'aim', 'reset'].includes(id)) reason = 'Caméra participante verrouillée pendant le passage.';
     if (id.startsWith('camera-') && busy && transition?.plan?.participants.includes(Number(id.slice(7)) as typeof camera.id)) {
       onAir = true; detail = [selected ? 'SÉLECTION' : '', 'EN TRANSITION'].filter(Boolean).join('\n');
     }
     visible = !!visible && (sideBoards || !sideBoardButtons.includes(id));
-    return { id, label, detail, selected, onAir, reason, enabled: !reason, visible, onPanel: !galleryCommandIds.has(id) };
+    return { id, label, detail, selected, onAir, reason, enabled: !reason, visible, onPanel: !galleryCommandIds.has(id), ...(slider === undefined ? {} : { slider }) };
   });
   const error = commandError ?? editing.error ?? direction.error ?? preview?.error;
   // Nothing would change on air: say so instead of announcing a broadcast.

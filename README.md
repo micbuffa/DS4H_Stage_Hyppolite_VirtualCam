@@ -28,7 +28,7 @@ La touche **TRANSITIONS** ouvre la page des passages du pupitre. **EFFET PRÉCÉ
 
 **PRÉVISUALISER**, sur l'extension gauche du pupitre, active le moniteur hors direct. La sélection suivante y prépare sa nouvelle image, avec conservation de l'image et de l'ID précédents en cas d'échec. **TESTER L'EFFET** utilise l'écran ciblé de plus petit numéro comme référence et joue seulement sur le moniteur. **ARRÊTER LE TEST** retrouve l'aperçu simple ; **MASQUER L'APERÇU** le désactive. Sans cible, seul le test est grisé. Diffusion et changement de qualité interrompent le test, suspendent l'aperçu et reprennent ensuite la dernière sélection. Voir C4 dans le moniteur ne change pas les affectations des spectateurs.
 
-**FOV − / +** règle le champ vertical par pas de 5° entre 20° et 90°. **VISER LA SCÈNE** oriente vers le centre des musiciens. **RÉINITIALISER** restaure le préréglage de la caméra sélectionnée. Les positions sont limitées à X [-35, 35], Y [0,5 à 25] et Z [-35, 25]. Les caméras peuvent traverser le décor.
+Le curseur **FOV** règle le champ vertical entre 20° et 90° en le glissant. **VISER LA SCÈNE** oriente vers le centre des musiciens. **RÉINITIALISER** restaure le préréglage de la caméra sélectionnée. Les positions sont limitées à X [-35, 35], Y [0,5 à 25] et Z [-35, 25]. Les caméras peuvent traverser le décor.
 
 **AIDE** et **VUE RÉGIE** restent accessibles dans le bandeau lorsque le panneau sort du champ. **PAUSE / REPRENDRE** fige ou reprend les animations. Dans **AIDE**, le profil vidéo réduit à 512 × 288 conserve les sources affectées aux écrans.
 

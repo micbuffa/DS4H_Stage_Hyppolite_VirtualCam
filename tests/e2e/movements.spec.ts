@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { clickPanel } from './panelProjection';
+import { clickPanel, slidePanel } from './panelProjection';
 
 async function ready(page: Page) {
   await expect(page.getByRole('status')).toContainText('Prêt à explorer', { timeout: 60000 });
@@ -30,7 +30,7 @@ test('asks before recording a camera, lists movement_1 in the dropdown under the
   await expect(page.getByRole('button', { name: 'Arrêter l’enregistrement' })).toBeHidden();
   await toggle.click();
   await expect(page.getByRole('button', { name: 'Arrêter l’enregistrement' })).toBeVisible();
-  await clickPanel(page, 'fov-plus'); await clickPanel(page, 'fov-plus'); await clickPanel(page, 'aim'); await clickPanel(page, 'fov-plus');
+  await slidePanel(page, 'fov-slider', 44, 34); await clickPanel(page, 'aim'); await slidePanel(page, 'fov-slider', 49, 44);
   await expect(page.locator('#selected-camera')).toHaveText('Sélection : C4 · FOV 49°');
   // No stop command: the recording ends when the camera stops changing.
   await expect(page.getByRole('button', { name: 'Arrêter l’enregistrement' })).toBeHidden({ timeout: 15000 });

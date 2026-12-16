@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { basicTransitionWeights } from '../../src/domain/direction/basicTransitions';
 import { transitionSettings } from '../../src/domain/direction/transitionDefinition';
 import { gridCellProgress, gridTransitionModes } from '../../src/domain/direction/gridTransitions';
-import { chooseEffect, clickPanel } from './panelProjection';
+import { chooseEffect, clickPanel, slidePanel } from './panelProjection';
 
 import { harness, near, points } from './transitionHarness';
 
@@ -116,7 +116,7 @@ test('uses the physical transition page, preserves selection independence and co
   await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C7');
   await expect(page.getByLabel('Qualité vidéo')).toBeEnabled();
   await clickPanel(page, 'transition-page');
-  await clickPanel(page, 'fov-plus');
+  await slidePanel(page, 'fov-slider', 50);
   await expect(page.locator('#panel-message')).not.toHaveAttribute('data-state', 'error');
   expect(errors).toEqual([]);
 });

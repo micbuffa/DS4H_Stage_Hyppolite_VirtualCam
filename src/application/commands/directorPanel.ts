@@ -22,11 +22,13 @@ import { isProjectionCommand, runProjectionCommand } from '../../domain/projecti
 import type { ProjectionFramingActions } from '../../domain/projection/projectionCommands';
 import type { ProjectionOutputsSnapshot } from './projectionOutputs';
 import type { ReceiverLinkActions } from './receiverDestination';
+import { sliderValue } from '../../domain/direction/panelSlider';
+import type { PanelSliderId } from '../../domain/direction/panelSlider';
 /** PROJETER / SORTIE commands; distinct from DIFFUSER and never touching the routes. */
 export interface ProjectionOutputActions { snapshot(): ProjectionOutputsSnapshot; next(): Promise<void>; toggle(): Promise<{ ok: boolean }>; subscribe(listener: () => void): () => void }
 export interface DirectorPanelView { render(model: DirectorPanelModel): void }
 /** Projection commands reachable from the panel; distinct from DIFFUSER and from the T16 preview. */
-export interface ProjectionPanelActions extends ProjectionFramingActions { snapshot(): ProjectionSnapshot; openPreview(): Promise<void>; closePreview(): void; subscribe(listener: () => void): () => void }
+export interface ProjectionPanelActions extends ProjectionFramingActions { snapshot(): ProjectionSnapshot; zoomTo(fovDegrees: number): void; openPreview(): Promise<void>; closePreview(): void; subscribe(listener: () => void): () => void }
 
 interface AttachedEffect { mode: AvailableTransitionMode; durationMs: number; parameters: TransitionSettings['parameters'] }
 /** Settings that belong to the attached effect of the selected camera. */
@@ -98,8 +100,6 @@ export class DirectorPanel {
         // Second press on the active tool: no tool any more.
         case 'move':
         case 'rotate': this.editor.setMode(this.editor.snapshot().mode === id ? null : id); break;
-        case 'fov-minus': this.editor.adjustFov(-5); break;
-        case 'fov-plus': this.editor.adjustFov(5); break;
         case 'aim': this.editor.aim(); break;
         case 'reset': this.editor.reset(); break;
         case 'aids': this.cameras.setAidsVisible(!this.cameras.snapshot().aidsVisible); break;
@@ -183,6 +183,24 @@ export class DirectorPanel {
         : (id === 'broadcast' ? this.director.snapshot().error : null) ?? (error instanceof Error ? error.message : 'Commande impossible.');
     }
     this.refresh();
+  }
+  /**
+   * Drag on a slider key (FOV, ZOOM): sets the value under the pointer. A refused slider explains its reason,
+   * like a refused key.
+   */
+  slide(id: PanelSliderId, fraction: number): void {
+    if (this.disposed) return;
+    const button = this.model().buttons.find((entry) => entry.id === id);
+    if (!button || !button.visible) return;
+    this.announcement = null;
+    if (!button.enabled) { this.commandError = button.reason; this.refresh(); return; }
+    const before = this.commandError;
+    this.commandError = null;
+    try {
+      const value = sliderValue(id, fraction);
+      if (id === 'fov-slider') this.editor.setFov(value); else this.projection?.zoomTo(value);
+    } catch (error) { this.commandError = error instanceof Error ? error.message : 'Commande impossible.'; }
+    if (before !== this.commandError) this.refresh();
   }
   /** Prepared passage (the cut when no effect is chosen). */
   transitionMode(): AvailableTransitionMode { return this.director.transitionSettings().mode as AvailableTransitionMode; }

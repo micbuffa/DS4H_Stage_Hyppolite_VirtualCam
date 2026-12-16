@@ -8,6 +8,7 @@ import type { TravelPose } from '../../src/domain/cameras/travelPath';
 import type { TravelObstacle } from '../../src/domain/cameras/travelCollision';
 import { generalFraming, interpolateFraming, projectionPosition } from '../../src/domain/projection/projectionFraming';
 import { projectionCommands, projectionSteps, runProjectionCommand } from '../../src/domain/projection/projectionCommands';
+import { sliderFraction } from '../../src/domain/direction/panelSlider';
 import { panelButtons } from '../../src/domain/direction/panelLayout';
 
 class View implements GeneralViewPort<string> {
@@ -153,8 +154,11 @@ describe('PROJECTION page of the panel', () => {
       await f.panel.activate('projection-page');
       expect(f.panel.model().projectionPage).toBe(true);
       expect(f.state('projection-page')).toMatchObject({ label: 'ÉDITION', selected: false });
-      for (const command of projectionCommands) expect(f.state(`projection-${command}`).visible).toBe(true);
-      for (const id of ['move', 'rotate', 'fov-minus', 'aim']) expect(f.state(id).visible).toBe(false);
+      for (const command of projectionCommands.filter((entry) => !entry.startsWith('zoom-'))) expect(f.state(`projection-${command}`).visible).toBe(true);
+      // ZOOM − / ZOOM + are one slider on the panel.
+      expect(f.state('projection-zoom')).toMatchObject({ label: 'ZOOM', detail: 'FOV 60°', visible: true, enabled: true, slider: sliderFraction('projection-zoom', 60) });
+      expect(f.panel.model().buttons.some((entry) => entry.id === 'projection-zoom-in' || entry.id === 'projection-zoom-out')).toBe(false);
+      for (const id of ['move', 'rotate', 'fov-slider', 'aim']) expect(f.state(id).visible).toBe(false);
       for (const id of ['broadcast', 'all', 'screen-1', 'home', 'transition-page', 'camera-4']) expect(f.state(id).visible).toBe(true);
       expect(f.panel.model().message).toContain('Local uniquement');
       // The effect gallery (transition page) is HTML: it opens without leaving the PROJECTION page of the 3D panel.
@@ -172,7 +176,8 @@ describe('PROJECTION page of the panel', () => {
       const routes = f.director.snapshot().routes, cameras = f.cameras.snapshot();
       await f.panel.activate('projection-page');
       await f.panel.activate('projection-orbit-right');
-      await f.panel.activate('projection-zoom-in');
+      f.panel.slide('projection-zoom', sliderFraction('projection-zoom', generalFraming().fovDegrees - projectionSteps.zoomDegrees));
+      expect(f.state('projection-zoom').detail).toBe(`FOV ${generalFraming().fovDegrees - projectionSteps.zoomDegrees}°`);
       await f.panel.activate('projection-speed');
       expect(f.state('projection-speed')).toMatchObject({ label: 'VITESSE', detail: 'LENTE', selected: true });
       play(f.controller, 0, 30);
@@ -206,7 +211,12 @@ describe('PROJECTION page of the panel', () => {
 
   it('places the grid inside the panel without overlapping the camera keys', () => {
     const grid = panelButtons.filter((button) => button.id.startsWith('projection-') && !['projection-preview', 'projection-page', 'projection-output', 'projection-start', 'projection-receiver', 'projection-reject'].includes(button.id));
-    expect(grid).toHaveLength(12);
+    expect(grid).toHaveLength(11);
+    // The ZOOM slider is the whole last row, under every key; no two keys overlap.
+    const zoom = grid.find((button) => button.id === 'projection-zoom')!;
+    for (const button of grid.filter((entry) => entry !== zoom)) expect(button.y - button.height / 2).toBeGreaterThanOrEqual(zoom.y + zoom.height / 2);
+    expect(zoom.width).toBeGreaterThan(5.9);
+    for (const a of grid) for (const b of grid) if (a !== b) expect(Math.abs(a.x - b.x) >= (a.width + b.width) / 2 || Math.abs(a.y - b.y) >= (a.height + b.height) / 2).toBe(true);
     for (const button of grid) {
       expect(button.x - button.width / 2).toBeGreaterThan(-0.59);
       expect(button.x + button.width / 2).toBeLessThan(6.5);

@@ -9,6 +9,9 @@ import type { DirectorPanelModel } from '../../../application/presentation/direc
 import { createModelGroup } from '../models/modelGroup';
 import { createPanelLabel } from './panelLabel';
 import type { PanelLabel, PanelLabelStyle } from './panelLabel';
+import { Ray } from '@babylonjs/core/Culling/ray';
+import { sliderFractionAt } from '../../../domain/direction/panelSlider';
+import type { PanelSliderId } from '../../../domain/direction/panelSlider';
 
 interface PanelFace { label: PanelLabel; signature: string; plane: Mesh }
 
@@ -69,6 +72,7 @@ export function createDirectorPanel(scene: Scene, labels = createPanelLabel) {
         color: !button.enabled ? '#82939e' : '#f0f7fa',
         border: hovered === button.id ? '#ffffff' : button.selected ? '#ffd16a' : button.onAir ? '#6ee7c4' : '#527e91',
         large: button.id.startsWith('camera-'),
+        ...(button.slider === undefined ? {} : { slider: button.slider, accent: button.enabled ? '#6ee7c4' : '#5d6b74' }),
       });
       buttons.get(button.id)!.metadata.enabled = button.enabled;
     }
@@ -79,8 +83,19 @@ export function createDirectorPanel(scene: Scene, labels = createPanelLabel) {
     const hoverReason = next.buttons.find((button) => button.id === hovered)?.reason;
     paint(message, { lines: [hoverReason || next.message], maxCharacters: 40, background: '#13232d', color: next.error ? '#ffc0b4' : '#c9e4ec' });
   };
+  /** Slider fraction under a picking ray, measured on the key's face plane (also outside the key while dragging). */
+  const sliderAt = (id: PanelSliderId, ray: Ray): number | null => {
+    const mesh = buttons.get(id), definition = panelButtons.find((entry) => entry.id === id);
+    if (!mesh || !definition) return null;
+    const local = Ray.Transform(ray, mesh.getWorldMatrix().clone().invert());
+    if (Math.abs(local.direction.z) < 1e-9) return null;
+    const t = (-0.095 - local.origin.z) / local.direction.z;
+    if (t < 0) return null;
+    const faceWidth = definition.width * 0.95;
+    return sliderFractionAt((local.origin.x + t * local.direction.x) / faceWidth + 0.5);
+  };
   return {
-    root: group.root, board, buttons, render,
+    root: group.root, board, buttons, render, sliderAt,
     hover(id: PanelButtonId | null) { if (hovered === id) return; hovered = id; if (model) render(model); },
     dispose: () => group.dispose(),
   };

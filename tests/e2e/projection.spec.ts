@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { clickPanel } from './panelProjection';
+import { clickPanel, slidePanel } from './panelProjection';
 
 type Status = {
   general: boolean; last: boolean; targets: string[]; categories: string[]; size: { width: number; height: number } | null; aspect: number | null;
@@ -151,10 +151,17 @@ test('frames the general camera from its preview and the PROJECTION page without
   expect(distance(back.position, general.position)).toBeLessThan(1e-3);
   expect(back.fov).toBeCloseTo(general.fov, 6);
 
+  // ZOOM slider: dragged to 40°, the general camera narrows smoothly to that FOV; its position stays.
+  await slidePanel(page, 'projection-zoom', 40, Math.round(back.fov));
+  const slid = await settled(page);
+  expect(slid.fov).toBeCloseTo(40, 6);
+  expect(distance(slid.position, back.position)).toBeLessThan(1e-3);
+  await page.locator('canvas').screenshot({ path: 'test-results/zoom-slider.png' });
+
   // Keyboard-accessible button: Enter on a focused native button, no drag or wheel needed.
   await page.locator('#projection-controls [data-projection-command="zoom-in"]').focus();
   await page.keyboard.press('Enter');
-  expect((await settled(page)).fov).toBeCloseTo(general.fov - 5, 6);
+  expect((await settled(page)).fov).toBeCloseTo(40 - 5, 6);
 
   expect(await page.evaluate(() => (window as unknown as { captureCameras(): number[][] }).captureCameras())).toEqual(captures);
   expect(await page.locator('#feed-status').textContent()).toBe(routes);

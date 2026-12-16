@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clickPanel, panelPoint } from './panelProjection';
+import { clickPanel, panelPoint, slidePanel } from './panelProjection';
 import { cameraLabelPosition } from './cameraProjection';
 
 test('directs the concert using physical panel buttons, with no orbit or duplicate command', async ({ page }) => {
@@ -14,8 +14,9 @@ test('directs the concert using physical panel buttons, with no orbit or duplica
   await clickPanel(page, 'camera-4'); await expect(page.locator('#selected-camera')).toContainText('C4');
   await expect(page.locator('#feed-status')).toContainText('Écran 1 ← C1');
   await clickPanel(page, 'broadcast'); await expect(page.locator('#feed-status')).toContainText('Écran 1 ← C4');
-  await clickPanel(page, 'fov-plus'); await expect(page.locator('#selected-camera')).toContainText('39°');
-  await clickPanel(page, 'fov-minus'); await expect(page.locator('#selected-camera')).toContainText('34°');
+  // FOV slider: a drag changes the FOV continuously, a press sets the value under the pointer.
+  await slidePanel(page, 'fov-slider', 70, 34); await expect(page.locator('#selected-camera')).toContainText('70°');
+  await slidePanel(page, 'fov-slider', 34); await expect(page.locator('#selected-camera')).toContainText('34°');
   await clickPanel(page, 'move'); await expect(page.locator('#panel-message')).toContainText('Déplacement monde');
   await clickPanel(page, 'rotate'); await expect(page.locator('#panel-message')).toContainText('Rotation locale');
   await clickPanel(page, 'aim'); await clickPanel(page, 'reset');

@@ -62,6 +62,15 @@ export class CameraEditor {
     this.cameras.updateCamera({ ...camera, fovDegrees: boundedFov(camera.fovDegrees + delta) });
     this.error = null; this.emit();
   }
+  /** FOV slider: absolute value, bounded to 20°–90°. */
+  setFov(degrees: number): void {
+    this.assertAlive(); this.assertEditable();
+    const camera = this.selected(), fovDegrees = boundedFov(degrees);
+    if (camera.fovDegrees === fovDegrees) return;
+    this.cancel();
+    this.cameras.updateCamera({ ...camera, fovDegrees });
+    this.error = null; this.emit();
+  }
   aim(): void { this.assertAlive(); this.assertEditable(); this.cancel(); this.cameras.updatePose(this.selected().id, aimAt(this.selected())); this.error = null; this.emit(); }
   reset(): void { this.assertAlive(); this.assertEditable(); this.cancel(); this.cameras.resetSelected(); this.error = null; this.emit(); }
   report(error: unknown): void { this.error = error instanceof Error ? error.message : 'Édition impossible.'; this.emit(); }

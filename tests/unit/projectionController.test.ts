@@ -662,3 +662,24 @@ describe('projected camera (right click « Projeter Cn »)', () => {
     expect(bare.setSource(cameraSource(2))).toMatchObject({ ok: false });
   });
 });
+
+describe('ZOOM slider of the PROJECTION page', () => {
+  it('sets an absolute, bounded FOV goal that the general camera follows smoothly', () => {
+    const { controller, clock } = setupWithCameras();
+    controller.zoomTo(35);
+    expect(controller.snapshot().goalFovDegrees).toBe(35);
+    expect(controller.snapshot().framing.fovDegrees).toBe(generalFraming().fovDegrees);
+    for (let t = 0; t <= 10_000; t += 16) { clock.time = t; controller.tick(t); }
+    expect(controller.snapshot().framing.fovDegrees).toBeCloseTo(35, 6);
+    controller.zoomTo(200); expect(controller.snapshot().goalFovDegrees).toBe(90);
+    expect(() => controller.zoomTo(Number.NaN)).toThrow('Commande de cadrage non finie.');
+  });
+
+  it('is refused with an explanation while a camera is projected', () => {
+    const { controller } = setupWithCameras();
+    controller.setSource(cameraSource(4));
+    controller.zoomTo(30);
+    expect(controller.snapshot().goalFovDegrees).toBe(generalFraming().fovDegrees);
+    expect(controller.snapshot().notice).toContain('Cadrage indisponible');
+  });
+});

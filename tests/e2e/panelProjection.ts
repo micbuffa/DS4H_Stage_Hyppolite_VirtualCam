@@ -8,36 +8,38 @@ import type { PanelButtonId } from '../../src/domain/direction/panelLayout';
 import { observerView } from '../../src/domain/cameras/observerView';
 import { overlayTransform, panelOverlay } from '../../src/domain/direction/panelOverlay';
 import type { OverlayCenter } from '../../src/domain/direction/panelOverlay';
+import { sliderFaceOffset, sliderFraction } from '../../src/domain/direction/panelSlider';
+import type { PanelSliderId } from '../../src/domain/direction/panelSlider';
 
 /** Default vertical FOV of the observation camera (BabylonJS ArcRotateCamera). */
 const observerFov = 0.8;
 /** CSS position of a key of the panel shown over the view (application layout). */
-export function overlayButtonPosition(id: PanelButtonId, center: OverlayCenter = panelOverlay.center, width = 1280, height = 720) {
+export function overlayButtonPosition(id: PanelButtonId, center: OverlayCenter = panelOverlay.center, width = 1280, height = 720, dx = 0) {
   const aspect = width / height, { scale, position } = overlayTransform(center, observerFov, aspect);
   const button = panelButtons.find((entry) => entry.id === id)!;
-  const x = position[0] + button.x * scale, y = position[1] + button.y * scale, z = position[2] - 0.33 * scale, half = Math.tan(observerFov / 2);
+  const x = position[0] + (button.x + dx) * scale, y = position[1] + button.y * scale, z = position[2] - 0.33 * scale, half = Math.tan(observerFov / 2);
   return { x: (x / (z * half * aspect) + 1) / 2 * width, y: (1 - y / (z * half)) / 2 * height };
 }
 /** Where a panel key is on this page: over the view (opened first if needed) or in the concert (lab layout). */
-export async function panelPoint(page: Page, id: PanelButtonId) {
+export async function panelPoint(page: Page, id: PanelButtonId, dx = 0) {
   const state = () => page.evaluate(() => {
     const canvas = document.querySelector<HTMLCanvasElement>('#renderCanvas') ?? document.querySelector('canvas')!;
     return { mode: canvas.dataset.directorPanel ?? 'world', open: canvas.dataset.panelOpen === 'true', center: canvas.dataset.panelCenter ?? null, width: canvas.clientWidth, height: canvas.clientHeight };
   });
   let current = await state();
-  if (current.mode !== 'overlay') return panelButtonPosition(id);
+  if (current.mode !== 'overlay') return panelButtonPosition(id, dx);
   if (!current.open) { await page.locator('#director-panel-open').click(); current = await state(); }
   const center = current.center ? JSON.parse(current.center) as OverlayCenter : panelOverlay.center;
-  return overlayButtonPosition(id, center, current.width, current.height);
+  return overlayButtonPosition(id, center, current.width, current.height, dx);
 }
 
-export function panelButtonPosition(id: PanelButtonId) {
+export function panelButtonPosition(id: PanelButtonId, dx = 0) {
   const engine = new NullEngine({ renderWidth: 1280, renderHeight: 720, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 4 });
   const scene = new Scene(engine);
   try {
     const camera = new ArcRotateCamera('panel-test-observer', observerView.alpha, observerView.beta, observerView.radius, Vector3.FromArray(observerView.target), scene);
     const button = panelButtons.find((entry) => entry.id === id)!;
-    const world = Vector3.TransformCoordinates(new Vector3(button.x, button.y, -0.33), Matrix.Compose(Vector3.One(), Quaternion.RotationAxis(Vector3.Right(), panelPlacement.tilt), Vector3.FromArray(panelPlacement.position)));
+    const world = Vector3.TransformCoordinates(new Vector3(button.x + dx, button.y, -0.33), Matrix.Compose(Vector3.One(), Quaternion.RotationAxis(Vector3.Right(), panelPlacement.tilt), Vector3.FromArray(panelPlacement.position)));
     const position = Vector3.Project(world, Matrix.Identity(), camera.getViewMatrix().multiply(camera.getProjectionMatrix()), camera.viewport.toGlobal(1280, 720));
     return { x: position.x, y: position.y };
   } finally { scene.dispose(); engine.dispose(); }
@@ -62,6 +64,14 @@ export async function clickPanel(page: Page, id: PanelButtonId) {
     await button.waitFor({ state: 'visible' }); await button.click({ force: true }); return;
   }
   const point = await panelPoint(page, id); await page.mouse.click(point.x, point.y);
+}
+/** Drags a slider key (FOV, ZOOM) from `from` to the value `to`, in small steps as a hand would. */
+export async function slidePanel(page: Page, id: PanelSliderId, to: number, from?: number) {
+  const width = panelButtons.find((entry) => entry.id === id)!.width * 0.95;
+  const at = (value: number) => panelPoint(page, id, sliderFaceOffset(sliderFraction(id, value), width));
+  const start = await at(from ?? to), end = await at(to);
+  await page.mouse.move(start.x, start.y); await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 12 }); await page.mouse.up();
 }
 /** Attaches the named effect to the selected camera from the gallery (opened if needed). */
 export async function chooseEffect(page: Page, name: string) {

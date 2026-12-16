@@ -38,6 +38,8 @@ export interface ProjectionSnapshot {
   readonly session: ProjectionSession;
   readonly witness: ProjectionWitness;
   readonly framing: ProjectionFraming;
+  /** Vertical FOV the general camera is heading to (ZOOM slider); the framing follows it smoothly. */
+  readonly goalFovDegrees?: number;
   /** True once the dedicated preview holds a valid first general image. */
   readonly previewReady: boolean;
   /** Last framing refusal or destination notice, in French; null when none. */
@@ -109,7 +111,7 @@ export class ProjectionController<T> {
   private get current(): ProjectionFraming { return this.motion.current; }
 
   snapshot(): ProjectionSnapshot {
-    return Object.freeze({ session: this.session, witness: projectionWitness(this.session), framing: this.current, previewReady: this.previewReady, notice: this.notice,
+    return Object.freeze({ session: this.session, witness: projectionWitness(this.session), framing: this.current, goalFovDegrees: this.motion.goal.fovDegrees, previewReady: this.previewReady, notice: this.notice,
       moving: isMoving(this.motion), slow: this.slow, gesture: this.gestureStart !== null, profile: this.profile, sourcePaused: isSourcePaused(this.health), profileChanging: this.changing !== null, source: this.source });
   }
 
@@ -141,6 +143,16 @@ export class ProjectionController<T> {
     this.motion = nudgeGoal(this.motion, delta, this.limits);
     this.notice = null;
     this.emit();
+  }
+
+  /** ZOOM slider: absolute, bounded FOV goal; the camera follows at its zoom speed. */
+  zoomTo(fovDegrees: number): void {
+    if (!Number.isFinite(fovDegrees)) throw new Error('Commande de cadrage non finie.');
+    this.assertUsable();
+    if (this.refuseFraming()) return;
+    const base = this.motion.path ? this.motion.current : this.motion.goal;
+    if (Math.abs(base.fovDegrees - fovDegrees) < 1e-6) return;
+    this.nudge({ fov: fovDegrees - base.fovDegrees });
   }
 
   setSlow(slow: boolean): void {

@@ -4,6 +4,7 @@ import { CameraEditor } from '../../src/application/commands/cameraEditor';
 import { DirectorPanel } from '../../src/application/commands/directorPanel';
 import { PanelGesture } from '../../src/domain/direction/panelGesture';
 import { panelButtons } from '../../src/domain/direction/panelLayout';
+import { sliderFraction } from '../../src/domain/direction/panelSlider';
 
 const fixture = () => {
   const f = routingFixture();
@@ -56,8 +57,10 @@ it('maps all editing, aid, home and help commands without changing screen assign
     await f.panel.activate('move'); expect(f.editor.snapshot().mode).toBe('move');
     await f.panel.activate('rotate'); expect(f.editor.snapshot().mode).toBe('rotate');
     const initial = f.editor.selected();
-    await f.panel.activate('fov-minus'); expect(f.editor.selected().fovDegrees).toBe(initial.fovDegrees - 5);
-    await f.panel.activate('fov-plus'); expect(f.editor.selected().fovDegrees).toBe(initial.fovDegrees);
+    f.panel.slide('fov-slider', 0); expect(f.editor.selected().fovDegrees).toBe(20);
+    f.panel.slide('fov-slider', 1); expect(f.editor.selected().fovDegrees).toBe(90);
+    expect(f.state('fov-slider')).toMatchObject({ label: 'FOV 90°', detail: '', slider: 1, enabled: true });
+    f.panel.slide('fov-slider', sliderFraction('fov-slider', initial.fovDegrees)); expect(f.editor.selected().fovDegrees).toBe(initial.fovDegrees);
     await f.panel.activate('aim'); expect(f.editor.selected().pose.rotation).not.toEqual(initial.pose.rotation);
     await f.panel.activate('reset'); expect(f.editor.selected()).toEqual(initial);
     await f.panel.activate('aids'); expect(f.cameras.snapshot().aidsVisible).toBe(false);
@@ -65,8 +68,6 @@ it('maps all editing, aid, home and help commands without changing screen assign
     await f.panel.activate('help'); expect(f.panel.model().helpVisible).toBe(false);
     await f.panel.activate('home'); expect(f.home).toHaveBeenCalledOnce();
     expect(f.director.snapshot().routes).toEqual({ 1: 1, 2: 1, 3: 1 });
-    f.editor.adjustFov(100); expect(f.state('fov-plus')).toMatchObject({ enabled: false, reason: 'FOV maximum : 90°.' });
-    f.editor.adjustFov(-100); expect(f.state('fov-minus').enabled).toBe(false);
   } finally { f.dispose(); }
 });
 it('projects failures and external picking changes, then detaches every subscription on disposal', async () => {
@@ -91,8 +92,8 @@ it('consumes one pointer gesture into at most one matching click and cancels dra
   expect(gesture.begin(2, 'camera-8', 10, 10)).toBe(false);
   expect(gesture.release(2, 'camera-8')).toBeNull();
   expect(gesture.release(1, 'camera-4')).toBe('camera-4'); expect(gesture.release(1, 'camera-4')).toBeNull();
-  gesture.begin(1, 'fov-plus', 0, 0); gesture.move(1, 20, 0); gesture.move(1, 0, 0);
-  expect(gesture.release(1, 'fov-plus')).toBeNull();
+  gesture.begin(1, 'aim', 0, 0); gesture.move(1, 20, 0); gesture.move(1, 0, 0);
+  expect(gesture.release(1, 'aim')).toBeNull();
   gesture.begin(1, 'camera-4', 0, 0); expect(gesture.release(1, 'camera-5')).toBeNull();
   gesture.begin(1, 'camera-4', 0, 0); gesture.cancel(); expect(gesture.release(1, 'camera-4')).toBeNull();
   gesture.begin(1, null, 0, 0); expect(gesture.release(1, null)).toBeNull();
