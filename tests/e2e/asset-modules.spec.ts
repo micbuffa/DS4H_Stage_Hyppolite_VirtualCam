@@ -4,6 +4,7 @@ import type {} from './fixtures/assetDiagnostics';
 import {parseDocument} from '../../src/domain/decors/decorDocument';
 import type {} from './fixtures/concertDiagnostics';
 import {clickPanel} from './panelProjection';
+import type {} from './fixtures/vr-runtime';
 test('quatre lumières réelles, curseurs en direct, annulation et export rechargeable',async({page},info)=>{
  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
  await page.route('**/decors.html',async route=>{const response=await route.fetch();await route.fulfill({response,body:(await response.text()).replace('/src/decors.ts','/tests/e2e/fixtures/assetDiagnostics.ts')});});
@@ -30,6 +31,47 @@ test('quatre lumières réelles, curseurs en direct, annulation et export rechar
  await page.reload();await expect(page.locator('#decor-status')).toContainText('Prêt',{timeout:90000});
  await page.locator('#import').setInputFiles(path!);await page.locator('#objects').selectOption('lamp-0');
  await expect(page.locator('#light-angle')).toHaveValue('40');expect((await lamp())!.intensity).toBe(1.7);expect(errors).toEqual([]);
+});
+
+test('saisir un décor en VR, se téléporter avec, le poser et conserver sa transformation',async({page},info)=>{
+ test.setTimeout(300000);
+ const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.route('**/decors.html*',async route=>{const response=await route.fetch();await route.fulfill({response,body:(await response.text()).replace('/src/decors.ts','/tests/e2e/fixtures/vr-emulator.ts')});});
+ const frames=async(count=3)=>{const before=await page.evaluate(()=>window.__vrTest.frames);await expect.poll(()=>page.evaluate(()=>window.__vrTest.frames),{timeout:30000}).toBeGreaterThan(before+count);};
+ await page.goto('/decors.html');await expect(page.locator('#decor-status')).toContainText('Prêt',{timeout:90000});
+ await page.locator('#quality-profile').selectOption('performance');await page.locator('#preset').selectOption('compact');
+ await page.locator('[data-add="screen"]').click();const id=await page.locator('#objects').inputValue();
+ for(const [axis,value]of [[0,'0'],[1,'1.55'],[2,'-24']] as const){await page.locator('#position'+axis).fill(value);await page.locator('#position'+axis).dispatchEvent('change');}
+ await page.locator('#enter-vr').click();await expect(page.locator('#decor-app')).toHaveAttribute('data-vr','active',{timeout:30000});await frames(5);
+ expect((await page.evaluate(id=>window.__vrTest.decorPose(id),id))!.grabbable).toBe(true);
+ await page.evaluate(()=>window.__vrTest.device.controllers.left!.updateButtonValue('trigger',1));await frames();
+ await page.evaluate(()=>window.__vrTest.device.controllers.left!.position.x=.7);
+ await expect.poll(()=>page.evaluate(id=>window.__vrTest.decorPose(id)!.position[0],id),{timeout:30000}).toBeGreaterThan(.6);
+ const held=await page.evaluate(id=>({pose:window.__vrTest.decorPose(id)!,head:window.__vrTest.navigation().head}),id);
+ await page.evaluate(()=>{
+  const test=window.__vrTest,head=test.navigation().head,hand=test.device.controllers.right!;
+  hand.position.set(test.device.position.x,test.device.position.y-.1,test.device.position.z-.3);
+  const dx=6-head[0],dy=-(head[1]-.1),dz=-(-26-(head[2]+.3)),length=Math.hypot(dx,dy,dz),qx=dy/length,qy=-dx/length,qw=1-dz/length,norm=Math.hypot(qx,qy,qw);
+  hand.quaternion.set(qx/norm,qy/norm,0,qw/norm);
+ });await frames();
+ await page.evaluate(()=>window.__vrTest.device.controllers.right!.updateAxes('thumbstick',0,-1));
+ await expect.poll(()=>page.evaluate(()=>window.__vrTest.navigation().visible),{timeout:20000}).toBe(true);
+ await expect.poll(()=>page.evaluate(()=>window.__vrTest.navigation().color[1]),{timeout:20000}).toBeGreaterThan(.9);
+ await page.evaluate(()=>window.__vrTest.device.controllers.right!.updateAxes('thumbstick',0,0));await frames(5);
+ const carried=await page.evaluate(id=>({pose:window.__vrTest.decorPose(id)!,head:window.__vrTest.navigation().head}),id);
+ expect(carried.head[0]).toBeGreaterThan(3);
+ expect(carried.pose.position[0]-held.pose.position[0]).toBeCloseTo(carried.head[0]-held.head[0],1);
+ expect(carried.pose.position[2]-held.pose.position[2]).toBeCloseTo(carried.head[2]-held.head[2],1);
+ await page.evaluate(()=>window.__vrTest.device.controllers.left!.updateButtonValue('trigger',0));await frames();
+ const dropped=await page.evaluate(id=>window.__vrTest.decorPose(id)!,id);
+ await page.screenshot({path:info.outputPath('decor-porte-en-vr.png')});
+ await page.evaluate(()=>window.__vrTest.session!.end());await expect(page.locator('#decor-app')).toHaveAttribute('data-vr','ready');
+ expect(Number(await page.locator('#position0').inputValue())).toBeCloseTo(dropped.position[0],1);
+ await page.locator('#undo').click();await expect(page.locator('#position0')).toHaveValue('0');
+ await page.locator('#redo').click();expect(Number(await page.locator('#position0').inputValue())).toBeCloseTo(dropped.position[0],1);
+ const download=page.waitForEvent('download');await page.locator('#export').click();const path=await(await download).path();
+ const document=parseDocument(await readFile(path!,'utf8'));expect(document.objects.find(object=>object.id===id)!.position[0]).toBeCloseTo(dropped.position[0],1);
+ expect(errors).toEqual([]);
 });
 
 test('ajouter, supprimer et affecter les écrans dans la régie sans perdre les caméras',async({page},info)=>{

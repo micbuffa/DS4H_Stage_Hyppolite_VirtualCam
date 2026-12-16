@@ -187,9 +187,19 @@ La régie doit lister les écrans physiques du décor, leur type et leur sortie 
 
 Validation T19 : deux tests de projection métier de la liste, deux tests de cycle de vie du runtime, TypeScript et parcours Chrome avec affectation, écran plat/cylindrique ajouté, suppressions jusqu’à zéro, conservation des caméras/flux et rechargement. Les trois sorties logiques restent partagées ; le nombre d’écrans physiques est indépendant.
 
-## T20 [CURRENT] - Manipulation des décors depuis l’atelier VR
+## T20 [DONE] - Manipulation des décors depuis l’atelier VR (validation PC)
 
 Réutiliser les comportements BabylonJS et la navigation existante pour saisir, déplacer et poser un décor, puis conserver sa transformation dans le document. Ne pas développer un autre système de locomotion. Vérifier les contrôleurs émulés, la libération de l’objet, le retour au bureau et l’export. Le branchement aux interactions de WAM attend son dépôt/branche confirmé. Aya demande explicitement le 16 décembre de ne pas toucher à WAM pour le moment ; les enceintes audio restent en suspens.
+
+Validation T20 : comportement SixDof BabylonJS sur les racines des décors, actif seulement en immersion ; téléportation conservée. Le hook public de sélection évite que la téléportation relâche l’objet porté. 21 tests ciblés de modèles/ressources, TypeScript, lint et parcours Chrome/IWER : saisie, déplacement, téléportation avec l’objet, dépose, retour au bureau, annulation/rétablissement et export. La stage reste fixe. Le nouvel essai du casque demeure requis.
+
+## T21 [CURRENT] - Sauver et charger des projets complets nommés
+
+Priorité du dernier retour du tuteur : retrouver stage, accessoires, public, positions, textures, lumières et ambiance d’un projet. Réutiliser IndexedDB et les validateurs existants, conserver les anciens JSON et la sauvegarde rapide. Ajouter une bibliothèque de projets nommés et un fichier complet portable. Vérifier plusieurs configurations, rechargement du navigateur et rejet d’un projet corrompu sans perte.
+
+## T22 - Indicateurs de charge et préparation de l’intégration
+
+Afficher triangles, maillages visibles, lumières et poids des données, en tenant compte des instances. Distinguer ces indicateurs d’un pourcentage CPU/GPU ou d’une recette Quest. Maintenir HANDOFF.md et la spécification séparée INTEGRATION_WAM_ET_REGIE_DISTANTE_SPEC.md. WAM, caméras exportées et régie distante restent les étapes prévues dans cette spécification.
 
 ## T13b - Bibliothèque étendue et scénographies
 

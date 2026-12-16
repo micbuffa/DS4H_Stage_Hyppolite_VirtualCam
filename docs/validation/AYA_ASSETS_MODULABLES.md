@@ -18,6 +18,8 @@ La rubrique « Écrans du décor » liste les surfaces plates/cylindriques, leur
 
 Validation : deux tests métier et les deux tests existants de cycle de vie du runtime, TypeScript ; un parcours Chrome effectue affectation, ajouts, suppressions jusqu’à zéro, vérifie les identités des caméras/flux et recharge le décor. Aucun objet caméra n’est supprimé par la suppression d’un écran.
 
-## T20 : manipulation immersive — prévue
+## T20 : manipulation immersive — validée sur PC
 
-Réutiliser le comportement BabylonJS de manipulation et la navigation déjà présente. Le branchement aux interactions de WAM reste exclu de cette intervention.
+Le comportement BabylonJS `SixDofDragBehavior` déplace les décors depuis une manette. L’autre manette conserve la téléportation existante ; son hook public de sélection maintient la saisie pendant le déplacement. Une dépose valide la transformation dans le document et son historique. La visite VR de la régie reste distincte de l’édition des décors dans l’atelier. Le branchement aux interactions de WAM reste exclu de cette intervention.
+
+Validation : 21 tests ciblés de modèles et ressources, TypeScript, lint ; un parcours Chrome/IWER saisit avec la gauche, déplace l’objet, se téléporte avec la droite, le pose, quitte la VR et vérifie annulation/rétablissement et export JSON. L’erreur initiale de relâchement à la téléportation est corrigée avec `setSelectionFeature`, sans remplacer la locomotion. Le test sur un casque réel reste à effectuer.

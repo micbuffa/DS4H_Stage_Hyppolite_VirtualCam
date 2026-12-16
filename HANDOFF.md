@@ -1,0 +1,55 @@
+# Passation — Atelier de décors Aya / régie Hyppolite
+
+Mis à jour le 16 décembre 2026. Lire ce fichier, AGENTS.md et les spécifications avant de continuer. Mettre ce fichier à jour après chaque modification : résultat, tests exécutés et limites restantes.
+
+## Mandat actuel
+
+Aya demande de **ne pas toucher à WAM JAM Party pour le moment**. Son nouveau dépôt/branche avec Michel/Adam n’est pas confirmé. Le clone de Dorian présent à côté est une ancienne base ; ne pas le modifier par supposition. Les enceintes audio restent en suspens.
+
+Dernier retour du tuteur : priorité à sauver/charger une configuration complète, présenter le nombre de polygones/lampes et préparer une intégration incrémentale. Garder trois sorties vidéo. Préparer séparément la future régie distante ; ne pas implémenter son réseau ni les menus WAM maintenant. Ne pas développer un autre système de locomotion.
+
+## Dépôt et branches
+
+- Dépôt : `micbuffa/DS4H_Stage_Hyppolite_VirtualCam`.
+- Copie de travail principale : `C:/Users/PC/Documents/Codex/2026-11-06/cr/work/hyppolite-publication-aya`.
+- Branche de travail/publication : `aya-scene-et-decore`.
+- Fork Pages : `Aya0507/DS4H_Stage_Hyppolite_VirtualCam`, branche identique, dossier `/docs`.
+- URL simple : https://aya0507.github.io/DS4H_Stage_Hyppolite_VirtualCam/ . Elle ouvre `/site/decors.html`.
+- L’ancienne copie `work/DS4H_Stage_Hyppolite_VirtualCam` contient des changements utilisateur : ne pas l’écraser.
+- `aya-regie-integration` est le worktree isolé utilisé pour préparer la fusion ; sa tête est le merge `5044034`.
+
+## Avancement vérifié
+
+1. **Fusion locale** `5044034` : merge des parents Aya `da6294c` et Hyppolite `21ef812` (`hippolyte_branch_virtual_cam`). La branche de Hyppolite est préservée. 824 tests unitaires/intégration et 20 parcours navigateur couverts ; TypeScript, lint, builds production/récepteur/Pages réussis. Voir `docs/validation/AYA_REGIE_FUSION.md`.
+2. **Lumières modulables** `c6dec76` : quatre types réels, curseurs, couleurs, taille, angle/portée, JSON compatible et annulation groupée. 13 tests nouveaux, modèles existants et un parcours Chrome. Voir `docs/validation/AYA_ASSETS_MODULABLES.md`.
+3. **Écrans physiques** `ee72bd2` : inventaire, affectation à une sortie, suivi des ajouts/suppressions, cas zéro écran, conservation des caméras/flux. Deux tests métier, cycle du runtime et un parcours Chrome réussis.
+4. **Manipulation dans l’atelier VR** : validée sur PC. Le parcours Chrome/IWER de saisie avec la main gauche, téléportation existante avec la droite, dépose, retour au bureau, annulation et export réussit ; 21 tests ciblés, TypeScript et lint réussissent. Aucun essai physique Quest n’a validé cette version.
+
+Étape active : T21, projets complets nommés. La sauvegarde rapide actuelle conserve déjà le document complet ; la bibliothèque nommée et son format portable sont à ajouter sans remplacer ce mécanisme. T22 ajoutera les compteurs. Le plan WAM/régie distante est `docs/decors/INTEGRATION_WAM_ET_REGIE_DISTANTE_SPEC.md` ; il décrit du travail futur, pas une intégration réalisée.
+
+## Priorités suivantes
+
+- Rendre explicite la sauvegarde/lecture de plusieurs projets complets (stage, décors, public, positions, textures, lumières et ambiance), en réutilisant le stockage existant.
+- Afficher les compteurs réels de géométrie/lumières et le poids des données. Distinguer ces indicateurs d’une mesure de cadence ou de charge CPU/GPU sur casque.
+- Compléter le plan d’intégration WAM par petites tâches : analyse sans code, affichage/placement d’une stage puis environnement complet, contraintes de sol, lumières, caméras statiques, test local des écrans, régie distante ensuite.
+
+## Architecture à préserver
+
+`packages/stage-kit` possède les modèles et les contrats portables. `src/domain` reste sans DOM/moteur ; `src/app` adapte l’interface ; `src/infrastructure/babylon` possède les ressources 3D. Ne pas copier la bibliothèque dans le projet WAM.
+
+`createConcertScene` conserve la scène, l’observateur et les trois sorties logiques. `createConcertContent` remplace seulement la géométrie ; `createDecorVideoOutputs` prête les matériaux, y compris les shaders de transition, aux écrans physiques. Les captations excluent les surfaces vidéo pour éviter la récursion. Plusieurs surfaces peuvent partager une sortie. La projection publique reste terminale.
+
+L’atelier s’ouvre dans un iframe depuis la régie, avec validation de l’origine/fenêtre des messages. Les caméras/flux restent vivants pendant l’édition. IndexedDB conserve le décor localement ; cela ne sauvegarde pas les réglages caméra et ne synchronise pas une session WAM.
+
+Le VR standalone utilise `createDecorVR`, la téléportation existante et `SixDofDragBehavior`. Le hook public `teleportation.setSelectionFeature(null)` évite de relâcher les objets pendant un portage ; la sélection normale est rétablie à la dépose. Le décor porté est retiré temporairement des obstacles. La régie VR reste une vue du concert et de ses flux, sans édition des caméras.
+
+## Vérification et publication
+
+Node doit être ≥ 22.18. Sur cette machine le `npm.cmd` système lance un ancien Node ; préférer le runtime fourni :
+`C:/Users/PC/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe` avec `--preserve-symlinks-main`, puis les CLI locaux TypeScript, ESLint, Vitest, Vite et Playwright.
+
+Le serveur canonique de démonstration 5184 doit être conservé. Le serveur des tests de cette intervention est 5189, mode `e2e`, avec des caches `.cache` séparés. Les anciens serveurs 5188 et Pages 5198 de l’intégration ont été arrêtés.
+
+Tests ciblés : `playwright.assets.config.ts`. Régressions : `playwright.concert.config.ts`, `playwright.fusion-regression.config.ts`, `playwright.decors.config.ts`, `playwright.vr.config.ts`, `playwright.pages.config.ts`. `CONCERT_GPU=hardware` utilise ANGLE/D3D11 ; la sonde de cette machine identifie Intel HD Graphics 520. L’émulation ne prouve pas les performances Quest.
+
+**Publication encore en attente** : les deux branches distantes Aya sont toujours sur `da6294c` au dernier contrôle. VS Code natif peut pousser avec le compte PC déjà connecté ; le shell sandbox ne possède pas ses identifiants. Le contrôle de fenêtre renvoie « window is minimized » et ne restaure pas VS Code ; une demande asynchrone de remise au premier plan a été envoyée à Aya. Ne pas automatiser l’application Codex, ses extensions, un terminal UI ni une authentification. Reprendre uniquement sur une vraie fenêtre VS Code observée, puis pousser normalement vers `origin` et `aya-pages` sans force. Vérifier les SHA et le déploiement Pages avant d’annoncer la mise en ligne. Ne pas enregistrer les onglets utilisateur non sauvegardés dans Downloads.

@@ -16,7 +16,7 @@ import { createCylinderScreen } from './createCylinderScreen';
 import type { DecorDisplay } from './displaySurface';
 
 export function createDecorObject(scene: Scene, object: DecorObject, initialTextures:readonly TextureDefinition[]=[]) {
-  const group = createModelGroup(scene, object.id);
+  const group = createModelGroup(scene, object.id,true);
   const primary = group.material('primary', object.color);
   const dark = group.material('dark', '#111827');
   const steel = group.material('steel', '#8894ab');

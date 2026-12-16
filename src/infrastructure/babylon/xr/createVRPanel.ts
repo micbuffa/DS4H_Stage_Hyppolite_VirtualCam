@@ -6,23 +6,24 @@ import { TextBlock } from '@babylonjs/gui/2D/controls/textBlock';
 import { Button } from '@babylonjs/gui/2D/controls/button';
 
 /** Spatial controls, since the HTML editor is outside the immersive view. */
-export function createVRPanel(scene: Scene, quit: () => void, options:{title?:string;returnLabel?:string}={}) {
+export function createVRPanel(scene: Scene, quit: () => void, options:{title?:string;returnLabel?:string;editable?:boolean}={}) {
   const mesh = CreatePlane('vr-atelier-controls', { width: 1.65, height: .85 }, scene);
   mesh.metadata = { vrUI: true };
   const texture = AdvancedDynamicTexture.CreateForMesh(mesh, 1024, 512);
   const stack = new StackPanel(); stack.background = '#152235'; texture.addControl(stack);
   const title = new TextBlock('vr-title', options.title??'ATELIER AYA'); title.height = '76px'; title.fontSize = 42; title.color = '#ddf7c5'; stack.addControl(title);
-  const instructions = 'Joystick avant : viser puis relâcher\nGâchette : identifier · A : fermer\nAjouter / supprimer : retour à l’atelier';
+  const instructions = options.editable?'Gâchette maintenue : saisir / déplacer\nRelâcher : poser · A : fermer\nJoystick : téléportation existante':'Joystick avant : viser puis relâcher\nGâchette : identifier · A : fermer\nAjouter / supprimer : retour à l’atelier';
   const help = new TextBlock('vr-help', instructions);
   help.height = '115px'; help.fontSize = 30; help.color = '#ffffff'; stack.addControl(help);
-  const selected = new TextBlock('vr-selection', 'Mode visite · édition sur ordinateur');
+  const idle=options.editable?'Décors manipulables · ajout sur ordinateur':'Mode visite · édition sur ordinateur';
+  const selected = new TextBlock('vr-selection', idle);
   selected.height = '85px'; selected.fontSize = 30; selected.color = '#c9daed'; stack.addControl(selected);
   const button = Button.CreateSimpleButton('vr-return', options.returnLabel??'Retour à l’atelier');
   button.width = .87; button.height = '100px'; button.fontSize = 36; button.color = '#14301e'; button.background = '#d4f4b3';
   button.onPointerClickObservable.add(quit); stack.addControl(button); mesh.setEnabled(false);
   return {
     mesh,
-    select(name?: string) { selected.text = name ? 'Objet : ' + name : 'Mode visite · édition sur ordinateur'; },
+    select(name?: string) { selected.text = name ? 'Objet : ' + name : idle; },
     navigation(valid?: boolean) {
       help.text = valid === undefined ? instructions : valid
         ? 'Destination libre · relâchez le joystick\nSol, marches et plateau accessibles'

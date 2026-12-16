@@ -15,6 +15,8 @@ Au 15 novembre 2026, T00 à T18 sont terminées selon leurs comptes rendus. Les 
 
 ## Méthode de travail
 
+- Lire `HANDOFF.md` à la reprise et le mettre à jour après chaque modification avec l’état du code, les tests réellement exécutés et les limites/blocages. La demande d’Aya du 16 décembre exclut pour le moment les modifications de WAM JAM Party et des enceintes audio.
+
 - Respecter les instructions explicites de l'utilisateur et signaler les contradictions documentaires.
 - Distinguer le comportement actuel du socle, des contrats T12, des effets 2D T13 à T15, de la prévisualisation T16, des trajets T17 et des commandes multiécrans T18 des fonctions de projection planifiées T19…T24 et de la recette finale T25. La décision 0006 encadre les contrats, budgets et propriétaires des effets ; les rapports précisent les validations réellement exécutées. Les décisions et rapports historiques conservent leur périmètre. Une mise à jour documentaire seule ne valide aucune fonctionnalité.
 - Dans la spécification, marquer les tâches terminées et validées `[DONE]` et conserver un seul marqueur `[CURRENT]` sur l’étape active ; préciser si son implémentation n’a pas encore commencé.

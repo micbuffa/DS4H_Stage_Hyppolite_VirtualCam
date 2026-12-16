@@ -20,6 +20,7 @@ import type { DecorCallbacks, DecorRenderer, DecorTool } from '../../../applicat
 import { watchSceneReadiness } from './watchSceneReadiness';
 import {createConcertEnvironment,qualityBudget} from '../../../../packages/stage-kit/src';
 import { createDecorVR } from '../xr/createDecorVR';
+import {createVRDecorManipulation} from '../xr/createVRDecorManipulation';
 import { catalog } from '../../../domain/decors/decorDocument';
 
 export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCallbacks): DecorRenderer {
@@ -45,6 +46,7 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
   const gizmos=[manager.gizmos.positionGizmo!,manager.gizmos.rotationGizmo!,manager.gizmos.scaleGizmo!];
   manager.gizmos.positionGizmo!.updateGizmoRotationToMatchAttachedMesh=false;
   let current:DecorDocument | undefined, selected:string | undefined, tool:DecorTool='move', dragging=false, immersive=false;
+  const manipulation=createVRDecorManipulation({select:callbacks.select,commit:callbacks.transform,navigationChanged:()=>syncNavigation()});
   const enableTool=()=>{
     manager.positionGizmoEnabled=!immersive&&tool==='move';manager.rotationGizmoEnabled=!immersive&&tool==='rotate';manager.scaleGizmoEnabled=!immersive&&tool==='scale';
     manager.attachToNode(!immersive&&selected ? objects.get(selected)?.root ?? null : null);
@@ -69,7 +71,7 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
     });
   }
   scene.onPointerObservable.add(info=>{
-    if(info.type!==PointerEventTypes.POINTERTAP || dragging)return;
+    if(info.type!==PointerEventTypes.POINTERTAP || dragging||manipulation?.suppressTap())return;
     if(info.pickInfo?.pickedMesh?.metadata?.vrUI)return;
     const id=info.pickInfo?.pickedMesh?.metadata?.decorId;
     callbacks.select(typeof id==='string' ? id : undefined);
@@ -83,10 +85,15 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
   const readiness=watchSceneReadiness(scene);
   const vr=createDecorVR(scene,camera,canvas,readiness.ready,active=>{
     immersive=active;
+    manipulation?.setActive(active);
     // The XR compositor sets its own cadence; idle rendering and the desktop FPS cap must be disabled.
     engine.maxFPS=active?undefined:qualityBudget(environment.settings.quality).maxFPS;
     enableTool();wake();
-  });
+  },{editable:true});
+  const syncNavigation=()=>{
+    const held=manipulation?.heldRoot();vr.carrying(!!held);
+    vr.syncNavigation([...[stage,band,audience].flatMap(model=>model?[model.root]:[]),...Array.from(objects.values(),object=>object.root)].filter(root=>root!==held));
+  };
   let firstFrame=false;
   void readiness.ready.then(()=>{firstFrame=true;wake();}).catch(()=>undefined);
   for(const event of ['pointerdown','pointermove','pointerup','wheel','input','change','keydown'])window.addEventListener(event,wake,{...options,capture:true,passive:true});
@@ -125,7 +132,8 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
         else objects.get(object.id)!.update(object,document.textures);
       }
       current=structuredClone(document);
-      vr.syncNavigation([...[stage,band,audience].flatMap(model=>model?[model.root]:[]), ...Array.from(objects.values(), object => object.root)]);
+      manipulation!.sync(Array.from(objects,([id,object])=>({id,root:object.root})));
+      syncNavigation();
       if(selected&&!ids.has(selected))selected=undefined;
       enableTool();
     },
@@ -136,7 +144,7 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
     },
     dispose() {
       if(disposed)return;disposed=true;controller.abort();readiness.dispose();
-      vr.session.dispose();engine.stopRenderLoop();manager.dispose();objects.forEach(o=>o.dispose());
+      manipulation!.dispose();vr.session.dispose();engine.stopRenderLoop();manager.dispose();objects.forEach(o=>o.dispose());
       band?.dispose();stage?.dispose();audience?.dispose();environment.dispose();scene.dispose();engine.dispose();
     },
   };

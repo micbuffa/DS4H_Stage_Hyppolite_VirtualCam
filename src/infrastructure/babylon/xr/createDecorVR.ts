@@ -13,7 +13,7 @@ import { createNavigationWorld } from './createNavigationWorld';
 import { bindVRPanelButton } from './bindVRPanelButton';
 
 export function createDecorVR(scene: Scene, camera: ArcRotateCamera, canvas: HTMLCanvasElement,
-  sceneReady: Promise<void>, setImmersive: (active: boolean) => void, options:{title?:string;returnLabel?:string}={}) {
+  sceneReady: Promise<void>, setImmersive: (active: boolean) => void, options:{title?:string;returnLabel?:string;editable?:boolean}={}) {
   let experience: WebXRDefaultExperience | undefined, disposed = false;
   let entering: Promise<void> | undefined;
   let ended = () => {};
@@ -94,5 +94,11 @@ export function createDecorVR(scene: Scene, camera: ArcRotateCamera, canvas: HTM
       else targetMaterial.dispose();
     },
   });
-  return { session, select: panel.select, syncNavigation: navigation.sync };
+  return { session, select: panel.select, syncNavigation: navigation.sync,
+    carrying(active:boolean){
+      // Default teleportation detaches pointer selection and releases every held object.
+      // Its public selection-feature hook keeps Babylon's drag active while carrying.
+      if(experience)experience.teleportation.setSelectionFeature(active?null:experience.pointerSelection);
+    },
+  };
 }

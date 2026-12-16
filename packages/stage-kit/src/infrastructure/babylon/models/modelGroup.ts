@@ -1,11 +1,13 @@
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import {Mesh} from '@babylonjs/core/Meshes/mesh';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { Scene } from '@babylonjs/core/scene';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 
-export function createModelGroup(scene: Scene, name: string) {
-  const root = new TransformNode(name, scene);
+export function createModelGroup(scene: Scene, name: string, meshRoot=false) {
+  const root = meshRoot?new Mesh(name,scene):new TransformNode(name, scene);
+  if(root instanceof Mesh)root.isPickable=false;
   const materials: StandardMaterial[] = [];
   const textures: BaseTexture[] = [];
   let disposed = false;

@@ -11,6 +11,10 @@ device.controllers.right!.position.set(0, 1.55, -.3);
 device.controllers.right!.quaternion.set(0, 0, 0, 1);
 device.controllers.left!.position.set(-.3, 1.4, -.4);
 const diagnostics = { device, sessions: 0, frames: 0, views: 0, draws: 0, physicalHeight: 1.65, session: undefined as XRSession | undefined,
+  decorPose(id:string){
+    const root=EngineStore.Instances.flatMap(engine=>engine.scenes).find(scene=>scene.getMeshByName('vr-navigation-floor'))?.getMeshByName(id);
+    return root?{position:root.position.asArray(),rotation:(root.rotationQuaternion?.toEulerAngles()??root.rotation).asArray(),grabbable:root.isNearGrabbable}:undefined;
+  },
   navigation() {
     const scene=EngineStore.Instances.flatMap(engine=>engine.scenes).find(s=>s.getMeshByName('vr-navigation-floor'));
     const camera=scene?.activeCamera as WebXRCamera | undefined;
