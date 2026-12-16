@@ -8,7 +8,7 @@ import {Observable} from '@babylonjs/core/Misc/observable';
 import {createVRDecorManipulation} from '../../src/infrastructure/babylon/xr/createVRDecorManipulation';
 it('active la manipulation seulement en immersion, valide une pose et libère les comportements',()=>{
  const engine=new NullEngine(),scene=new Scene(engine),root=new Mesh('decor',scene);
- const behavior={attach:vi.fn((mesh:Mesh)=>{mesh.isNearGrabbable=true;}),detach:vi.fn(),allowMultiPointer:true,dragDeltaRatio:.2,zDragFactor:3,rotateDraggedObject:true,rotateWithMotionController:true,faceCameraOnDragStart:true,detachCameraControls:true,draggableMeshes:null as AbstractMesh[]|null,
+ const behavior={currentDraggingPointerId:1,shiftTarget:vi.fn(),turn:vi.fn(),attach:vi.fn((mesh:Mesh)=>{mesh.isNearGrabbable=true;}),detach:vi.fn(),allowMultiPointer:true,dragDeltaRatio:.2,zDragFactor:3,rotateDraggedObject:true,rotateWithMotionController:true,faceCameraOnDragStart:true,detachCameraControls:true,draggableMeshes:null as AbstractMesh[]|null,
   onDragStartObservable:new Observable<{position:Vector3}>(),onDragEndObservable:new Observable<unknown>(),onPositionChangedObservable:new Observable<{position:Vector3}>()};
  const callbacks={select:vi.fn(),commit:vi.fn(),navigationChanged:vi.fn()},make=vi.fn(()=>behavior);
  const owner=createVRDecorManipulation(callbacks,make);
@@ -22,6 +22,9 @@ it('active la manipulation seulement en immersion, valide une pose et libère le
   owner.setActive(false);expect(behavior.detach).toHaveBeenCalledTimes(1);expect(root.isNearGrabbable).toBe(false);
   owner.setActive(true);behavior.onDragStartObservable.notifyObservers({position:Vector3.Zero()});root.position.x=4;
   owner.setActive(false);expect(callbacks.commit).toHaveBeenCalledTimes(2);
-  owner.dispose();owner.dispose();expect(behavior.detach).toHaveBeenCalledTimes(2);expect(behavior.onDragStartObservable.hasObservers()).toBe(false);
+  owner.setActive(true);behavior.onDragStartObservable.notifyObservers({position:Vector3.Zero()});owner.release();
+  expect(callbacks.commit).toHaveBeenCalledTimes(3);expect(owner.heldRoot()).toBeUndefined();
+  behavior.onDragEndObservable.notifyObservers({});expect(callbacks.commit).toHaveBeenCalledTimes(3);
+  owner.dispose();owner.dispose();expect(behavior.detach).toHaveBeenCalledTimes(4);expect(behavior.onDragStartObservable.hasObservers()).toBe(false);
  }finally{owner.dispose();scene.dispose();engine.dispose();}
 });

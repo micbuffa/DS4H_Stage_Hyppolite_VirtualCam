@@ -23,13 +23,16 @@ import { createDecorVR } from '../xr/createDecorVR';
 import {createVRDecorManipulation} from '../xr/createVRDecorManipulation';
 import {observeSceneStatistics} from './observeSceneStatistics';
 import { decorLabel } from '../../../domain/decors/decorDocument';
+import {bindVRDecorControls} from '../xr/bindVRDecorControls';
+import {createDecorHover} from '../xr/createDecorHover';
 
 export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCallbacks): DecorRenderer {
   const engine=new Engine(canvas,true,{stencil:true,preserveDrawingBuffer:true});
   engine.maxFPS=30;
   const scene=new Scene(engine);
   const statistics=observeSceneStatistics(scene,value=>callbacks.statistics?.(value));
-  scene.skipPointerMovePicking=true;
+  scene.skipPointerMovePicking=false;
+  const hover=createDecorHover();
   let awakeUntil=performance.now()+2000;
   const wake=()=>{awakeUntil=performance.now()+1200;};
   const environment=createConcertEnvironment(scene);
@@ -73,6 +76,7 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
     });
   }
   scene.onPointerObservable.add(info=>{
+    if(info.type===PointerEventTypes.POINTERMOVE)hover.point(info.pickInfo?.pickedMesh);
     if(info.type!==PointerEventTypes.POINTERTAP || dragging||manipulation?.suppressTap())return;
     if(info.pickInfo?.pickedMesh?.metadata?.vrUI)return;
     const id=info.pickInfo?.pickedMesh?.metadata?.decorId;
@@ -81,17 +85,19 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
   const controller=new AbortController(), options={signal:controller.signal};
   window.addEventListener('blur',()=>{if(dragging)restore();},options);
   canvas.addEventListener('pointercancel',()=>{if(dragging)restore();},options);
+  canvas.addEventListener('pointerleave',()=>hover.clear(),options);
   window.addEventListener('keydown',event=>{if(event.key==='Escape'){restore();callbacks.select(undefined);}},options);
   const resize=()=>{engine.setHardwareScalingLevel(1/Math.min(window.devicePixelRatio||1,qualityBudget(environment.settings.quality).pixelRatio));engine.resize();};
   window.addEventListener('resize',resize,options);
   const readiness=watchSceneReadiness(scene);
   const vr=createDecorVR(scene,camera,canvas,readiness.ready,active=>{
     immersive=active;
+    hover.clear();
     manipulation?.setActive(active);
     // The XR compositor sets its own cadence; idle rendering and the desktop FPS cap must be disabled.
     engine.maxFPS=active?undefined:qualityBudget(environment.settings.quality).maxFPS;
     enableTool();wake();
-  },{editable:true});
+  },{editable:true,bindInput:(input,selection)=>bindVRDecorControls(scene,input,selection,manipulation,hover.point)});
   const syncNavigation=()=>{
     const held=manipulation?.heldRoot();vr.carrying(!!held);
     vr.syncNavigation([...[stage,band,audience].flatMap(model=>model?[model.root]:[]),...Array.from(objects.values(),object=>object.root)].filter(root=>root!==held));
@@ -135,6 +141,7 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
       }
       current=structuredClone(document);
       manipulation!.sync(Array.from(objects,([id,object])=>({id,root:object.root})));
+      hover.sync(Array.from(objects,([id,object])=>({id,root:object.root})));
       statistics.document(document);
       syncNavigation();
       if(selected&&!ids.has(selected))selected=undefined;
@@ -143,11 +150,11 @@ export function createDecorRuntime(canvas: HTMLCanvasElement, callbacks: DecorCa
     select(id,newTool) {
       wake();if(dragging)restore();selected=id;tool=newTool;enableTool();
       const object=current?.objects.find(o=>o.id===id);vr.select(object?decorLabel(object):undefined);
-      for(const [key,obj]of objects)for(const mesh of obj.root.getChildMeshes())mesh.showBoundingBox=key===id && mesh.isPickable;
+      hover.select(id);
     },
     dispose() {
       if(disposed)return;disposed=true;controller.abort();readiness.dispose();
-      statistics.dispose();manipulation!.dispose();vr.session.dispose();engine.stopRenderLoop();manager.dispose();objects.forEach(o=>o.dispose());
+      hover.dispose();statistics.dispose();manipulation!.dispose();vr.session.dispose();engine.stopRenderLoop();manager.dispose();objects.forEach(o=>o.dispose());
       band?.dispose();stage?.dispose();audience?.dispose();environment.dispose();scene.dispose();engine.dispose();
     },
   };

@@ -205,6 +205,14 @@ Afficher triangles, maillages visibles, lumières et poids des données, en tena
 
 Validation : compteurs de géométrie activée, instances comprises, lumières actives, textures et taille UTF-8 du JSON compact. Un test d’adaptateur et un parcours navigateur vérifient les mises à jour après changement du public et extinction d’une lampe. À la clôture : 844 tests dans 100 fichiers, TypeScript, ESLint, build et préparation Pages réussis ; 15 parcours navigateur ciblés réussis (assets, bureau, VR émulée, fusion et version compilée sous le chemin du dépôt). Les bornes des racines saisissables et les cônes visuels ont aussi été corrigés. Aucun fichier WAM modifié. Détails et captures : [AYA_ASSETS_MODULABLES](../validation/AYA_ASSETS_MODULABLES.md). La recette physique et les budgets Quest restent T12.
 
+## T23 [DONE] - Survol, distance et rotation horizontale en immersion (validation PC)
+
+Retour du tuteur transmis par Aya : montrer qu’un objet est sélectionnable au survol du rayon ; gâchette pour saisir/poser ; joystick de la main porteuse pour rapprocher/éloigner ; grip maintenu et rotation de la main pour tourner uniquement autour de l’axe vertical Y. Les autres axes conservent leur inclinaison initiale. Ces gestes concernent tous les accessoires manipulables ; le plateau reste fixe. L’autre main conserve la téléportation existante.
+
+Critères : survol indépendant de la sélection et de l’historique, aucune rotation au simple déplacement de la manette, aucun basculement introduit par grip, distance bornée, pas de téléportation de la main occupée pendant son réglage, autre main utilisable, annulation/export conservés. Réutiliser SixDof ; aucun nouveau système de locomotion et aucune modification WAM.
+
+Validation : 845 tests dans 101 fichiers, TypeScript, ESLint et build réussis ; sept parcours navigateur ciblés réussis (cinq VR, geste complet avec grip/distance, site compilé). Le parcours contrôleur vérifie aussi la conservation de la pose après export et annulation/rétablissement. Voir [AYA_VR_ROTATION_Y](../validation/AYA_VR_ROTATION_Y.md). Nouvel essai physique requis à T12.
+
 ## T13b - Bibliothèque étendue et scénographies
 
 Scènes hexagonale, en U et double ; gradins, toit de voiles, théâtre, tunnel lumineux, boule à facettes, enceintes suspendues, retours de scène, flight cases, chemins de câbles, dôme étoilé et planètes. Trois ensembles : festival plein air, théâtre de nuit, station orbitale. Géométrie procédurale, paramètres bornés et export de chaque élément.

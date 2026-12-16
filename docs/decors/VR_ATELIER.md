@@ -20,6 +20,8 @@ Le décor, les textures et l’ambiance courants sont réutilisés. Le point de 
 - Joystick latéral : tourner par crans.
 - **A, manette droite** : afficher ou masquer l’aide et le bouton de retour. Le panneau est masqué à chaque entrée en VR pour dégager le concert.
 - Rayon et gâchette maintenue : saisir un accessoire, le déplacer, puis relâcher pour le poser. Avec l’autre manette, la téléportation existante permet de se déplacer en le portant. Le panneau spatial affiche sa catégorie. Ce parcours est validé en émulation PC ; le nouvel essai Quest reste requis.
+- Joystick de la main porteuse : pousser vers l’avant éloigne l’objet, tirer vers soi le rapproche. Cette manette ne déclenche pas la téléportation pendant la saisie ; l’autre conserve la navigation.
+- Grip (bouton latéral) maintenu pendant la saisie : tourner la main horizontalement fait pivoter l’objet autour de Y. Sans grip, la rotation de la manette ne fait pas basculer le décor. Le survol du rayon ou de la souris montre un cadre sans modifier la sélection.
 - Bouton spatial **Retour à l’atelier**, ou sortie immersive du navigateur : revenir au bureau avec le document et sa sélection conservés.
 
 Les musiciens debout mesurent environ 1,72 à 1,81 m, accessoires de coiffure inclus. Leurs instruments suivent la même échelle ; leurs pieds restent sur le plateau ou l’estrade. Les musiciens, amplificateurs et spectateurs possèdent des volumes de collision : une place occupée ne sert pas de destination. Ces volumes simples suivent leur modèle ; ils ne constituent pas une simulation physique anatomique.

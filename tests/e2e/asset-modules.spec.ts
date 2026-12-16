@@ -90,11 +90,30 @@ test('saisir un décor en VR, se téléporter avec, le poser et conserver sa tra
  await page.locator('#quality-profile').selectOption('performance');await page.locator('#preset').selectOption('compact');
  await page.locator('[data-add="screen"]').click();const id=await page.locator('#objects').inputValue();
  for(const [axis,value]of [[0,'0'],[1,'1.55'],[2,'-24']] as const){await page.locator('#position'+axis).fill(value);await page.locator('#position'+axis).dispatchEvent('change');}
+ await page.locator('#decor-canvas').click({position:{x:10,y:10}});await expect(page.locator('#selection-name')).toHaveText('Aucun décor sélectionné');
  await page.locator('#enter-vr').click();await expect(page.locator('#decor-app')).toHaveAttribute('data-vr','active',{timeout:30000});await frames(5);
  expect((await page.evaluate(id=>window.__vrTest.decorPose(id),id))!.grabbable).toBe(true);
+ await expect.poll(()=>page.evaluate(id=>window.__vrTest.decorPose(id)!.highlight,id)).toBe(true);
+ await expect(page.locator('#selection-name')).toHaveText('Aucun décor sélectionné');
  await page.evaluate(()=>window.__vrTest.device.controllers.left!.updateButtonValue('trigger',1));await frames();
  await page.evaluate(()=>window.__vrTest.device.controllers.left!.position.x=.7);
  await expect.poll(()=>page.evaluate(id=>window.__vrTest.decorPose(id)!.position[0],id),{timeout:30000}).toBeGreaterThan(.6);
+ const beforeDepth=await page.evaluate(id=>({pose:window.__vrTest.decorPose(id)!,head:window.__vrTest.navigation().head}),id);
+ await page.evaluate(()=>window.__vrTest.device.controllers.left!.updateAxes('thumbstick',0,-1));await frames(16);
+ const pushed=await page.evaluate(id=>window.__vrTest.decorPose(id)!,id);expect(pushed.position[2]).toBeGreaterThan(beforeDepth.pose.position[2]+.1);
+ await page.evaluate(()=>window.__vrTest.device.controllers.left!.updateAxes('thumbstick',0,1));await frames(16);
+ expect((await page.evaluate(id=>window.__vrTest.decorPose(id)!,id)).position[2]).toBeLessThan(pushed.position[2]-.1);
+ await page.evaluate(()=>window.__vrTest.device.controllers.left!.updateAxes('thumbstick',0,0));await frames();
+ expect(await page.evaluate(()=>window.__vrTest.navigation().head)).toEqual(beforeDepth.head);
+ await page.evaluate(()=>window.__vrTest.device.controllers.left!.quaternion.set(.15,0,.1,Math.sqrt(1-.15**2-.1**2)));await frames();
+ expect((await page.evaluate(id=>window.__vrTest.decorPose(id)!,id)).rotation.every(value=>Math.abs(value)<.001)).toBe(true);
+ await page.evaluate(()=>window.__vrTest.device.controllers.left!.updateButtonValue('squeeze',1));await frames();
+ await page.evaluate(()=>window.__vrTest.device.controllers.left!.quaternion.set(0,Math.sin(.35),0,Math.cos(.35)));await frames(5);
+ const turned=await page.evaluate(id=>window.__vrTest.decorPose(id)!.rotation,id);
+ expect(Math.abs(turned[1])).toBeGreaterThan(.3);expect(turned[0]).toBeCloseTo(0,3);expect(turned[2]).toBeCloseTo(0,3);
+ await page.evaluate(()=>{window.__vrTest.device.controllers.left!.updateButtonValue('squeeze',0);});await frames();
+ await page.evaluate(()=>window.__vrTest.device.controllers.left!.quaternion.set(0,0,0,1));await frames();
+ expect((await page.evaluate(id=>window.__vrTest.decorPose(id)!.rotation,id))).toEqual(turned);
  const held=await page.evaluate(id=>({pose:window.__vrTest.decorPose(id)!,head:window.__vrTest.navigation().head}),id);
  await page.evaluate(()=>{
   const test=window.__vrTest,head=test.navigation().head,hand=test.device.controllers.right!;
@@ -119,6 +138,7 @@ test('saisir un décor en VR, se téléporter avec, le poser et conserver sa tra
  await page.locator('#redo').click();expect(Number(await page.locator('#position0').inputValue())).toBeCloseTo(dropped.position[0],1);
  const download=page.waitForEvent('download');await page.locator('#export').click();const path=await(await download).path();
  const document=parseDocument(await readFile(path!,'utf8'));expect(document.objects.find(object=>object.id===id)!.position[0]).toBeCloseTo(dropped.position[0],1);
+ expect(document.objects.find(object=>object.id===id)!.rotation[1]).toBeCloseTo(turned[1],3);
  expect(errors).toEqual([]);
 });
 

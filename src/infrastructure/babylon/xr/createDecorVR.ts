@@ -11,13 +11,16 @@ import { createVRSession } from '../../../application/commands/createVRSession';
 import { createVRPanel } from './createVRPanel';
 import { createNavigationWorld } from './createNavigationWorld';
 import { bindVRPanelButton } from './bindVRPanelButton';
+import type {WebXRInput} from '@babylonjs/core/XR/webXRInput';
+import type {WebXRControllerPointerSelection} from '@babylonjs/core/XR/features/WebXRControllerPointerSelection';
 
 export function createDecorVR(scene: Scene, camera: ArcRotateCamera, canvas: HTMLCanvasElement,
-  sceneReady: Promise<void>, setImmersive: (active: boolean) => void, options:{title?:string;returnLabel?:string;editable?:boolean}={}) {
+  sceneReady: Promise<void>, setImmersive: (active: boolean) => void, options:{title?:string;returnLabel?:string;editable?:boolean;bindInput?:(input:WebXRInput,selection:WebXRControllerPointerSelection)=>()=>void}={}) {
   let experience: WebXRDefaultExperience | undefined, disposed = false;
   let entering: Promise<void> | undefined;
   let ended = () => {};
   let unbindPanelButton = () => {};
+  let unbindEditing = () => {};
   const navigation = createNavigationWorld(scene);
   const targetMaterial = new StandardMaterial('vr-landing-indicator', scene);
   targetMaterial.disableLighting = true; targetMaterial.emissiveColor.set(.25, 1, .45);
@@ -47,6 +50,7 @@ export function createDecorVR(scene: Scene, camera: ArcRotateCamera, canvas: HTM
       });
       if (disposed) { created.dispose(); return { available: false }; }
       experience = created;
+      unbindEditing=options.bindInput?.(created.input,created.pointerSelection)??(()=>{});
       unbindPanelButton = bindVRPanelButton(created.input, () => {
         if (created.baseExperience.state === WebXRState.IN_XR) panel.mesh.setEnabled(!panel.mesh.isEnabled());
       });
@@ -86,7 +90,7 @@ export function createDecorVR(scene: Scene, camera: ArcRotateCamera, canvas: HTM
     exit() { return experience?.baseExperience.exitXRAsync() ?? Promise.resolve(); },
     onEnded(listener) { ended = listener; return () => { ended = () => {}; }; },
     dispose() {
-      disposed = true; unbindPanelButton(); panel.dispose(); navigation.dispose(); start.dispose();
+      disposed = true; unbindEditing(); unbindPanelButton(); panel.dispose(); navigation.dispose(); start.dispose();
       // Session termination restores the browser compositor before dropping native resources.
       const owned = experience; experience = undefined;
       if (owned) void (entering??Promise.resolve()).catch(()=>undefined)

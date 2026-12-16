@@ -4,6 +4,8 @@ Mis à jour le 16 décembre 2026. Lire ce fichier, AGENTS.md et les spécificati
 
 ## Mandat actuel
 
+Nouveau retour : T23 validée sur PC — survol indépendant de la sélection, joystick de la main porteuse pour la distance, grip pour rotation Y uniquement. La téléportation de l’autre main est conservée, aucun fichier WAM modifié. 845 tests/101 fichiers, TypeScript, ESLint, build et sept parcours navigateur réussis ; voir `docs/validation/AYA_VR_ROTATION_Y.md`. La recette Quest reste T12. La publication T23 doit être vérifiée ; le dernier site vérifié avant cette opération était `8eb3421` (déploiement réussi `49771339982`). L’état final de publication est dans `../aya-regie-integration-state.json`.
+
 Aya demande de **ne pas toucher à WAM JAM Party pour le moment**. Elle a depuis fourni le dépôt `WAM-Jam-Party/WAM-Jam-Party`, consulté en lecture seule : `main` au commit `e99117c`. La branche d’intégration reste à convenir. WAM utilise BabylonJS `^8.56.0`, contre `9.34.0` ici : compatibilité à vérifier avant tout branchement. Le clone de Dorian présent à côté est une ancienne base ; ne pas le modifier. Les enceintes audio restent en suspens. Voir `docs/decors/WAM_ANALYSE_LECTURE_SEULE.md`.
 
 Dernier retour du tuteur : priorité à sauver/charger une configuration complète, présenter le nombre de polygones/lampes et préparer une intégration incrémentale. Garder trois sorties vidéo. Préparer séparément la future régie distante ; ne pas implémenter son réseau ni les menus WAM maintenant. Ne pas développer un autre système de locomotion.

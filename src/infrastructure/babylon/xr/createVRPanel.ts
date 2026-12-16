@@ -12,9 +12,9 @@ export function createVRPanel(scene: Scene, quit: () => void, options:{title?:st
   const texture = AdvancedDynamicTexture.CreateForMesh(mesh, 1024, 512);
   const stack = new StackPanel(); stack.background = '#152235'; texture.addControl(stack);
   const title = new TextBlock('vr-title', options.title??'ATELIER AYA'); title.height = '76px'; title.fontSize = 42; title.color = '#ddf7c5'; stack.addControl(title);
-  const instructions = options.editable?'Gâchette maintenue : saisir / déplacer\nRelâcher : poser · A : fermer\nJoystick : téléportation existante':'Joystick avant : viser puis relâcher\nGâchette : identifier · A : fermer\nAjouter / supprimer : retour à l’atelier';
+  const instructions = options.editable?'Gâchette : saisir · Relâcher : poser\nJoystick même main : distance\nGrip maintenu : tourner en Y\nAutre main : téléportation · A : fermer':'Joystick avant : viser puis relâcher\nGâchette : identifier · A : fermer\nAjouter / supprimer : retour à l’atelier';
   const help = new TextBlock('vr-help', instructions);
-  help.height = '115px'; help.fontSize = 30; help.color = '#ffffff'; stack.addControl(help);
+  help.height = options.editable?'140px':'115px'; help.fontSize = 30; help.color = '#ffffff'; stack.addControl(help);
   const idle=options.editable?'Décors manipulables · ajout sur ordinateur':'Mode visite · édition sur ordinateur';
   const selected = new TextBlock('vr-selection', idle);
   selected.height = '85px'; selected.fontSize = 30; selected.color = '#c9daed'; stack.addControl(selected);
