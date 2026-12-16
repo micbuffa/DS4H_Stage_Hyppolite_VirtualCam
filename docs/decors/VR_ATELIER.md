@@ -1,6 +1,6 @@
 # Bouton VR de l’atelier Aya
 
-L’atelier possède une entrée WebXR pour visiter le décor courant en immersion. Le passage ne recharge pas le projet et ne demande pas d’export vers WAM. L’édition complète au clavier/souris reste disponible au retour. En immersion, les rayons identifient les objets ; les gizmos de bureau sont masqués. Ajouter, supprimer ou transformer un objet reste une opération de bureau : sélectionner en VR ne promet pas ces opérations.
+L’atelier possède une entrée WebXR pour visiter le décor courant en immersion. Le passage ne recharge pas le projet et ne demande pas d’export vers WAM. L’édition complète au clavier/souris reste disponible au retour. Depuis T20, la gâchette maintenue permet de saisir et déplacer les accessoires ; relâcher les pose et conserve leur transformation. Les gizmos de bureau sont masqués. Ajouter ou supprimer un objet reste une opération de bureau ; le plateau reste fixe.
 
 ## Sur le casque
 
@@ -19,7 +19,7 @@ Le décor, les textures et l’ambiance courants sont réutilisés. Le point de 
 - Joystick vers l’avant : viser une destination sur le sol, une marche ou le plateau, puis relâcher pour se téléporter. Viser plus haut permet d’utiliser l’arc pour atteindre un niveau supérieur.
 - Joystick latéral : tourner par crans.
 - **A, manette droite** : afficher ou masquer l’aide et le bouton de retour. Le panneau est masqué à chaque entrée en VR pour dégager le concert.
-- Rayon et gâchette : identifier un décor. Le panneau spatial affiche sa catégorie.
+- Rayon et gâchette maintenue : saisir un accessoire, le déplacer, puis relâcher pour le poser. Avec l’autre manette, la téléportation existante permet de se déplacer en le portant. Le panneau spatial affiche sa catégorie. Ce parcours est validé en émulation PC ; le nouvel essai Quest reste requis.
 - Bouton spatial **Retour à l’atelier**, ou sortie immersive du navigateur : revenir au bureau avec le document et sa sélection conservés.
 
 Les musiciens debout mesurent environ 1,72 à 1,81 m, accessoires de coiffure inclus. Leurs instruments suivent la même échelle ; leurs pieds restent sur le plateau ou l’estrade. Les musiciens, amplificateurs et spectateurs possèdent des volumes de collision : une place occupée ne sert pas de destination. Ces volumes simples suivent leur modèle ; ils ne constituent pas une simulation physique anatomique.

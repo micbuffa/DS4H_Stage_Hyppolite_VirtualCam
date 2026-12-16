@@ -4,7 +4,7 @@
 
 844 tests unitaires/intégration dans 100 fichiers passent, ainsi que TypeScript, ESLint, le build et la préparation Pages. Quinze parcours Chrome ciblés passent : cinq nouveaux parcours d’assets, trois régressions bureau, trois parcours de navigation VR émulée, trois parcours de fusion atelier/régie et un parcours du site compilé sous `/DS4H_Stage_Hyppolite_VirtualCam/`. Les builds livrés ne contiennent pas les accès de test ni IWER.
 
-Ces essais utilisent le GPU du PC via ANGLE/D3D11. Ils ne valident pas le confort ou les performances d’un Quest. Aucun fichier WAM ni moteur audio n’a été modifié. La nouvelle branche WAM reste à convenir ; voir le plan d’intégration séparé. La publication des derniers commits reste en attente de VS Code remis au premier plan ; l’URL publique conserve la version précédente tant que les SHA distants et le déploiement n’ont pas été vérifiés.
+Ces essais utilisent le GPU du PC via ANGLE/D3D11. Ils ne valident pas le confort ou les performances d’un Quest. Aucun fichier WAM ni moteur audio n’a été modifié. La nouvelle branche WAM reste à convenir ; voir le plan d’intégration séparé. La publication a repris depuis VS Code ; son état est suivi dans HANDOFF.md et le fichier de suivi de publication, après vérification des SHA distants et du déploiement.
 
 ## T22 : indicateurs de complexité — validé sur PC
 
