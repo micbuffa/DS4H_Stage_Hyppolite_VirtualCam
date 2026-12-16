@@ -1,7 +1,10 @@
 import type { CameraSnapshot } from '../../domain/cameras/cameraRegistry';
 import type { DirectorSnapshot } from '../commands/routingDirector';
 import type { EditingSnapshot } from '../commands/cameraEditor';
-import { galleryCommandIds, panelButtons, sideBoardButtons } from '../../domain/direction/panelLayout';
+import { galleryCommandIds, panelButtonsFor, sideBoardButtons } from '../../domain/direction/panelLayout';
+import { routedScreens } from '../../domain/direction/screenRouting';
+import { screenKeyName } from '../../domain/screens/addedScreen';
+import { screenOrderFor } from '../../domain/direction/screenSequence';
 import type { PanelButtonId } from '../../domain/direction/panelLayout';
 import { transitionNames, wipeNames } from '../../domain/direction/basicTransitions';
 import { durationRange, transitionSettings } from '../../domain/direction/transitionDefinition';
@@ -55,7 +58,9 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
   const pointIndex = Math.min(travelEditor.point, Math.max(0, settings.waypoints.length - 1)), point = settings.waypoints[pointIndex];
   const axis = ['X', 'Y', 'Z'][travelEditor.axis], coordinate = point?.[travelEditor.axis];
   const names: Partial<Record<PanelButtonId, string>> = { all: 'TOUS LES ÉCRANS', broadcast: 'DIFFUSER', move: 'DÉPLACER', rotate: 'ORIENTER', 'fov-slider': 'FOV', aim: 'VISER LA SCÈNE', reset: 'RÉINITIALISER', aids: cameras.aidsVisible ? 'AIDES : OUI' : 'AIDES : NON', pause: paused === true ? 'REPRENDRE' : 'PAUSE', home: 'VUE RÉGIE (R)', help: helpVisible ? 'FERMER L’AIDE' : 'AIDE' };
-  const buttons = panelButtons.map(({ id }): PanelButtonState => {
+  // Screens present (built-in three, then those added by other code): one ÉCRANS CIBLES key and one route line each.
+  const screens = routedScreens(direction.routes), screenName = (id: number) => direction.screens?.find((screen) => screen.id === id)?.name;
+  const buttons = panelButtonsFor(screens).map(({ id }): PanelButtonState => {
     let label = names[id] ?? '', detail = '', selected = false, onAir = false, reason = '', slider: number | undefined;
     if (id.startsWith('camera-')) {
       const number = Number(id.slice(7));
@@ -64,8 +69,8 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
       if (!cameras.cameras.some((entry) => entry.id === number)) reason = `C${number} supprimée.`;
     } else if (id.startsWith('screen-')) {
       const number = Number(id.slice(7));
-      selected = direction.targets.includes(number as 1 | 2 | 3);
-      label = `${selected ? '✓ ' : ''}${number}`; detail = ['GAUCHE', 'DROITE', 'CENTRE'][number - 1];
+      selected = direction.targets.includes(number);
+      label = `${selected ? '✓ ' : ''}${number}`; detail = screenKeyName(number, screenName(number) ?? ['GAUCHE', 'DROITE', 'CENTRE'][number - 1]);
     }
     if (id === 'move') selected = editing.mode === 'move';
     if (id === 'rotate') selected = editing.mode === 'rotate';
@@ -123,7 +128,8 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
         reason = !open ? 'Aucune session de réception : PROJETER sur APPAREIL RÉSEAU.' : !receiver?.candidate ? 'Aucun appareil en attente d’autorisation.' : '';
       }
     }
-    if (id === 'projection-page') { label = projectionPage ? 'ÉDITION' : 'PROJECTION'; /* Names the page to open: never highlighted as active. */ reason = projection ? '' : 'Projection indisponible.'; }
+    // Names the page shown below (16 December 2026, at the user's request): PROJECTION over the framing keys, highlighted.
+    if (id === 'projection-page') { label = projectionPage ? 'PROJECTION' : 'ÉDITION'; selected = projectionPage; reason = projection ? '' : 'Projection indisponible.'; }
     const framingCommand = id.startsWith('projection-') ? id.slice(11) : '';
     if (isProjectionCommand(framingCommand)) {
       visible = projectionPage; label = projectionCommandLabels[framingCommand];
@@ -140,7 +146,7 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
       reason = !projection ? 'Projection indisponible.' : framingRefusal(projection.source) ?? '';
     }
     if (id === 'sequence-mode') { label = settings.order === 'staggered' ? 'MODE DÉCALÉ' : 'MODE SIMULTANÉ'; selected = settings.order === 'staggered'; if (travel) reason = 'Les trajets imposent une séquence successive.'; if (settings.mode === 'drone-spiral') reason = spiralReason; }
-    if (id === 'sequence-order') { label = 'ORDRE DES ÉCRANS'; detail = settings.screenOrder.join(' → '); if (settings.mode === 'drone-spiral') reason = spiralReason; else if (settings.order === 'simultaneous') reason = 'Ordre utilisé en mode décalé.'; }
+    if (id === 'sequence-order') { label = 'ORDRE DES ÉCRANS'; detail = screenOrderFor(settings.screenOrder, screens).join(' → '); if (settings.mode === 'drone-spiral') reason = spiralReason; else if (settings.order === 'simultaneous') reason = 'Ordre utilisé en mode décalé.'; }
     if (id === 'delay-minus' || id === 'delay-plus') {
       label = id === 'delay-plus' ? 'DÉLAI + 100 ms' : 'DÉLAI − 100 ms'; detail = `${settings.delayMs} ms`;
       reason = settings.mode === 'drone-spiral' ? spiralReason : settings.order === 'simultaneous' ? 'Délai utilisé en mode décalé.' : id === 'delay-minus' && settings.delayMs === 0 ? 'Délai minimum : 0 ms.' : id === 'delay-plus' && settings.delayMs === 1000 ? 'Délai maximum : 1 000 ms.' : '';
@@ -213,7 +219,7 @@ export function directorPanelModel(cameras: CameraSnapshot, direction: DirectorS
     transitionPage, projectionPage, travelPage, sequencePage, transitionLabel: `${transitionNames[settings.mode] ?? settings.mode} · ${settings.mode === 'cut' ? 'instantanée' : `${settings.durationMs} ms`}${direction.targets.length > 1 ? ` · ${travel ? 'Séquentiel' : sequence.effective}` : ''}`,
     previewLabel: previewLabel(preview),
     projectionLabel: sideBoards ? projectionLabel(projection) : projectionLabel(projection).replace('Aperçu général désactivé\n', ''),
-    routes: ([1, 2, 3] as const).map((id) => `Écran ${id} ← ${direction.routes[id] === null ? 'Sans signal' : `C${direction.routes[id]}`}`),
+    routes: screens.map((id) => `Écran ${id} ← ${direction.routes[id] === null ? 'Sans signal' : `C${direction.routes[id]}`}`),
     message: error ?? (projectionPage ? projectionMessage(projection, targets, sideBoards, outputs, receiver) : transitionMessage), transitionMessage: error ?? transitionMessage, error: !!error, helpVisible,
   };
 }

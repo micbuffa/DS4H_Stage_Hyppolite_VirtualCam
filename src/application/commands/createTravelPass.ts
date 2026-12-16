@@ -9,7 +9,8 @@ import { abortable } from './abortable';
 
 export interface TravelPassResources<T> {
   sources: TravelSourcePort<T>;
-  surfaces: ReadonlyMap<ScreenId, ScreenTexturePort<T>>;
+  /** Read at each passage: screens may have been added or removed since the composition was made. */
+  surfaces: Pick<ReadonlyMap<ScreenId, ScreenTexturePort<T>>, 'get' | 'has'>;
   waitForPresentation(): { ready: Promise<void>; dispose(): void };
 }
 

@@ -1,5 +1,7 @@
 import type { Position3 } from '../cameras/cameraDefinition';
 import { travelWaypoints } from '../cameras/travelPath';
+import { screenLimits } from './screenRouting';
+import type { ScreenId } from './screenRouting';
 
 export const transitionModes = ['cut', 'dissolve', 'dip-black', 'wipe', 'rolling-cubes', 'mosaic', 'grid-morph', 'glitch', 'zoom', 'luma-wipe', 'virtual-travel', 'split', 'drone-spiral'] as const;
 export type TransitionMode = typeof transitionModes[number];
@@ -10,7 +12,8 @@ export interface TransitionSettings {
   readonly mode: TransitionMode;
   readonly durationMs: number;
   readonly order: TransitionOrder;
-  readonly screenOrder: readonly (1 | 2 | 3)[];
+  /** Chosen order; screens added later are appended when a passage is planned (`screenOrderFor`). */
+  readonly screenOrder: readonly ScreenId[];
   readonly delayMs: number;
   readonly waypoints: readonly Position3[];
   readonly parameters: Readonly<{ direction: WipeDirection; columns: number; rows: number; seed: number; strength: number }>;
@@ -50,7 +53,7 @@ export function transitionSettings(input: TransitionInput = {}): TransitionSetti
   const order = input.order ?? 'simultaneous';
   if (order !== 'simultaneous' && order !== 'staggered') throw new Error('Ordre de transition invalide.');
   const screens = input.screenOrder ?? [3, 1, 2];
-  if (screens.length !== 3 || new Set(screens).size !== 3 || screens.some((id) => ![1, 2, 3].includes(id))) throw new Error('Ordre des écrans invalide.');
+  if (!screens.length || screens.length > screenLimits.max || new Set(screens).size !== screens.length || screens.some((id) => !Number.isInteger(id) || id < 1 || id > screenLimits.maxId)) throw new Error('Ordre des écrans invalide.');
   const p = input.parameters ?? {};
   const direction = p.direction ?? 'left';
   if (!['left', 'right', 'up', 'down'].includes(direction)) throw new Error('Direction de volet invalide.');
@@ -60,7 +63,7 @@ export function transitionSettings(input: TransitionInput = {}): TransitionSetti
     mode: mode as TransitionMode, durationMs: mode === 'cut' ? 0 : duration,
     // One viewpoint shared by every target: the spiral shows the same image on all of them.
     order: travel ? 'staggered' : mode === 'drone-spiral' ? 'simultaneous' : order,
-    screenOrder: Object.freeze([...screens]) as readonly (1 | 2 | 3)[],
+    screenOrder: Object.freeze([...screens]),
     delayMs: bounded(input.delayMs ?? 0, 0, 1000, 100),
     waypoints: travelWaypoints(input.waypoints),
     parameters: Object.freeze({ direction: direction as WipeDirection,

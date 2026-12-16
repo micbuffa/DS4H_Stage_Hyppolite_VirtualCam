@@ -4,7 +4,7 @@ import '@babylonjs/core/Shaders/ShadersInclude/helperFunctions';
 import type { Scene } from '@babylonjs/core/scene';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import type { TransitionCompositionPort, PreparedTransition } from '../../../application/ports/transition';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { ScreenId } from '../../../domain/direction/screenRouting';
 import { availableTransitionModes, wipeDirections } from '../../../domain/direction/basicTransitions';
@@ -12,7 +12,8 @@ import { shaderSeed } from '../../../domain/direction/gridTransitions';
 import { transitionVertex, transitionFragment } from './shaders/basicTransitionShaders';
 import { watchSceneReadiness } from '../engine/watchSceneReadiness';
 
-export interface TransitionSurfaces { screens: readonly { definition: { id: ScreenId }; surface: Mesh; material: StandardMaterial }[] }
+/** Read at each passage: the list follows the screens added or removed by other code. */
+export interface TransitionSurfaces { screens: readonly { definition: { id: ScreenId }; surface: AbstractMesh; material: StandardMaterial }[] }
 export function createTransitionComposition(scene: Scene, screens: TransitionSurfaces, shaders = { vertex: transitionVertex, fragment: transitionFragment }): TransitionCompositionPort<BaseTexture> {
   return { async prepare(plan, sources, signal): Promise<PreparedTransition> {
     if (isTravelMode(plan.settings.mode)) throw new Error('Ce compositeur ne prend en charge que les effets 2D.');
@@ -28,8 +29,9 @@ export function createTransitionComposition(scene: Scene, screens: TransitionSur
     try {
       if (signal.aborted) throw new Error('Transition annulée.');
       for (const step of plan.steps) {
-        const screen = screens.screens.find((item) => item.definition.id === step.screen)!;
-        const pair = sources.get(step.screen)!;
+        const screen = screens.screens.find((item) => item.definition.id === step.screen), pair = sources.get(step.screen);
+        // A screen removed while the passage was being prepared is simply skipped.
+        if (!screen || !pair) continue;
         if (!pair.from) throw new Error('Image de départ indisponible.');
         // Own the effect in the material: preparatory isReady(mesh) has no submesh.
         // Otherwise a failed preparatory effect survives disposal and blocks scene readiness.
@@ -76,7 +78,7 @@ export function createTransitionComposition(scene: Scene, screens: TransitionSur
         render(frame) {
           if (settled || fault) throw fault ?? new Error('Transition annulée.');
           for (const entry of entries) {
-            const progress = frame.screens.find((item) => item.screen === entry.screen.definition.id)!.progress;
+            const progress = frame.screens.find((item) => item.screen === entry.screen.definition.id)?.progress ?? 1;
             entry.shader.setFloat('progress', progress);
             entry.screen.surface.material = entry.shader; entry.bound = true;
           }

@@ -663,6 +663,44 @@ describe('projected camera (right click « Projeter Cn »)', () => {
   });
 });
 
+describe('ORBITE and HAUTEUR sliders of the projection circle', () => {
+  const play = (clock: ManualClock, controller: ProjectionController<string>, from: number, to: number) => { for (let t = from; t <= to; t += 16) { clock.time = t; controller.tick(t); } };
+
+  it('set absolute, bounded goals that the general camera reaches smoothly', () => {
+    const { controller, clock } = setupWithCameras();
+    controller.orbitTo(30); controller.elevateTo(45);
+    expect(controller.snapshot()).toMatchObject({ goalAzimuthDegrees: 30, goalElevationDegrees: 45 });
+    expect(controller.snapshot().framing.azimuthDegrees).toBe(generalFraming().azimuthDegrees);
+    play(clock, controller, 0, 10_000);
+    expect(controller.snapshot().framing.azimuthDegrees).toBeCloseTo(30, 6);
+    expect(controller.snapshot().framing.elevationDegrees).toBeCloseTo(45, 6);
+    controller.elevateTo(200); expect(controller.snapshot().goalElevationDegrees).toBe(80);
+    expect(() => controller.orbitTo(Number.NaN)).toThrow('Commande de cadrage non finie.');
+    expect(() => controller.elevateTo(Number.POSITIVE_INFINITY)).toThrow('Commande de cadrage non finie.');
+  });
+
+  it('turns the shortest way round: from 170° to −170° the camera crosses 180°', () => {
+    const clock = new ManualClock(), controller = new ProjectionController({ view: new FakeView(), destinations: [], clock, obstacles: [] });
+    controller.orbitTo(170); play(clock, controller, 0, 12_000);
+    expect(controller.snapshot().framing.azimuthDegrees).toBeCloseTo(170, 6);
+    controller.orbitTo(-170); play(clock, controller, 12_016, 12_300);
+    expect(Math.abs(controller.snapshot().framing.azimuthDegrees)).toBeGreaterThan(170);
+    play(clock, controller, 12_316, 20_000);
+    expect(controller.snapshot().framing.azimuthDegrees).toBeCloseTo(-170, 6);
+    // −180° and 180° are the same place: no move.
+    controller.orbitTo(180); controller.orbitTo(-180);
+    expect(controller.snapshot().goalAzimuthDegrees).toBe(180);
+  });
+
+  it('is refused with an explanation while a camera is projected', () => {
+    const { controller } = setupWithCameras();
+    controller.setSource(cameraSource(4));
+    controller.orbitTo(40); controller.elevateTo(50);
+    expect(controller.snapshot()).toMatchObject({ goalAzimuthDegrees: generalFraming().azimuthDegrees, goalElevationDegrees: generalFraming().elevationDegrees });
+    expect(controller.snapshot().notice).toContain('Cadrage indisponible');
+  });
+});
+
 describe('ZOOM slider of the PROJECTION page', () => {
   it('sets an absolute, bounded FOV goal that the general camera follows smoothly', () => {
     const { controller, clock } = setupWithCameras();

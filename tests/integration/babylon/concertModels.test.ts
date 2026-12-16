@@ -44,7 +44,7 @@ it('separates the three video surfaces from their frames, faces the audience and
       expect(root.position.asArray()).toEqual(Object.values(definition.position));
       expect(surface.parent).toBe(root);
       expect((surface.material as StandardMaterial).emissiveColor.asArray()).toEqual([0, 0, 0]);
-      expect(surface.metadata).toEqual({ category: 'video-surface', screenId: definition.id });
+      expect(surface.metadata).toEqual({ category: 'video-surface', screenId: definition.id, screenName: definition.name });
       expect(frame.metadata.category).toBe('concert');
       surface.computeWorldMatrix(true);
       expect(Vector3.TransformNormal(new Vector3(0, 0, -1), surface.getWorldMatrix()).z).toBeLessThan(0);

@@ -1,11 +1,12 @@
-import { emptyRouting, routingSources, screenIds } from '../../domain/direction/screenRouting';
+import { emptyRouting, routedScreens, routingSources, withScreen, withoutScreen } from '../../domain/direction/screenRouting';
 import type { RoutingTable, ScreenId } from '../../domain/direction/screenRouting';
 import type { CameraId } from '../../domain/cameras/cameraDefinition';
 import type { PreparedRouting, RoutableFeed, RoutingRenderPort, RoutingResources, TravelFeed } from '../ports/routing';
 import { abortable } from './abortable';
-import { sourceBudget } from '../../domain/rendering/sourceBudget';
+import { sourceBudget, sourceLimitsFor } from '../../domain/rendering/sourceBudget';
 import type { SourceConsumer } from '../../domain/rendering/sourceBudget';
 import type { SourceLease, TravelSourceLease, PreparedTransition, TransitionCompositionPort, TransitionSourcePair } from '../ports/transition';
+import type { ScreenTexturePort } from '../ports/cameraFeed';
 import type { TransitionPlan } from '../../domain/direction/transitionPlan';
 import type { TravelPose } from '../../domain/cameras/travelPath';
 import { isTravelMode } from '../../domain/direction/transitionDefinition';
@@ -17,26 +18,47 @@ type FeedEntry<T> = { feed: RoutableFeed<T>; enabled: boolean };
 export class FeedRouter<T> implements RoutingRenderPort {
   private feeds = new Map<SourceId, FeedEntry<T>>();
   private readonly originals = new Map<ScreenId, T | null>();
-  private routes = emptyRouting();
+  /** Screens present: the built-in ones, then those added by other code (16 December 2026). */
+  private readonly screens = new Map<ScreenId, ScreenTexturePort<T>>();
+  private routes = emptyRouting([]);
   private transaction: PreparedRouting | undefined;
   private preparing = false;
   private disposed = false;
   private readonly leases = new Map<string, { consumer: SourceConsumer; dispose(): void }>();
 
   constructor(private readonly ports: RoutingResources<T>) {
-    for (const id of screenIds) {
-      const screen = ports.screens.get(id);
-      if (!screen) throw new Error('Trois ports écran sont requis.');
-      this.originals.set(id, screen.getTexture());
-    }
+    if (!ports.screens.size) throw new Error('Au moins un port écran est requis.');
+    for (const [id, screen] of ports.screens) this.addScreen(id, screen);
   }
+
+  /** A new screen starts without signal; it can then be routed like the others. */
+  addScreen(id: ScreenId, port: ScreenTexturePort<T>): void {
+    if (this.disposed) throw new Error('La régie est arrêtée.');
+    if (this.screens.has(id)) throw new Error(`L’écran ${id} existe déjà.`);
+    this.routes = withScreen(this.routes, id);
+    this.screens.set(id, port);
+    this.originals.set(id, port.getTexture());
+  }
+
+  /** Forgets a screen (its mesh is gone): its source stops if no other screen shows it; nothing is restored on it. */
+  removeScreen(id: ScreenId): void {
+    if (!this.screens.has(id)) return;
+    this.screens.delete(id);
+    this.originals.delete(id);
+    this.routes = withoutScreen(this.routes, id);
+    if (!this.preparing) for (const source of [...this.feeds.keys()]) this.refreshSource(source);
+  }
+
+  screenIds(): ScreenId[] { return routedScreens(this.routes); }
+  private screen(id: ScreenId) { return this.screens.get(id); }
+  private get liveLimit() { return sourceLimitsFor(this.screens.size).live; }
 
   stats() {
     return {
       allocated: this.feeds.size,
       active: [...this.feeds.values()].filter((entry) => entry.enabled).length,
       sources: routingSources(this.routes),
-      consumers: Object.fromEntries([...this.feeds.keys()].map((id) => [id, screenIds.filter((screen) => this.routes[screen] === id).length + [...this.leases.values()].filter((lease) => lease.consumer.source === id).length])),
+      consumers: Object.fromEntries([...this.feeds.keys()].map((id) => [id, this.screenIds().filter((screen) => this.routes[screen] === id).length + [...this.leases.values()].filter((lease) => lease.consumer.source === id).length])),
     };
   }
 
@@ -100,7 +122,7 @@ export class FeedRouter<T> implements RoutingRenderPort {
 
   private checkLeaseBudget(consumers: SourceConsumer[], use: SourceConsumer['use']) {
     const context = consumers.some((item) => item.use === 'travel') ? 'travel' : use === 'preview' ? 'preview' : 'transition';
-    sourceBudget(consumers, context);
+    sourceBudget(consumers, context, this.screens.size);
   }
 
   /** Keeps every old source live until the composition has been presented. */
@@ -109,7 +131,7 @@ export class FeedRouter<T> implements RoutingRenderPort {
     if (this.preparing || this.leases.size) throw new Error('Une opération de diffusion est déjà en préparation.');
     this.preparing = true;
     const leases: SourceLease<T>[] = [];
-    const textures = new Map(screenIds.map((id) => [id, this.ports.screens.get(id)!.getTexture()]));
+    const textures = new Map([...this.screens].map(([id, screen]) => [id, screen.getTexture()]));
     let visual: PreparedTransition | undefined;
     let settled = false;
     let changed = false;
@@ -125,7 +147,7 @@ export class FeedRouter<T> implements RoutingRenderPort {
       settled = true;
       try {
         visual?.rollback();
-        if (changed) for (const [id, texture] of textures) this.ports.screens.get(id)!.setTexture(texture);
+        if (changed) for (const [id, texture] of textures) this.screen(id)?.setTexture(texture);
       } finally { release(); }
     };
     const session: PreparedTransition = {
@@ -137,7 +159,7 @@ export class FeedRouter<T> implements RoutingRenderPort {
       commit: async () => {
         if (settled || this.disposed) throw new Error('Transition annulée.');
         changed = true;
-        for (const step of plan.steps) this.ports.screens.get(step.screen)!.setTexture(this.feeds.get(plan.destination)!.feed.texture);
+        for (const step of plan.steps) this.screen(step.screen)?.setTexture(this.feeds.get(plan.destination)!.feed.texture);
         await visual!.commit();
         if (settled || this.disposed) throw new Error('Transition annulée.');
         presented = true;
@@ -146,7 +168,7 @@ export class FeedRouter<T> implements RoutingRenderPort {
         if (settled) return;
         if (!presented) throw new Error('Présenter la transition avant validation.');
         visual!.complete();
-        this.routes = { ...plan.after };
+        this.routes = this.present(plan.after);
         settled = true;
         release();
         for (const id of [...this.feeds.keys()]) this.refreshSource(id);
@@ -158,7 +180,7 @@ export class FeedRouter<T> implements RoutingRenderPort {
     try {
       for (const id of plan.participants) leases.push(this.retain({ owner: `transition-${id}`, source: id, use: isTravelMode(plan.settings.mode) ? 'travel' : 'transition', rendering: true }, signal));
       await abortable(Promise.all(leases.map((lease) => lease.ready)), signal);
-      const pairs = new Map<ScreenId, TransitionSourcePair<T>>(plan.steps.map((step) => [step.screen, {
+      const pairs = new Map<ScreenId, TransitionSourcePair<T>>(plan.steps.filter((step) => textures.has(step.screen)).map((step) => [step.screen, {
         from: textures.get(step.screen)!, to: this.feeds.get(plan.destination)!.feed.texture,
       }]));
       visual = await abortable(composition.prepare(plan, pairs, signal), signal, (late) => late.rollback());
@@ -168,7 +190,7 @@ export class FeedRouter<T> implements RoutingRenderPort {
   }
 
   private sourceConsumers(): SourceConsumer[] {
-    return [...screenIds.flatMap((id): SourceConsumer[] => this.routes[id] === null ? [] : [{ owner: `screen-${id}`, source: this.routes[id]!, use: 'live', rendering: this.feeds.get(this.routes[id]!)?.enabled ?? true }]), ...[...this.leases.values()].map((lease) => lease.consumer)];
+    return [...this.screenIds().flatMap((id): SourceConsumer[] => this.routes[id] === null ? [] : [{ owner: `screen-${id}`, source: this.routes[id]!, use: 'live', rendering: this.feeds.get(this.routes[id]!)?.enabled ?? true }]), ...[...this.leases.values()].map((lease) => lease.consumer)];
   }
   private refreshSource(id: SourceId): void {
     const entry = this.feeds.get(id);
@@ -178,6 +200,11 @@ export class FeedRouter<T> implements RoutingRenderPort {
     if (!live && !leases.length) { this.feeds.delete(id); entry.feed.dispose(); return; }
     const enabled = live || leases.some((lease) => lease.consumer.rendering);
     if (entry.enabled !== enabled) { entry.feed.setRenderingEnabled(enabled); entry.enabled = enabled; }
+  }
+
+  /** Routes restricted to the screens present now (screens may come and go during a passage). */
+  private present(routes: RoutingTable): RoutingTable {
+    return Object.fromEntries([...this.screens.keys()].map((id) => [id, routes[id] ?? null]));
   }
 
   async replaceFeeds(createFeed: RoutingResources<T>['createFeed']): Promise<void> {
@@ -218,7 +245,7 @@ export class FeedRouter<T> implements RoutingRenderPort {
       settled = true;
       signal?.removeEventListener('abort', rollback);
       presentation?.dispose();
-      if (changed) for (const [id, texture] of previousTextures) this.ports.screens.get(id)!.setTexture(texture);
+      if (changed) for (const [id, texture] of previousTextures) this.screen(id)?.setTexture(texture);
       added.forEach((id) => remove(candidates, id));
       if (!this.disposed) for (const id of suspended) {
         const entry = this.feeds.get(id);
@@ -231,11 +258,12 @@ export class FeedRouter<T> implements RoutingRenderPort {
       commit: async () => {
         if (settled || this.disposed) throw new Error('Coupe annulée.');
         // All setters run synchronously between GPU frames: no partial visual cut.
-        for (const id of screenIds) previousTextures.set(id, this.ports.screens.get(id)!.getTexture());
+        for (const [id, screen] of this.screens) previousTextures.set(id, screen.getTexture());
         changed = true;
-        for (const id of screenIds) {
-          const texture = next[id] === null ? this.originals.get(id)! : candidates.get(next[id]!)!.feed.texture;
-          if (this.ports.screens.get(id)!.getTexture() !== texture) this.ports.screens.get(id)!.setTexture(texture);
+        for (const [id, screen] of this.screens) {
+          // A screen added during the preparation has no route yet: it keeps its own image.
+          const source = next[id] ?? null, texture = source === null ? this.originals.get(id)! : candidates.get(source)?.feed.texture ?? this.originals.get(id)!;
+          if (screen.getTexture() !== texture) screen.setTexture(texture);
         }
         presentation = this.ports.waitForPresentation();
         await presentation.ready;
@@ -248,11 +276,13 @@ export class FeedRouter<T> implements RoutingRenderPort {
         settled = true;
         signal?.removeEventListener('abort', rollback);
         presentation?.dispose();
-        this.routes = { ...next };
+        this.routes = this.present(next);
         for (const id of [...previousFeeds.keys()]) if (replacement || id === 'temporary' || !desired.includes(id)) remove(previousFeeds, id);
         this.feeds = candidates;
         this.preparing = false;
         this.transaction = undefined;
+        // A screen removed meanwhile may leave a source that no screen shows any more.
+        for (const id of [...this.feeds.keys()]) this.refreshSource(id);
       },
       rollback,
     };
@@ -262,12 +292,12 @@ export class FeedRouter<T> implements RoutingRenderPort {
       const missing = desired.filter((id) => !candidates.has(id));
       // Keep old textures readable, but free render slots while warming replacements.
       for (const [id, entry] of this.feeds) {
-        if (this.stats().active + missing.length <= 3) break;
+        if (this.stats().active + missing.length <= this.liveLimit) break;
         if (id !== 'temporary' && entry.enabled && (replacement || !desired.includes(id))) {
           entry.feed.setRenderingEnabled(false); entry.enabled = false; suspended.push(id);
         }
       }
-      if (this.stats().active + missing.length > 3) throw new Error('Budget de captation dépassé.');
+      if (this.stats().active + missing.length > this.liveLimit) throw new Error('Budget de captation dépassé.');
       for (const id of missing) {
         const feed = (replacement ?? this.ports.createFeed)(id);
         // Own rejected preparation promises immediately, including cancellation.
@@ -287,7 +317,7 @@ export class FeedRouter<T> implements RoutingRenderPort {
     this.disposed = true;
     this.transaction?.rollback();
     for (const lease of [...this.leases.values()]) lease.dispose();
-    for (const [id, texture] of this.originals) this.ports.screens.get(id)!.setTexture(texture);
+    for (const [id, texture] of this.originals) this.screen(id)?.setTexture(texture);
     for (const entry of this.feeds.values()) entry.feed.dispose();
     this.feeds.clear();
   }

@@ -1,5 +1,5 @@
 import type { TravelObstacle } from '../../domain/cameras/travelCollision';
-import { checkFramingPath, generalFraming, projectionLimits, projectionPose, validateFraming } from '../../domain/projection/projectionFraming';
+import { checkFramingPath, generalFraming, projectionLimits, projectionPose, shortestAzimuthDelta, validateFraming } from '../../domain/projection/projectionFraming';
 import type { FramingCheck, ProjectionFraming, ProjectionLimits } from '../../domain/projection/projectionFraming';
 import {
   assertDestinationKind, initialProjectionSession, isProjectionPending, isPublic, projectionStep, projectionTimeouts, projectionWitness, validateProjectionTimeouts,
@@ -40,6 +40,9 @@ export interface ProjectionSnapshot {
   readonly framing: ProjectionFraming;
   /** Vertical FOV the general camera is heading to (ZOOM slider); the framing follows it smoothly. */
   readonly goalFovDegrees?: number;
+  /** Azimuth and elevation the general camera is heading to (ORBITE and HAUTEUR sliders of the projection circle). */
+  readonly goalAzimuthDegrees?: number;
+  readonly goalElevationDegrees?: number;
   /** True once the dedicated preview holds a valid first general image. */
   readonly previewReady: boolean;
   /** Last framing refusal or destination notice, in French; null when none. */
@@ -111,7 +114,7 @@ export class ProjectionController<T> {
   private get current(): ProjectionFraming { return this.motion.current; }
 
   snapshot(): ProjectionSnapshot {
-    return Object.freeze({ session: this.session, witness: projectionWitness(this.session), framing: this.current, goalFovDegrees: this.motion.goal.fovDegrees, previewReady: this.previewReady, notice: this.notice,
+    return Object.freeze({ session: this.session, witness: projectionWitness(this.session), framing: this.current, goalFovDegrees: this.motion.goal.fovDegrees, goalAzimuthDegrees: this.motion.goal.azimuthDegrees, goalElevationDegrees: this.motion.goal.elevationDegrees, previewReady: this.previewReady, notice: this.notice,
       moving: isMoving(this.motion), slow: this.slow, gesture: this.gestureStart !== null, profile: this.profile, sourcePaused: isSourcePaused(this.health), profileChanging: this.changing !== null, source: this.source });
   }
 
@@ -153,6 +156,26 @@ export class ProjectionController<T> {
     const base = this.motion.path ? this.motion.current : this.motion.goal;
     if (Math.abs(base.fovDegrees - fovDegrees) < 1e-6) return;
     this.nudge({ fov: fovDegrees - base.fovDegrees });
+  }
+
+  /** ORBITE slider: absolute azimuth goal, reached the shortest way round. */
+  orbitTo(azimuthDegrees: number): void {
+    if (!Number.isFinite(azimuthDegrees)) throw new Error('Commande de cadrage non finie.');
+    this.assertUsable();
+    if (this.refuseFraming()) return;
+    const base = this.motion.path ? this.motion.current : this.motion.goal, delta = shortestAzimuthDelta(base.azimuthDegrees, azimuthDegrees);
+    if (Math.abs(delta) < 1e-6) return;
+    this.nudge({ azimuth: delta });
+  }
+
+  /** HAUTEUR slider: absolute, bounded elevation goal. */
+  elevateTo(elevationDegrees: number): void {
+    if (!Number.isFinite(elevationDegrees)) throw new Error('Commande de cadrage non finie.');
+    this.assertUsable();
+    if (this.refuseFraming()) return;
+    const base = this.motion.path ? this.motion.current : this.motion.goal;
+    if (Math.abs(base.elevationDegrees - elevationDegrees) < 1e-6) return;
+    this.nudge({ elevation: elevationDegrees - base.elevationDegrees });
   }
 
   setSlow(slow: boolean): void {

@@ -22,13 +22,19 @@ describe('concert layout', () => {
     expect(() => validateConcertLayout({ ...stageLayout, groundSize: 5 }, screenLayout)).toThrow('scène');
   });
   it.each([
-    { id: 4 }, { id: 2 }, { width: -8 }, { height: 0 }, { width: Infinity },
+    { id: 0 }, { id: 1.5 }, { id: 2 }, { width: -8 }, { height: 0 }, { width: Infinity },
     { height: 4 }, { name: ' ' }, { position: { x: NaN, y: 1, z: 1 } },
   ])('rejects invalid screen configuration %j', (patch) => {
     const screens = [{ ...screenLayout[0], ...patch }, ...screenLayout.slice(1)] as ScreenDefinition[];
     expect(() => validateScreens(screens)).toThrow();
   });
-  it('rejects missing screens', () => { expect(() => validateScreens(screenLayout.slice(1))).toThrow('Trois'); });
+  it('accepts one to six screens (screens added by other code) and rejects none or more', () => {
+    expect(() => validateScreens([])).toThrow('De 1 à 6');
+    expect(() => validateScreens(screenLayout.slice(1))).not.toThrow();
+    const added = [4, 5, 6, 7].map((id) => ({ ...screenLayout[0], id, name: `Écran ${id}` }));
+    expect(() => validateScreens([...screenLayout, ...added.slice(0, 3)])).not.toThrow();
+    expect(() => validateScreens([...screenLayout, ...added])).toThrow('De 1 à 6');
+  });
 });
 
 it('creates deterministic, opaque and asymmetric test patterns with distinct screen labels', () => {

@@ -59,6 +59,48 @@ test('renders nine distinct capture presets with editor helpers excluded', async
   expect(errors).toEqual([]);
 });
 
+test('shows the yellow frame of a clicked camera, hides it on a second click and shows it again on a third', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.getByRole('status')).toContainText('Prêt à explorer');
+  await clickPanel(page, 'pause');
+  await expect(page.locator('#panel-message')).toContainText('Concert en pause');
+  await page.locator('#director-panel-open').click();
+  const selection = page.locator('#selected-camera'), label = cameraLabelPosition(5);
+  // Frame lines are #f2b64c; the selected body and label keep their colour whatever the aids.
+  const clip = { x: Math.max(0, label.x - 160), y: Math.max(0, label.y - 140), width: 400, height: 260 };
+  const yellow = async () => {
+    const data = (await page.screenshot({ clip })).toString('base64');
+    return page.evaluate(async (data) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+      const canvas = document.createElement('canvas'); canvas.width = bitmap.width; canvas.height = bitmap.height;
+      const context = canvas.getContext('2d')!; context.drawImage(bitmap, 0, 0);
+      const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      let count = 0;
+      for (let i = 0; i < pixels.length; i += 4) if (pixels[i] > 110 && pixels[i + 1] > 70 && pixels[i] - pixels[i + 2] > 45 && pixels[i + 1] - pixels[i + 2] > 15) count++;
+      return count;
+    }, data);
+  };
+  const click = async () => { await page.mouse.click(label.x, label.y); await page.waitForTimeout(300); };
+  await click(); await expect(selection).toContainText('C5');
+  const shown = await yellow();
+  await page.screenshot({ path: 'test-results/cadre-c5-visible.png' });
+  await click(); await expect(selection).toContainText('C5');
+  const hidden = await yellow();
+  await page.screenshot({ path: 'test-results/cadre-c5-masque.png' });
+  expect(shown).toBeGreaterThan(hidden + 300); // Measured: 1 706 against 1 159.
+  await click(); await expect(selection).toContainText('C5');
+  expect(Math.abs((await yellow()) - shown)).toBeLessThan(20);
+  // Hidden on C5, then another camera: it is selected and its frame is shown.
+  await click(); expect(Math.abs((await yellow()) - hidden)).toBeLessThan(20);
+  const other = cameraLabelPosition(3);
+  await page.mouse.click(other.x, other.y); await expect(selection).toContainText('C3');
+  await page.mouse.click(label.x, label.y); await expect(selection).toContainText('C5'); await page.waitForTimeout(300);
+  expect(await yellow()).toBeGreaterThan(hidden + 300);
+  expect(errors).toEqual([]);
+});
+
 test('selects every numbered 3D label from the observation view', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('status')).toContainText('Prêt à explorer');

@@ -14,6 +14,7 @@ import type { PreviewActions } from '../ports/preview';
 import { boundedPose } from '../../domain/cameras/cameraEditing';
 import type { Position3 } from '../../domain/cameras/cameraDefinition';
 import { nextScreenOrder } from '../../domain/direction/screenSequence';
+import { routedScreens } from '../../domain/direction/screenRouting';
 import { durationRange, isTravelMode } from '../../domain/direction/transitionDefinition';
 import type { TransitionOrder, TransitionSettings } from '../../domain/direction/transitionDefinition';
 import type { CameraId } from '../../domain/cameras/cameraDefinition';
@@ -114,7 +115,7 @@ export class DirectorPanel {
           this.director.configureTransition({ ...current, order: current.order === 'simultaneous' ? 'staggered' : 'simultaneous' }); break;
         }
         case 'sequence-order': {
-          const current = this.director.transitionSettings(); this.director.configureTransition({ ...current, screenOrder: nextScreenOrder(current.screenOrder) }); break;
+          const current = this.director.transitionSettings(); this.director.configureTransition({ ...current, screenOrder: nextScreenOrder(current.screenOrder, routedScreens(this.director.snapshot().routes)) }); break;
         }
         case 'delay-minus':
         case 'delay-plus': {

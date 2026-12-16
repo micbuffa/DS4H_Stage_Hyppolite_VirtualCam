@@ -6,11 +6,19 @@ import { watchSceneReadiness } from '../engine/watchSceneReadiness';
 import type { TransitionSurfaces } from './createTransitionComposition';
 
 export function createTravelComposition(scene: Scene, surfaces: TransitionSurfaces, sources: TravelSourcePort<BaseTexture>, waitForPresentation = watchSceneReadiness) {
+  // Looked up at each passage: the list of screens follows the screens added or removed by other code.
+  const find = (id: number) => surfaces.screens.find((screen) => screen.definition.id === id);
   return createTravelPass({ sources,
-    surfaces: new Map(surfaces.screens.map((screen) => [screen.definition.id, {
-      getTexture: () => screen.material.emissiveTexture,
-      setTexture: (texture: BaseTexture | null) => { screen.material.emissiveTexture = texture; screen.surface.material = screen.material; },
-    }])),
+    surfaces: {
+      has: (id) => !!find(id),
+      get: (id) => {
+        const screen = find(id);
+        return screen && {
+          getTexture: () => screen.material.emissiveTexture,
+          setTexture: (texture: BaseTexture | null) => { screen.material.emissiveTexture = texture; screen.surface.material = screen.material; },
+        };
+      },
+    },
     waitForPresentation: () => waitForPresentation(scene),
   });
 }

@@ -76,7 +76,7 @@ Ces préréglages donnent des plans distincts et testables, sans imposer une pr�
 
 ### 4.3 Édition
 
-1. Cliquer sur un boîtier ou sur un bouton caméra du panneau sélectionne la même caméra.
+1. Cliquer sur un boîtier ou sur un bouton caméra du panneau sélectionne la même caméra. Révision du 16 décembre 2026, à la demande de l'utilisateur : cliquer le boîtier (ou le label) d'une autre caméra la sélectionne et affiche son cadre jaune (axe et frustum) ; un nouveau clic sur le boîtier de la caméra déjà sélectionnée masque le cadre, un troisième le réaffiche, sans passer par « AIDES ». Les aides restent visibles au lancement ; « AIDES » et H gardent leur rôle sur le même réglage.
 2. Choisir « DÉPLACER » ou « ORIENTER » affiche le gizmo approprié sur son rig.
 3. Glisser les axes/plans du gizmo déplace la caméra ; glisser les anneaux modifie son orientation. Aucun gizmo d'échelle.
 4. Le déplacement utilise le repère monde ; la rotation est locale. Le frustum et tout écran diffusant cette caméra se mettent à jour pendant le geste.
@@ -87,6 +87,22 @@ Ces préréglages donnent des plans distincts et testables, sans imposer une pr�
 Contraintes initiales : X dans [-35,35], Y dans [0,5;25], Z dans [-35,25]. Écrêter les déplacements aux bornes ; rejeter les coordonnées non finies et les orientations invalides. Le FOV demandé hors bornes est écrêté. Clipping initial proposé : proche 0,1 m, lointain 200 m ; exiger 0 < proche < lointain. Pas de détection de collision avec le décor dans le socle ; l'aide explique qu'une caméra peut traverser un objet et perdre son cadrage.
 
 Pendant un geste, la navigation d'observation est suspendue. Relâchement valide la pose ; Échap annule le geste et restaure la pose antérieure. Perte de focus ou `pointercancel` annule également et réactive les entrées. Sans geste actif, Échap quitte l'outil d'édition sans effacer la sélection. La caméra reste sélectionnable depuis le panneau même si son boîtier est masqué par le décor.
+
+**Aperçu caméra et navigation façon Blender (ajout du 16 décembre 2026, à la demande de l'utilisateur).** Le bouton « Aperçu caméra » de l'en-tête ouvre une fenêtre déplaçable (barre de titre ; double-clic : retour en place) qui montre l'image de la caméra sélectionnée, en direct ou non, pour vérifier un plan avant de le diffuser ou de le projeter. C'est le remplaçant applicatif du moniteur T16, dont le tableau latéral n'existe plus dans l'application.
+
+- Une liste choisit n'importe quelle caméra, ajoutées comprises ; c'est la sélection du pupitre. Une pastille indique « Hors antenne » ou où l'image est vue (« À l'antenne · écrans 1, 3 », « projetée ») ; les écrans du concert ne changent pas.
+- Dans l'image, comme dans Blender avec la caméra verrouillée sur la vue : glisser (bouton gauche ou milieu) fait tourner la caméra autour d'un pivot placé devant elle (le centre de la scène vu dans l'axe, entre 2 et 40 m ; 10 m si la scène est derrière), horizon droit, élévation limitée à ±85° ; **Maj** + glisser fait un panoramique dans le plan de l'image (la scène suit le pointeur) ; **Ctrl** + glisser fait un travelling dans l'axe (vers le haut : en avant) ; la molette avance ou recule d'un dixième de la distance au pivot (au moins 25 cm). La touche est lue au début du geste.
+- Chaque geste est une transaction de l'éditeur, comme un gizmo : bornes de l'espace caméra, Échap ou perte de focus pendant le geste remettent la pose de départ, caméra participant à un passage refusée avec son explication, diffusion bloquée pendant le geste. Une caméra à l'antenne bouge en direct sur ses écrans.
+- « Diffuser » est la commande DIFFUSER du pupitre (même effet, mêmes refus) ; « Projeter » est « Projeter Cn » du clic droit (jamais C1).
+- L'image est un flux hors direct 960 × 540 de la caméra choisie, rendu seulement quand la fenêtre est ouverte, affiché sur un plan devant l'observateur exactement sous la zone vidéo de la fenêtre ; il n'est filmé par aucune caméra ni par la projection.
+
+**Galerie des mouvements enregistrés (révision du 16 décembre 2026, à la demande de l'utilisateur).** Les mouvements enregistrés (DÉPLACER ou ORIENTER, puis « Enregistrer ») ne sont plus dans une liste dépliante : le bouton « Mouvements enregistrés » de l'en-tête, sous « Aperçu caméra », ouvre une galerie fermable, comme celle des effets de transition. Le bouton n'apparaît qu'une fois un mouvement enregistré (ou pendant l'enregistrement : REC) et indique leur nombre.
+
+- Chaque mouvement est une carte : un aperçu animé, son nom, la caméra d'origine et la durée, puis « ▶ Cn » (l'appliquer à la caméra sélectionnée), « Diffuser » et × (supprimer), inchangés.
+- La galerie a la taille de celle des effets. Les cartes rapetissent quand les mouvements s'ajoutent : 2 par ligne jusqu'à 2 mouvements, 3 pour 3, puis 4 par ligne au-delà, à la taille par défaut des vignettes d'effets ; elles forment alors une liste qui défile, comme les effets. Les cartes réduites passent le nom sur deux lignes et « Diffuser » sous « ▶ Cn » et ×.
+- L'aperçu montre ce que la caméra d'origine a filmé pendant le mouvement : 12 images fixes réelles de la scène, du point de départ à la pose finale, rejouées en boucle sur la durée du mouvement ramenée entre 2 et 5 s, avec une barre d'avancement. Elles sont calculées une seule fois, l'une après l'autre et seulement galerie ouverte, par une caméra temporaire qui ne filme que le concert (ni aides, ni pupitre, ni surfaces vidéo) ; l'image reste celle de l'enregistrement, même si la caméra a bougé depuis.
+- La carte du mouvement en lecture est surlignée. La question d'enregistrement et « Arrêter l'enregistrement » restent inchangées.
+- La galerie se déplace en glissant sa barre de titre ; sa place est gardée dans ce navigateur, même fermée ; un double-clic sur la barre la remet en place.
 
 ## 5. Panneau de réalisation et diffusion
 
@@ -103,7 +119,7 @@ Panneau spatial assez grand pour lire les labels depuis la vue initiale sur un v
 
 La caméra sélectionnée a un contour et le texte « SÉLECTION ». Les cibles portent une coche ; les caméras effectivement diffusées portent un indicateur « EN DIFFUSION ». Une légende explique ces états sans dépendre uniquement des couleurs. Les commandes indisponibles sont visiblement désactivées avec une explication textuelle.
 
-La régie est visible dans la vue principale ; elle n'apparaît dans aucune image de captation. La zone de statut affiche les erreurs de commande sans fenêtre bloquante. L'aide 2D complémentaire reste discrète et ne remplace pas les boutons 3D.
+La régie est visible dans la vue principale ; elle n'apparaît dans aucune image de captation. Révision du 16 décembre 2026, à la demande de l'utilisateur : l'étiquette d'état en haut à droite (« WebGL2 · Prêt à explorer ») n'est plus affichée ; elle reste annoncée aux lecteurs d'écran et ne réapparaît qu'en cas d'erreur de démarrage ou de rendu. La zone de statut affiche les erreurs de commande sans fenêtre bloquante. L'aide 2D complémentaire reste discrète et ne remplace pas les boutons 3D.
 
 ### 5.2 Règles de sélection et routage
 
@@ -116,6 +132,14 @@ La régie est visible dans la vue principale ; elle n'apparaît dans aucune imag
 - Un ID caméra ou écran invalide provoque un refus sans modification partielle.
 - Hors verrou de transition, une modification de pose ou de FOV se voit sur tous les écrans diffusant cette source, sans nouvelle coupe. Pendant un passage, les caméras participantes sont verrouillées ; les autres restent éditables.
 - Une erreur technique de création d'un flux conserve les affectations précédentes et affiche un message. Au démarrage, un flux indisponible laisse les écrans « Sans signal » avec un état d'erreur explicite.
+
+**Écrans ajoutés par un autre code (ajout du 16 décembre 2026, à la demande de l'utilisateur).** L'application n'offre pas de commande pour ajouter un écran : un autre code, combiné au projet, peut en poser dans la scène. La régie les **détecte** et les branche d'elle-même, sans autre réglage.
+
+- **Contrat** : un maillage de la scène est un écran du concert dès que ses métadonnées portent `category: 'video-surface'`, comme les trois écrans d'origine. `screenName` (facultatif) donne le nom affiché sous son numéro sur le pupitre ; `screenId` (facultatif) demande un numéro, accordé s'il est libre, sinon l'écran prend le plus petit numéro libre (4, puis 5…). La marque peut être posée juste après la création du maillage : elle est cherchée pendant 300 images. Les cadres et supports à filmer portent `category: 'concert'`.
+- **Branchement** : la surface reçoit un matériau non éclairé de la régie (le sien lui est rendu si l'écran est oublié alors que le maillage existe encore). L'écran montre aussitôt l'image du premier écran à l'antenne (coupe), ou l'attend si un passage est en cours. Il entre dans la table de routage, DIFFUSER, TOUS LES ÉCRANS, les effets 2D, le trajet virtuel, la spirale, la séquence (ajouté à la fin de l'ordre choisi ; ORDRE DES ÉCRANS propose les rotations dans les deux sens), le test hors direct et la projection générale. Il n'est filmé par aucune caméra de captation (pas de boucle).
+- **Pupitre** : une touche par écran dans ÉCRANS CIBLES (numéro et nom, en majuscules, 12 caractères au plus), sur une seule rangée ; à partir de quatre écrans, les touches se partagent la même largeur. Une ligne « Écran n ← Cn » par écran. Le message du pupitre annonce « Écran n ajouté : prêt pour la diffusion. ».
+- **Budget** : chaque écran au-delà de trois autorise une caméra distincte de plus à l'antenne (et en passage). **Six écrans au plus** : un septième est refusé avec son explication et reste hors régie.
+- **Retrait** : quand le maillage est détruit, l'écran quitte la régie (routes, cibles, touche, ligne) ; un passage en cours l'ignore et se termine sur les autres écrans ; une source que plus aucun écran ne montre est libérée.
 
 ### 5.3 Contrat visuel et technique des flux
 
@@ -230,7 +254,7 @@ Ces exemples sont des exercices manuels, pas une synchronisation musicale automa
 
 #### 5.5.2 Commandes confortables et indépendantes
 
-Une page « PROJECTION », accessible depuis la régie, comporte un aperçu propre dédié et les commandes « PROJETER », « ARRÊTER LA PROJECTION », « VUE GÉNÉRALE », zoom −/+, rotation gauche/droite/haut/bas, déplacement de la cible et vitesse lente/normale. La page reste utilisable quand la destination est en plein écran. Le bouton de projection est distinct de « DIFFUSER » ; aucune de ces commandes ne modifie les routes des trois écrans.
+Une page « PROJECTION », accessible depuis la régie (révision du 16 décembre 2026, à la demande de l'utilisateur : la touche du haut du pupitre nomme la page affichée dessous, « ÉDITION » ou « PROJECTION », surlignée sur la page PROJECTION ; un clic passe à l'autre page), comporte un aperçu propre dédié et les commandes « PROJETER », « ARRÊTER LA PROJECTION », « VUE GÉNÉRALE », zoom −/+, rotation gauche/droite/haut/bas, déplacement de la cible et vitesse lente/normale. La page reste utilisable quand la destination est en plein écran. Le bouton de projection est distinct de « DIFFUSER » ; aucune de ces commandes ne modifie les routes des trois écrans.
 
 - Dans l'aperçu dédié : glisser à gauche pour orbiter autour de la cible, glisser à droite pour déplacer cette cible sur un plan horizontal borné, molette/trackpad pour zoomer. Des boutons accessibles au clavier offrent les mêmes actions avec labels et focus visible. Les gestes sur cet aperçu ne pilotent jamais la caméra d'observation ni les gizmos de C1…C9 ; aucune capture globale de touches.
 - Le zoom optique agit uniquement sur le FOV vertical de projection, de 20° à 90° (60° par défaut), sans modifier la distance ni confondre ce réglage avec l'effet 2D Zoom. La rotation déplace la caméra autour de sa cible ; le concert lui-même ne tourne pas. Pas de roulis ; horizon stable. L'azimut est continu, avec interpolation par le chemin court ; l'élévation reste entre 10° et 80° au-dessus du plan horizontal.
@@ -257,6 +281,15 @@ Une page « PROJECTION », accessible depuis la régie, comporte un aperçu prop
 - L'enregistrement ne change ni la projection, ni les écrans du concert, ni les caméras ; il ajoute une lecture de la même copie GPU→CPU et un encodeur vidéo du navigateur. Navigateur sans `MediaRecorder` : « Enregistrement vidéo indisponible dans ce navigateur. »
 
 **Curseurs FOV et ZOOM du pupitre (révision du 15 décembre 2026, à la demande de l'utilisateur).** Sur la page PROJECTION, un curseur « ZOOM » remplace « ZOOM − » et « ZOOM + » sur toute la dernière ligne, sous les quatre touches CIBLE (le curseur « FOV » occupe de même la dernière ligne de la page d'édition). Glisser vers la droite resserre le champ (FOV de 90° à 20°) ; la caméra générale rejoint la valeur choisie avec ses vitesses et son amortissement habituels, sans déplacer sa position. Le curseur est refusé, avec son explication, quand une caméra de captation est projetée. Les boutons clavier ZOOM − / ZOOM + restent disponibles hors du pupitre.
+
+**Cercle ORBITE / HAUTEUR de la projection (révision du 16 décembre 2026, à la demande de l'utilisateur).** « ORBITE ← », « ORBITE → », « PLUS HAUT ↑ » et « PLUS BAS ↓ » quittent le pupitre et deviennent deux curseurs, comme ZOOM, réunis dans un cercle :
+
+- un curseur horizontal « ORBITE » (vert) choisit l'azimut de la caméra générale de −180° à 180° (0° : vue depuis le public), par le chemin court ; −180° et 180° sont la même place ;
+- un curseur vertical « HAUTEUR » (bleu) choisit l'élévation entre 10° et 80°, en haut la plus haute ;
+- la caméra rejoint la valeur choisie avec ses vitesses et son amortissement habituels, comme pour ZOOM ; les curseurs natifs restent utilisables au clavier (flèches) ;
+- le cercle n'apparaît que pendant la projection (lancée, en connexion ou interrompue). Il se place par défaut à droite, au-dessus du pupitre ; on le déplace en glissant son fond, un double-clic le remet en place, et sa place est gardée dans ce navigateur ;
+- pendant la projection d'une caméra de captation, les curseurs sont grisés et leur info-bulle donne la raison ;
+- la page PROJECTION du pupitre garde VUE GÉNÉRALE et VITESSE sous DIFFUSER, puis les quatre touches CIBLE et le curseur ZOOM, sans ligne vide.
 
 #### 5.5.3 Écran externe du même ordinateur
 

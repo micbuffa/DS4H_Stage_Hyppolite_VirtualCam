@@ -1,6 +1,8 @@
 export type PanelButtonId = SequenceButtonId | `camera-${number}` | `screen-${number}` | 'all' | 'broadcast' | 'move' | 'rotate' | 'fov-slider' | 'aim' | 'reset' | 'aids' | 'pause' | 'home' | 'help' | 'transition-page' | 'transition-prev' | 'transition-next' | 'duration-minus' | 'duration-plus' | 'wipe-direction' | 'cancel-transition' | 'grid-size' | 'grid-strength' | 'seed-minus' | 'seed-plus' | 'preview-toggle' | 'preview-test' | 'preview-cancel' | 'travel-point' | 'travel-add' | 'travel-remove' | 'travel-axis' | 'travel-minus' | 'travel-plus' | 'travel-back' | 'travel-cancel' | 'projection-preview' | 'projection-page' | 'projection-output' | 'projection-start' | 'projection-receiver' | 'projection-reject' | ProjectionButtonId;
 export type ProjectionButtonId = `projection-${ProjectionCommand}` | 'projection-zoom';
 import type { ProjectionCommand } from '../projection/projectionCommands';
+import { defaultScreenIds } from './screenRouting';
+import type { ScreenId } from './screenRouting';
 export interface PanelButtonDefinition { id: PanelButtonId; x: number; y: number; width: number; height: number }
 export type SequenceButtonId = 'sequence-page' | 'sequence-mode' | 'sequence-order' | 'delay-minus' | 'delay-plus' | 'sequence-cancel';
 /**
@@ -16,11 +18,27 @@ export const projectionPreviewPlacement = { x: -17.9, screenY: 1.45, width: 3.8 
 export const sideBoardButtons: readonly PanelButtonId[] = ['preview-toggle', 'preview-test', 'preview-cancel', 'projection-preview', 'projection-output', 'projection-start', 'projection-receiver', 'projection-reject'];
 /** Key of the editing grid (two columns, five rows). */
 const editKey = (id: PanelButtonId, index: number): PanelButtonDefinition => ({ id, x: 1.05 + index % 2 * 3.15, y: 1.25 - Math.floor(index / 2) * 0.84, width: 2.95, height: 0.65 });
-/** Key of the PROJECTION grid (three columns, four rows). */
-const framingKey = (id: PanelButtonId, index: number): PanelButtonDefinition => ({ id, x: 0.6 + index % 3 * 2.05, y: 0.41 - Math.floor(index / 3) * 0.84, width: 1.9, height: 0.65 });
+/**
+ * Framing commands with a key on the PROJECTION page. ORBITE and PLUS HAUT/BAS are not there: they are the ORBITE
+ * and HAUTEUR sliders of the projection circle, shown during the projection (16 December 2026).
+ */
+export const panelFramingCommands = ['general', 'speed', 'target-left', 'target-forward', 'target-back', 'target-right'] as const;
+/**
+ * ÉCRANS CIBLES keys, on one row: three wide keys for the built-in screens, narrower keys sharing the same width
+ * when other code adds screens (up to six).
+ */
+export function screenKeys(ids: readonly ScreenId[]): PanelButtonDefinition[] {
+  if (ids.length <= 3) return ids.map((id, index) => ({ id: `screen-${id}`, x: 0.6 + index * 2.05, y: 2.3, width: 1.87, height: 0.85 }));
+  const left = -0.335, span = 5.97, gap = 0.12, width = (span - (ids.length - 1) * gap) / ids.length;
+  return ids.map((id, index) => ({ id: `screen-${id}`, x: left + width / 2 + index * (width + gap), y: 2.3, width, height: 0.85 }));
+}
+/** Every key of the panel for the screens present (the built-in three by default). */
+export function panelButtonsFor(screens: readonly ScreenId[]): readonly PanelButtonDefinition[] {
+  return [...panelButtons.filter((button) => !button.id.startsWith('screen-')).slice(0, 9), ...screenKeys(screens), ...panelButtons.slice(9).filter((button) => !button.id.startsWith('screen-'))];
+}
 export const panelButtons: readonly PanelButtonDefinition[] = [
   ...Array.from({ length: 9 }, (_, index) => ({ id: `camera-${index + 1}` as PanelButtonId, x: -5 + index % 3 * 1.8, y: 2.15 - Math.floor(index / 3) * 1.4, width: 1.62, height: 1.22 })),
-  ...Array.from({ length: 3 }, (_, index) => ({ id: `screen-${index + 1}` as PanelButtonId, x: 0.6 + index * 2.05, y: 2.3, width: 1.87, height: 0.85 })),
+  ...screenKeys(defaultScreenIds),
   ...(['all', 'broadcast', 'move', 'rotate', 'aim', 'reset', 'aids', 'pause'] as const).map(editKey),
   // FOV slider: the whole last row, under the keys, like a console fader.
   { id: 'fov-slider', x: 2.625, y: -2.11, width: 6.1, height: 0.65 },
@@ -39,11 +57,10 @@ export const panelButtons: readonly PanelButtonDefinition[] = [
   // Receiver mode (T23): AUTORISER / NOUVEAU CODE and REFUSER, shown only with a receiver session or output.
   { id: 'projection-receiver', x: projectionPreviewPlacement.x - 0.975, y: -3.45, width: 1.85, height: 0.65 },
   { id: 'projection-reject', x: projectionPreviewPlacement.x + 0.975, y: -3.45, width: 1.85, height: 0.65 },
-  // PROJECTION page: shares the tab slot of SÉQUENCE (never visible together) and a 3 × 4 grid replacing the edit controls.
+  // PROJECTION page: shares the tab slot of SÉQUENCE (never visible together) and replaces the edit controls:
+  // VUE GÉNÉRALE and VITESSE under DIFFUSER, the four CIBLE keys, then the ZOOM slider (ZOOM − / + stay keyboard commands).
   { id: 'projection-page', x: 1.05, y: 3.65, width: 2.95, height: 0.5 },
-  ...(['orbit-left', 'orbit-right', 'general', 'orbit-up', 'orbit-down', 'speed'] as const).map((command, index) => framingKey(`projection-${command}`, index)),
-  // The four CIBLE keys on one row, then the ZOOM slider on the whole last row, like the FOV slider of the editing page.
-  // ZOOM − and ZOOM + stay keyboard commands.
-  ...(['target-left', 'target-forward', 'target-back', 'target-right'] as const).map((command, index): PanelButtonDefinition => ({ id: `projection-${command}`, x: 0.36 + index * 1.527, y: -1.27, width: 1.42, height: 0.65 })),
-  { id: 'projection-zoom', x: 2.65, y: -2.11, width: 6, height: 0.65 },
+  ...(['general', 'speed'] as const).map((command, index): PanelButtonDefinition => editKey(`projection-${command}`, index + 2)),
+  ...(['target-left', 'target-forward', 'target-back', 'target-right'] as const).map((command, index): PanelButtonDefinition => ({ id: `projection-${command}`, x: 0.36 + index * 1.527, y: -0.43, width: 1.42, height: 0.65 })),
+  { id: 'projection-zoom', x: 2.65, y: -1.27, width: 6, height: 0.65 },
 ];

@@ -140,9 +140,10 @@ test('frames the general camera from its preview and the PROJECTION page without
   const restored = await settled(page);
   expect(distance(restored.position, zoomed.position)).toBeLessThan(1e-3);
 
-  // PROJECTION page of the panel: discrete steps, then VUE GÉNÉRALE by a validated smooth return.
+  // PROJECTION page of the panel: discrete steps (CIBLE ← twice, 1 m each), then VUE GÉNÉRALE by a validated smooth return.
+  // ORBITE and HAUTEUR are the sliders of the projection circle (projectionFraming.spec).
   await clickPanel(page, 'projection-page');
-  await clickPanel(page, 'projection-orbit-left');
+  await clickPanel(page, 'projection-target-left'); await clickPanel(page, 'projection-target-left');
   const stepped = await settled(page);
   expect(distance(stepped.position, restored.position)).toBeGreaterThan(1);
   await page.locator('canvas').screenshot({ path: 'test-results/t21-page-projection.png' });

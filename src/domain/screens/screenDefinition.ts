@@ -1,8 +1,11 @@
+import { screenLimits } from '../direction/screenRouting';
+import type { ScreenId } from '../direction/screenRouting';
+
 /** The video surface lies this far in front of its screen's centre, towards the audience (−Z). */
 export const screenSurfaceOffset = 0.24;
 
 export interface ScreenDefinition {
-  id: 1 | 2 | 3;
+  id: ScreenId;
   name: string;
   width: number;
   height: number;
@@ -11,9 +14,9 @@ export interface ScreenDefinition {
 
 export function validateScreens(screens: readonly ScreenDefinition[]): void {
   const ids = new Set<number>();
-  if (screens.length !== 3) throw new Error('Trois écrans sont requis.');
+  if (!screens.length || screens.length > screenLimits.max) throw new Error(`De 1 à ${screenLimits.max} écrans sont requis.`);
   for (const screen of screens) {
-    if (![1, 2, 3].includes(screen.id) || ids.has(screen.id)) throw new Error('Identifiant écran invalide ou dupliqué.');
+    if (!Number.isInteger(screen.id) || screen.id < 1 || screen.id > screenLimits.maxId || ids.has(screen.id)) throw new Error('Identifiant écran invalide ou dupliqué.');
     ids.add(screen.id);
     if (!screen.name.trim()) throw new Error('Chaque écran doit avoir un nom.');
     if (![screen.width, screen.height].every((value) => Number.isFinite(value) && value > 0)) throw new Error('Dimensions écran invalides.');

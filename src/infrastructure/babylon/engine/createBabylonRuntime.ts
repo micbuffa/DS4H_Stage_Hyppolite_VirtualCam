@@ -37,9 +37,14 @@ import { createProjectionClock } from '../../browser/projection/createProjection
 import { attachProjectionControls } from '../interaction/attachProjectionControls';
 import { attachProjectionButtons } from '../../browser/projection/attachProjectionButtons';
 import { attachProjectionRecorder } from '../../browser/projection/attachProjectionRecorder';
+import { attachFramingSliders } from '../../browser/projection/attachFramingSliders';
 import { createProjectionRecorder } from '../../browser/projection/createProjectionRecorder';
 import { projectionActive } from '../../../application/presentation/projectionMenuModel';
+import { sameSource } from '../../../domain/projection/projectionSource';
+import { createCameraPreview } from '../ui/createCameraPreview';
+import { attachCameraPreview } from '../../browser/preview/attachCameraPreview';
 import { attachSceneContextMenu } from '../interaction/attachSceneContextMenu';
+import { attachAddedScreens } from './attachAddedScreens';
 import { CameraCatalog } from '../../../application/commands/cameraCatalog';
 import { attachTransitionGallery } from '../../browser/transitions/attachTransitionGallery';
 import { createCameraShots } from '../rendering/createCameraShots';
@@ -48,6 +53,7 @@ import { createDisplayPort } from '../../browser/projection/createDisplayPort';
 import { createWindowDestination } from '../../browser/projection/createWindowDestination';
 import { CameraRecorder } from '../../../application/commands/cameraRecorder';
 import { attachMovementList, createMovementStorage } from '../../browser/movements/attachMovementList';
+import { movementPreviewViews } from '../../../domain/cameras/cameraMovement';
 import { ProjectionOutputs } from '../../../application/commands/projectionOutputs';
 import { showsGeneralImage } from '../../../application/presentation/projectionPanelModel';
 import { createReceiverMode } from '../../network/projection/createReceiverMode';
@@ -185,6 +191,8 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
     // Video of the projected image, saved on the computer and replayable (same frames as the public window).
     const projectionRecorder = createProjectionRecorder({ document: canvas.ownerDocument, view: generalView, framesPerSecond: () => projection.snapshot().profile.framesPerSecond });
     const detachProjectionRecorder = attachProjectionRecorder(canvas.ownerDocument, projectionRecorder, projection, () => host.localStorage);
+    // ORBITE and HAUTEUR sliders of the projection circle, shown while projecting (off the 3D panel).
+    const detachFramingSliders = attachFramingSliders(canvas.ownerDocument, projection, () => host.localStorage);
     // Added cameras C10…C18: never removed while on air, in a passage or test, recorded, played or being dragged.
     const catalog = new CameraCatalog({
       cameras: registry,
@@ -206,18 +214,46 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
     // picking, which consumes its own clicks). The general camera takes the projected camera's pose (same single pass).
     const detachProjectionMenu = attachSceneContextMenu(canvas, scene.activeCamera!, projection, outputs, catalog, (message, error) => panelCommands.announce(message, error));
     gallery.current = attachTransitionGallery(canvas.ownerDocument, panelCommands);
+    // Screens added by other code (16 December 2026): any mesh marked as a video surface is detected and wired
+    // for broadcast, effects, sequences, projection and the panel; it first shows the image of screen 1.
+    const addedScreens = attachAddedScreens({ scene, builtIn: screens.screens.map((screen) => screen.surface), renderer, director, announce: (message, error) => panelCommands.announce(message, error) });
     const detachReceiverPairing = receiver ? attachReceiverPairing(canvas.ownerDocument, receiver.destination) : () => undefined;
     const showHelp = () => { void panelCommands.activate('help'); };
     const helpButton = canvas.ownerDocument.getElementById('show-help');
     helpButton?.addEventListener('click', showHelp);
     // Open help: one click anywhere outside its text closes it.
     const detachHelpDismiss = attachHelpDismiss(canvas.ownerDocument, () => panelCommands.model().helpVisible, showHelp);
-    const detachMovements = attachMovementList(canvas.ownerDocument, recorder);
+    // Gallery of recorded movements: flip-book stills replayed on a temporary camera, the capture cameras never move.
+    const detachMovements = attachMovementList(canvas.ownerDocument, recorder, (movement) => {
+      const camera = registry.camera(movement.camera);
+      return shots.captureViews(movementPreviewViews(movement), camera ? { near: camera.near, far: camera.far } : undefined);
+    });
     const gizmos = createCameraGizmos(scene, cameras, registry, editor);
     handles.current = gizmos;
     const detachEditingControls = attachEditingControls(canvas, editor);
     const detachCameraControls = attachCameraControls(canvas, registry, scene.activeCamera as ArcRotateCamera, editor, (x, y) => gizmos.isOver(x, y));
     scene.activeCamera?.attachControl(canvas, false);
+    // Camera preview (16 December 2026): any camera, on air or not, with Blender-like navigation through its view.
+    const cameraPreview = createCameraPreview(scene, scene.activeCamera!, (id) => cameras.rigs.get(id as CameraId)?.camera);
+    const detachCameraPreview = attachCameraPreview(canvas.ownerDocument, {
+      surface: cameraPreview, editor,
+      state: () => {
+        const state = registry.snapshot(), shown = projection.snapshot(), editing = editor.snapshot();
+        const send = panelCommands.model().buttons.find((button) => button.id === 'broadcast');
+        return { cameraId: state.selectedId, cameraIds: state.cameras.map((camera) => camera.id), routes: director.snapshot().routes, projection: { session: shown.session, source: shown.source },
+          broadcast: { enabled: !!send?.enabled, reason: send?.reason ?? '' }, locked: !!editing.locked, error: editing.error };
+      },
+      subscribe: [(listener) => registry.subscribe(listener), (listener) => director.subscribe(listener), (listener) => projection.subscribe(listener), (listener) => editor.subscribe(listener)],
+      select: (id) => registry.select(id),
+      broadcast: () => panelCommands.activate('broadcast'),
+      // Same as « Projeter Cn » of the right-click menu: the source, then the projection if none is in progress.
+      project: (item) => {
+        const state = projection.snapshot();
+        if (!item.target || (!sameSource(item.target, state.source) && !projection.setSource(item.target).ok)) return;
+        if (!projectionActive(state.session)) void outputs.toggle();
+      },
+      storage: () => host.localStorage,
+    });
     const detachKeyboard = attachObserverKeyboard(scene.activeCamera as ArcRotateCamera, canvas, () => !editor.snapshot().dragging);
     const readiness = watchSceneReadiness(scene);
     const render = () => scene.render();
@@ -245,8 +281,11 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
         detachProjectionControls();
         detachProjectionButtons();
         detachProjectionRecorder();
+        detachFramingSliders();
         projectionRecorder.dispose();
         detachProjectionMenu();
+        addedScreens.dispose();
+        detachCameraPreview(); cameraPreview.dispose();
         shotsDisposed = true;
         gallery.current?.dispose();
         detachReceiverPairing();

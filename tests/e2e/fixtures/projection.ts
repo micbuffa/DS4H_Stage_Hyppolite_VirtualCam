@@ -8,6 +8,8 @@ import type { Material } from '@babylonjs/core/Materials/material';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { createBabylonRuntime } from '../../../src/infrastructure/babylon/engine/createBabylonRuntime';
 import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation';
 import type { ProjectionDiagnostics } from '../../../src/infrastructure/babylon/engine/createBabylonRuntime';
@@ -266,6 +268,21 @@ Object.assign(window, {
     const optional = (name: string) => scene.getMeshByName(name) ? at(name) : null;
     return { screen1: at('screen-1-surface'), screen3: at('screen-3-surface'), panel: optional('excluded-panel'), helper: optional('excluded-camera-helper'), png: image.toDataURL('image/png') };
   },
+});
+// Screens added by other code (16 December 2026): the test plays that code, which only knows the metadata mark.
+let addedRoot: TransformNode | null = null;
+Object.assign(window, {
+  addExternalConcertScreen(name?: string) {
+    const root = new TransformNode('added-screen', scene); root.position.set(0, 14.6, 16);
+    const frame = CreateBox('added-screen-frame', { width: 6.9, height: 4.1, depth: 0.45 }, scene);
+    frame.parent = root; frame.metadata = { category: 'concert' }; frame.isPickable = false;
+    const surface = CreatePlane('added-screen-surface', { width: 6.4, height: 3.6 }, scene);
+    surface.parent = root; surface.position.z = -0.24; surface.isPickable = false;
+    surface.metadata = { category: 'video-surface', ...(name ? { screenName: name } : {}) };
+    addedRoot = root;
+  },
+  removeExternalConcertScreen() { addedRoot?.dispose(); addedRoot = null; },
+  addedScreenTexture: () => ((scene.getMeshByName('added-screen-surface')?.material as StandardMaterial | undefined)?.emissiveTexture?.name ?? null),
 });
 runtime.whenReady().then(() => { document.body.dataset.ready = 'true'; }, (error: unknown) => { document.body.dataset.error = String(error); });
 window.addEventListener('pagehide', () => runtime.dispose(), { once: true });

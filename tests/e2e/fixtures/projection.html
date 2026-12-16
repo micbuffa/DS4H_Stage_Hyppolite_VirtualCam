@@ -1,16 +1,20 @@
 <!doctype html>
 <html lang="fr">
-<head><meta charset="utf-8"><title>Recette de la vue générale</title><link rel="icon" href="data:,"><style>body { margin: 0; } canvas { width: 100vw; height: 100vh; display: block; } #transition-gallery-open { position: fixed; left: -9999px; } .transition-gallery { position: fixed; inset: 16px 16px auto auto; margin: 0; width: 440px; max-height: 54vh; overflow: auto; } #projection-recorder { position: fixed; top: 16px; left: 45%; z-index: 5; padding: 6px; background: #101823; }</style></head>
+<head><meta charset="utf-8"><title>Recette de la vue générale</title><link rel="icon" href="data:,"><style>body { margin: 0; } canvas { width: 100vw; height: 100vh; display: block; } #transition-gallery-open { position: fixed; left: -9999px; } .transition-gallery { position: fixed; inset: 16px 16px auto auto; margin: 0; width: 440px; max-height: 54vh; overflow: auto; } #projection-recorder { position: fixed; top: 16px; left: 45%; z-index: 5; padding: 6px; background: #101823; } #projection-framing { position: fixed; left: 4px; top: 4px; z-index: 5; padding: 4px; background: #101823; }</style></head>
 <body>
 <canvas tabindex="0"></canvas>
-<div style="position:fixed;left:0;top:0;z-index:2">          <details id="movement-list" class="movement-list" hidden>
-            <summary class="movements-open"><span class="movements-open-icon" aria-hidden="true"></span><span>Mouvements enregistrés</span><span class="movements-count" data-movements="count">0</span></summary>
-            <div class="movement-body">
-              <p data-movements="status" aria-live="polite"></p>
-              <button type="button" data-movements="stop" hidden>Arrêter l’enregistrement</button>
-              <ul data-movements="rows"></ul>
-            </div>
-          </details>
+<div style="position:fixed;left:0;top:0;z-index:2">          <button id="movement-gallery-open" class="gallery-open movements-open" type="button" aria-controls="movement-gallery" aria-expanded="false" hidden><span class="movements-open-icon" aria-hidden="true"></span><span>Mouvements enregistrés</span><span class="movements-count" data-movements="count">0</span></button>
+      <dialog id="movement-gallery" class="transition-gallery movement-gallery" aria-labelledby="movement-gallery-title">
+        <div class="gallery-head" title="Glisser pour déplacer · double-clic pour remettre en place">
+          <div>
+            <h2 id="movement-gallery-title">Mouvements enregistrés</h2>
+            <p class="gallery-status" data-movements="status" aria-live="polite"></p>
+          </div>
+          <button type="button" class="gallery-close" data-movements="close" aria-label="Fermer les mouvements enregistrés">×</button>
+        </div>
+        <button type="button" class="gallery-command" data-movements="stop" hidden>Arrêter l’enregistrement</button>
+        <ul class="movement-grid" data-movements="rows"></ul>
+      </dialog>
       <section id="movement-prompt" class="movement-prompt" role="alertdialog" aria-labelledby="movement-question" hidden>
         <strong id="movement-question">Enregistrer le mouvement ?</strong>
         <p>Tous les déplacements, rotations et changements de FOV seront gardés.</p>
@@ -34,6 +38,13 @@
         <div class="gallery-settings" data-gallery="settings"></div>
         <div data-gallery="families"></div>
       </dialog>
+<div id="projection-framing" class="projection-framing" role="group" aria-label="Cadrage de la projection" hidden>
+        <input type="range" data-framing="orbit" min="-180" max="180" step="1" value="0" aria-label="Orbite">
+        <input type="range" data-framing="height" min="10" max="80" step="1" value="20" aria-label="Hauteur">
+        <span class="framing-hub" data-framing="hub" title="Glisser : horizontal = orbite, vertical = hauteur"></span>
+        <span class="framing-name framing-orbit-name" aria-hidden="true">ORBITE<b data-framing="orbit-value">0°</b></span>
+        <span class="framing-name framing-height-name" aria-hidden="true">HAUTEUR<b data-framing="height-value">20°</b></span>
+      </div>
 <div id="projection-recorder" class="projection-recorder" title="Glisser pour déplacer · double-clic pour remettre en place" hidden>
         <span class="recorder-grip" aria-hidden="true">⋮⋮</span>
         <button type="button" data-recorder="toggle" aria-pressed="false">● Enregistrer</button>

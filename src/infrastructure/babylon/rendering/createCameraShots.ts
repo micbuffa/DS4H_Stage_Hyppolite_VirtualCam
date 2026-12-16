@@ -1,5 +1,9 @@
 import { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture';
-import type { Camera } from '@babylonjs/core/Cameras/camera';
+import { Camera } from '@babylonjs/core/Cameras/camera';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { CameraDefinition } from '../../../domain/cameras/cameraDefinition';
+import { concertLayer } from '../cameras/createCaptureCameras';
 import type { Scene } from '@babylonjs/core/scene';
 import { isFilmable } from '../../../domain/rendering/cameraFeed';
 
@@ -16,11 +20,8 @@ const readyFrames = 120;
  */
 export function createCameraShots(scene: Scene, cameraOf: (id: number) => Camera | undefined) {
   const afterFrame = () => new Promise<void>((resolve) => { scene.onAfterRenderObservable.addOnce(() => resolve()); });
-  return {
-    async capture(id: number): Promise<string> {
-      const camera = cameraOf(id);
-      if (!camera) throw new Error(`Caméra C${id} indisponible.`);
-      const texture = new RenderTargetTexture(`gallery-shot-${id}`, { ...shotSize }, scene, { generateMipMaps: false, generateDepthBuffer: true });
+  const shoot = async (camera: Camera, name: string): Promise<string> => {
+      const texture = new RenderTargetTexture(`gallery-shot-${name}`, { ...shotSize }, scene, { generateMipMaps: false, generateDepthBuffer: true });
       try {
         texture.activeCamera = camera;
         texture.renderParticles = false;
@@ -32,11 +33,36 @@ export function createCameraShots(scene: Scene, cameraOf: (id: number) => Camera
           await afterFrame();
           if (texture.isReadyForRendering()) { texture.render(); rendered = true; }
         }
-        if (!rendered) throw new Error(`Image de C${id} non prête.`);
+        if (!rendered) throw new Error(`Image de ${name} non prête.`);
         const pixels = await texture.readPixels();
-        if (!pixels) throw new Error(`Lecture de l’image de C${id} impossible.`);
+        if (!pixels) throw new Error(`Lecture de l’image de ${name} impossible.`);
         return toJpeg(new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength));
       } finally { texture.dispose(); }
+  };
+  return {
+    async capture(id: number): Promise<string> {
+      const camera = cameraOf(id);
+      if (!camera) throw new Error(`Caméra C${id} indisponible.`);
+      return shoot(camera, `C${id}`);
+    },
+    /**
+     * Stills of views that no capture camera holds (recorded movement previews): one temporary camera, moved from
+     * view to view, released at the end. The capture cameras themselves never move.
+     */
+    async captureViews(views: readonly Pick<CameraDefinition, 'pose' | 'fovDegrees'>[], range: { near: number; far: number } = { near: 0.1, far: 200 }): Promise<string[]> {
+      const camera = new FreeCamera('movement-preview-camera', Vector3.Zero(), scene, false);
+      camera.inputs.clear(); camera.fovMode = Camera.FOVMODE_VERTICAL_FIXED; camera.layerMask = concertLayer;
+      camera.minZ = range.near; camera.maxZ = range.far;
+      try {
+        const stills: string[] = [];
+        for (const [index, view] of views.entries()) {
+          camera.position.set(...view.pose.position);
+          camera.rotationQuaternion = Quaternion.FromArray(view.pose.rotation);
+          camera.fov = view.fovDegrees * Math.PI / 180;
+          stills.push(await shoot(camera, `mouvement-${index + 1}`));
+        }
+        return stills;
+      } finally { camera.dispose(); }
     },
   };
 }

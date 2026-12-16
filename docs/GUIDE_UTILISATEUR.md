@@ -18,7 +18,7 @@ Disponible depuis T20 : le bouton **APERÇU PROJECTION**, sous le panneau « PRO
 
 Le parcours prévu consiste à préparer le cadrage dans un aperçu dédié, puis à cliquer sur **PROJETER** et choisir un écran externe ou un appareil récepteur. Le public verra le concert et les images de ses trois écrans, sans la régie ni les aides. **DIFFUSER** conservera son rôle pour les écrans du concert ; **PROJETER** aura sa propre destination.
 
-Pour cadrer : glisser avec le bouton gauche dans l'aperçu pour tourner autour de la scène, avec le bouton droit pour déplacer le point visé, et utiliser la molette pour zoomer (le FOV va de 20° à 90°). Sur la page PROJECTION, chaque appui sur ORBITE, PLUS HAUT/BAS ou CIBLE avance d'un pas ; le curseur **ZOOM** se glisse (vers la droite pour zoomer) et la caméra suit en douceur ; **VITESSE** passe en mode lent (25 %). Les mouvements sont progressifs et limités : l'horizon reste droit et un obstacle déclaré arrête le mouvement avec une explication. **Échap** pendant un glisser revient au cadrage du début du geste. **VUE GÉNÉRALE** retrouve le cadrage de départ par un chemin vérifié, ou explique pourquoi c'est impossible. Pendant la projection, les mouvements seront visibles par le public ; préparer d'abord un plan large, puis effectuer les gestes lentement. Perdre le focus ou masquer l'onglet arrête le mouvement.
+Pour cadrer : glisser avec le bouton gauche dans l'aperçu pour tourner autour de la scène, avec le bouton droit pour déplacer le point visé, et utiliser la molette pour zoomer (le FOV va de 20° à 90°). Sur la page PROJECTION, chaque appui sur CIBLE avance d'un pas ; le curseur **ZOOM** se glisse (vers la droite pour zoomer) et la caméra suit en douceur. Pendant la projection, un cercle apparaît à droite, au-dessus du pupitre : son curseur horizontal **ORBITE** fait tourner la caméra autour de la scène, son curseur vertical **HAUTEUR** la monte ou la descend (10° à 80°). Glisser le fond du cercle le déplace ; un double-clic le remet en place. Quand une caméra Cn est projetée, ses curseurs sont grisés ; **VITESSE** passe en mode lent (25 %). Les mouvements sont progressifs et limités : l'horizon reste droit et un obstacle déclaré arrête le mouvement avec une explication. **Échap** pendant un glisser revient au cadrage du début du geste. **VUE GÉNÉRALE** retrouve le cadrage de départ par un chemin vérifié, ou explique pourquoi c'est impossible. Pendant la projection, les mouvements seront visibles par le public ; préparer d'abord un plan large, puis effectuer les gestes lentement. Perdre le focus ou masquer l'onglet arrête le mouvement.
 
 Pour un écran externe : le brancher (HDMI, DisplayPort ou USB-C) et choisir « Étendre » dans les paramètres d'affichage du système (Windows : Win + P). Appuyer ensuite sur **SORTIE** : le navigateur peut demander l'autorisation de gérer les fenêtres sur tous les écrans. L'écran détecté est alors proposé, et un nouvel appui sur SORTIE passe à **FENÊTRE LOCALE**. Appuyer sur **PROJETER** : une fenêtre publique s'ouvre sur l'écran choisi ; y cliquer sur « Afficher en plein écran » si nécessaire. Les commandes restent dans la régie, dont l'aperçu montre l'image envoyée au public. Si la détection est indisponible (API absente ou autorisation refusée), choisir FENÊTRE LOCALE puis déplacer la fenêtre vers l'écran voulu. Sans écran détecté, le message « Aucun écran externe disponible » propose de brancher un écran puis de réessayer, d'ouvrir une fenêtre locale ou de connecter un appareil. Fermer la fenêtre, débrancher l'écran ou quitter le plein écran est signalé dans la régie ; **ARRÊTER LA PROJECTION** ferme la fenêtre. Garder la régie visible (voir « Interruptions et limites » ci-dessous).
 
@@ -45,6 +45,16 @@ On peut envoyer au public **ce que voit une caméra**, sauf C1 :
 L'image suit la caméra : la déplacer, l'orienter, changer son FOV ou rejouer un mouvement se voit aussitôt dans la projection. Une caméra projetée ne peut pas être supprimée. Un glisser du bouton droit continue de déplacer la vue d'observation, sans ouvrir de menu.
 
 Le choix ne change ni la caméra sélectionnée ni les écrans du concert. Pendant qu'une caméra est projetée, les commandes de cadrage sont refusées avec une explication ; **VUE GÉNÉRALE** (page PROJECTION du pupitre) rend l'image à la caméra générale. Le panneau indique « Cn projetée ».
+
+### Aperçu caméra (régler une caméra comme dans Blender)
+
+**Aperçu caméra**, dans l'en-tête, ouvre une petite fenêtre qui montre ce que filme la caméra choisie, même si elle n'est pas à l'antenne. On la déplace par sa barre de titre.
+
+1. Choisir la caméra dans la liste (ou au pupitre). La pastille indique **Hors antenne** ou où l'image est vue.
+2. Dans l'image : **glisser** pour tourner autour de la scène, **Maj + glisser** pour un panoramique, **Ctrl + glisser** pour un travelling avant/arrière, **molette** pour avancer ou reculer. **Échap** pendant le geste remet la caméra où elle était.
+3. Quand le plan convient : **Diffuser** l'envoie sur les écrans cibles, **Projeter** l'envoie à la projection (sauf C1).
+
+Attention : une caméra déjà à l'antenne bouge en direct pendant le réglage. Pour préparer un plan, régler une caméra hors antenne.
 
 ### Enregistrer la projection
 
@@ -87,6 +97,17 @@ Depuis T24, le bouton **Profil** du panneau latéral (« Profil : 720p » ou « 
 
 Voir les [exigences et étapes](../CAMERAS_VIRTUELLES_SPEC.md), la [décision de projection](decisions/0007-projection-et-camera-generale.md) et les rapports [T23](validation/T23.md) et [T24](validation/T24.md).
 
+### Écrans ajoutés par un autre code
+
+L'application ne crée pas d'écran elle-même. Si un autre code ajoute un écran dans la scène (un maillage marqué `metadata.category = 'video-surface'`, avec un nom facultatif `screenName`), la régie le détecte tout de suite :
+
+1. Le pupitre affiche « Écran 4 ajouté : prêt pour la diffusion. » et une touche **4** apparaît dans **ÉCRANS CIBLES** (les touches deviennent plus étroites) ; une ligne « Écran 4 ← C1 » s'ajoute aux routes.
+2. L'écran montre aussitôt l'image de l'écran 1.
+3. Il s'utilise comme les autres : le cocher, choisir une caméra, **DIFFUSER** ; **TOUS LES ÉCRANS** l'inclut ; les effets et la séquence le prennent en compte (il passe après les écrans de l'ordre choisi) ; la projection le montre.
+4. Quand l'autre code le retire, il disparaît du pupitre et des routes ; les autres écrans continuent.
+
+Six écrans au plus : au-delà, le pupitre explique que l'écran n'est pas branché. Pour qu'il soit filmé, son cadre doit porter `category: 'concert'`.
+
 ## Prise en main des fonctions disponibles
 
 Démarrer avec `npm ci` puis `npm run dev`. Ouvrir l’adresse affichée par Vite dans un navigateur de bureau doté de WebGL2. Au départ, les trois écrans montrent C1 et l’écran gauche est la seule cible cochée.
@@ -97,7 +118,9 @@ Démarrer avec `npm ci` puis `npm run dev`. Ouvrir l’adresse affichée par Vit
 4. Sélectionner **C9** pour voir le public depuis le plateau. **TOUS LES ÉCRANS** puis **DIFFUSER** permet de partager un seul plan sur les trois écrans. Les témoins **SÉLECTION** et **EN DIFFUSION** indiquent des états distincts.
 5. Cliquer sur **PAUSE** pour figer le concert pendant la préparation d’un plan. Les caméras et les écrans restent disponibles. Cliquer sur **REPRENDRE** pour poursuivre les animations.
 
-ZQSD et les flèches déplacent l’observateur. Glisser avec le bouton gauche pour orbiter et avec le bouton droit pour déplacer la cible. La molette ou le défilement à deux doigts règle le zoom. Cliquer sur le canvas pour lui rendre le focus. **R** ou **VUE RÉGIE** ramène à la vue initiale. **H** masque ou affiche le frustum de la caméra sélectionnée.
+En haut du pupitre, le bouton indique la page affichée dessous : **ÉDITION** (commandes des caméras) ou **PROJECTION** (cadrage de la caméra générale, bouton surligné) ; un clic passe à l'autre page.
+
+ZQSD et les flèches déplacent l’observateur. Glisser avec le bouton gauche pour orbiter et avec le bouton droit pour déplacer la cible. La molette ou le défilement à deux doigts règle le zoom. Cliquer sur le canvas pour lui rendre le focus. **R** ou **VUE RÉGIE** ramène à la vue initiale. **H** masque ou affiche le frustum de la caméra sélectionnée. Cliquer sur le boîtier d'une caméra la sélectionne et affiche son cadre jaune ; cliquer une seconde fois sur la même caméra masque le cadre, une troisième fois le réaffiche, sans passer par **AIDES**.
 
 Dans **AIDE**, le profil **Réduite** utilise des textures 512 × 288 au lieu de 1024 × 576. Le changement conserve les affectations et remplace les images ensemble lorsque le nouveau profil est prêt. Si une source ne se prépare pas, le panneau affiche une erreur et conserve les images précédentes. Au démarrage, un écran sans source affiche **SANS SIGNAL**.
 
@@ -194,7 +217,7 @@ L'image passe directement à la vue aérienne au départ, puis arrive sans saut 
 
 1. Choisir une caméra, puis appuyer sur **DÉPLACER** ou **ORIENTER**. La question « Enregistrer le mouvement de C4 ? » apparaît.
 2. Répondre **Enregistrer**, puis manipuler la caméra : déplacements, rotations, FOV, VISER LA SCÈNE et RÉINITIALISER sont gardés. Les attentes sont raccourcies à 0,5 s et un geste annulé par Échap n'est pas gardé. **Ne pas enregistrer** laisse l'édition normale.
-3. L'enregistrement se termine seul 1,5 s après la fin des gestes et l'outil se désactive ; un second clic sur DÉPLACER ou ORIENTER désactive aussi l'outil et termine l'enregistrement ; enchaîner un autre geste avant ce délai le prolonge. **Arrêter l'enregistrement**, Échap ou le choix d'une autre caméra le terminent tout de suite (120 s au plus). Le mouvement devient `movement_1`, puis `movement_2`…, dans la liste dépliante **Mouvements enregistrés**, sous **Pupitre de régie**. Elle reste pliée : son en-tête indique le nombre de mouvements (REC pendant un enregistrement) ; un clic la déplie ou la replie.
+3. L'enregistrement se termine seul 1,5 s après la fin des gestes et l'outil se désactive ; un second clic sur DÉPLACER ou ORIENTER désactive aussi l'outil et termine l'enregistrement ; enchaîner un autre geste avant ce délai le prolonge. **Arrêter l'enregistrement**, Échap ou le choix d'une autre caméra le terminent tout de suite (120 s au plus). Le mouvement devient `movement_1`, puis `movement_2`… Le bouton **Mouvements enregistrés** apparaît alors dans l'en-tête, sous **Aperçu caméra**, avec leur nombre (REC pendant un enregistrement). Un clic ouvre la galerie, un autre clic ou × la ferme. Chaque mouvement y a sa carte, comme les effets de transition : l'aperçu rejoue en boucle ce que la caméra a filmé pendant l'enregistrement (12 images, barre d'avancement), avec le nom, la caméra et la durée. Plus il y a de mouvements, plus les cartes sont petites : à partir de 4, elles ont la taille des vignettes d'effets, 4 par ligne, et la galerie défile comme une liste. Pour déplacer la galerie, glisser sa barre de titre ; un double-clic sur la barre la remet en place.
 4. Choisir une autre caméra : **▶ C5** lui applique le mouvement depuis sa position et dans sa direction. Sur la caméra d'origine, le mouvement repart du point de départ enregistré. Chaque lancement refait exactement le même mouvement, sans continuer depuis la fin du précédent ; déplacer une autre caméra à la main change son point de départ. **Diffuser** l'envoie d'abord sur les écrans cibles avec son effet, puis joue le mouvement à l'antenne. La caméra garde sa pose finale ; **RÉINITIALISER** la ramène à sa pose d'origine.
 
 La liste (50 mouvements au plus) est gardée dans ce navigateur seulement. Le mouvement est borné à l'espace des caméras, mais ne vérifie pas les obstacles : une caméra peut traverser le décor, comme en édition.

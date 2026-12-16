@@ -38,6 +38,13 @@ it('selects a picked handle and consumes the gesture before orbit controls recei
     f.scene.onPrePointerObservable.notifyObservers(up);
     expect(up.skipOnPointerObservable).toBe(true);
     expect(f.observer.alpha).toBeCloseTo(-Math.PI / 2);
+    // A second click on the selected camera hides its frame, a third shows it again.
+    const click = (pointerId: number) => {
+      f.scene.onPrePointerObservable.notifyObservers(new PointerInfoPre(PointerEventTypes.POINTERDOWN, { button: 0, pointerId } as PointerEvent, 400, 300));
+      f.scene.onPrePointerObservable.notifyObservers(new PointerInfoPre(PointerEventTypes.POINTERUP, { button: 0, pointerId } as PointerEvent, 400, 300));
+    };
+    click(8); expect(f.registry.snapshot()).toMatchObject({ selectedId: 6, aidsVisible: false });
+    click(9); expect(f.registry.snapshot()).toMatchObject({ selectedId: 6, aidsVisible: true });
   } finally { f.dispose(); }
 });
 

@@ -1,7 +1,8 @@
 import { assertCameraId } from '../cameras/cameraDefinition';
 import type { CameraId } from '../cameras/cameraDefinition';
 import type { TravelPath } from '../cameras/travelPath';
-import { planRouting, routingSources, screenIds } from './screenRouting';
+import { planRouting, routedScreens, routingSources } from './screenRouting';
+import { screenOrderFor } from './screenSequence';
 import type { RoutingTable, ScreenId } from './screenRouting';
 import { isTravelMode, transitionSettings } from './transitionDefinition';
 import type { TransitionInput, TransitionSettings } from './transitionDefinition';
@@ -31,12 +32,13 @@ export interface TransitionFrame {
 
 export function planTransition(current: RoutingTable, camera: number, targets: readonly number[], input: TransitionInput = {}): TransitionPlan {
   // Validate even unchanged routes; invalid state must not become a GPU request.
-  for (const id of screenIds) if (current[id] !== null) assertCameraId(current[id]);
+  const screens = routedScreens(current);
+  for (const id of screens) if (current[id] !== null) assertCameraId(current[id]);
   const after = planRouting(current, camera, targets);
   const settings = transitionSettings(input);
-  const uniqueTargets = [...new Set(targets)] as ScreenId[];
+  const uniqueTargets = [...new Set(targets)];
   // The spiral is a movement of its own: it also plays on a screen that already shows B.
-  const changed = settings.screenOrder.filter((id) => uniqueTargets.includes(id) && (current[id] !== camera || settings.mode === 'drone-spiral'));
+  const changed = screenOrderFor(settings.screenOrder, screens).filter((id) => uniqueTargets.includes(id) && (current[id] !== camera || settings.mode === 'drone-spiral'));
   const steps = changed.map((screen, index) => {
     const startMs = settings.order === 'staggered' ? index * (settings.durationMs + settings.delayMs) : 0;
     return Object.freeze({ screen, from: current[screen], startMs, endMs: startMs + settings.durationMs });

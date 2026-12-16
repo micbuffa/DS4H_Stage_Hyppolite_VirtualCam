@@ -3,8 +3,8 @@ import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { panelButtons, panelPlacement } from '../../../domain/direction/panelLayout';
-import type { PanelButtonId } from '../../../domain/direction/panelLayout';
+import { panelButtons, panelPlacement, screenKeys } from '../../../domain/direction/panelLayout';
+import type { PanelButtonDefinition, PanelButtonId } from '../../../domain/direction/panelLayout';
 import type { DirectorPanelModel } from '../../../application/presentation/directorPanelModel';
 import { createModelGroup } from '../models/modelGroup';
 import { createPanelLabel } from './panelLabel';
@@ -52,16 +52,34 @@ export function createDirectorPanel(scene: Scene, labels = createPanelLabel) {
   transition.plane.setEnabled(false);
   const buttons = new Map<PanelButtonId, Mesh>();
   const buttonLabels = new Map<PanelButtonId, PanelFace>();
-  for (const definition of panelButtons) {
+  const createKey = (definition: PanelButtonDefinition) => {
     const mesh = CreateBox(`panel-button-${definition.id}`, { width: definition.width, height: definition.height, depth: 0.18 }, scene);
     mesh.parent = group.root; mesh.position.set(definition.x, definition.y, -0.23); mesh.material = keyMaterial; tag(mesh, definition.id);
     buttons.set(definition.id, mesh);
-    buttonLabels.set(definition.id, face(definition.id, definition.x, definition.y, definition.width * 0.95, definition.height * 0.9, -0.325));
-  }
+    const label = face(definition.id, definition.x, definition.y, definition.width * 0.95, definition.height * 0.9, -0.325);
+    buttonLabels.set(definition.id, label);
+    // Keys made later (added screens) are drawn like the others, over the view when the panel is an overlay.
+    mesh.renderingGroupId = board.renderingGroupId; label.plane.renderingGroupId = board.renderingGroupId;
+  };
+  panelButtons.forEach(createKey);
+  /** ÉCRANS CIBLES keys follow the screens present: rebuilt, narrower, when other code adds or removes one. */
+  let screenSignature = panelButtons.filter((definition) => definition.id.startsWith('screen-')).map((definition) => definition.id).join();
+  const syncScreenKeys = (ids: readonly PanelButtonId[]) => {
+    const signature = ids.join();
+    if (signature === screenSignature) return;
+    screenSignature = signature;
+    for (const id of [...buttons.keys()].filter((key) => key.startsWith('screen-'))) {
+      buttons.get(id)!.dispose(); buttons.delete(id);
+      const label = buttonLabels.get(id)!;
+      label.plane.material?.dispose(true, true); label.plane.dispose(); buttonLabels.delete(id);
+    }
+    screenKeys(ids.map((id) => Number(id.slice(7)))).forEach(createKey);
+  };
   let hovered: PanelButtonId | null = null;
   let model: DirectorPanelModel | undefined;
   const render = (next: DirectorPanelModel) => {
     model = next;
+    syncScreenKeys(next.buttons.filter((button) => button.id.startsWith('screen-')).map((button) => button.id));
     for (const button of next.buttons) {
       // Passage commands are in the HTML effect gallery: never drawn nor pickable on the 3D panel.
       buttons.get(button.id)!.setEnabled(button.visible && button.onPanel);

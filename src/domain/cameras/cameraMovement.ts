@@ -90,6 +90,31 @@ export function movementView(movement: CameraMovement, base: View, timeMs: numbe
     rotation: turned.map((value) => value / norm) as unknown as Rotation4 }), fovDegrees: boundedFov(base.fovDegrees + mix(a.fovDegrees, b.fovDegrees) - first.fovDegrees) };
 }
 
+/** Views of the movement gallery's flip-book preview (16 December 2026). */
+export const movementPreview = Object.freeze({ frames: 12, minCycleMs: 2000, maxCycleMs: 5000 });
+
+/**
+ * Evenly spaced views of the recorded replay (from its own starting view, as on the recording camera), first and
+ * last included: what the camera filmed, frame by frame.
+ */
+export function movementPreviewViews(movement: CameraMovement, frames: number = movementPreview.frames): View[] {
+  if (!Number.isInteger(frames) || frames < 2) throw new Error('Aperçu de mouvement invalide.');
+  const first = movement.samples[0], base: View = { pose: { position: first.position, rotation: first.rotation }, fovDegrees: first.fovDegrees };
+  return Array.from({ length: frames }, (_, index) => movementView(movement, base, movement.durationMs * index / (frames - 1)));
+}
+
+/** Loop length of the flip-book: the real duration, kept between 2 and 5 seconds. */
+export function movementPreviewCycle(movement: Pick<CameraMovement, 'durationMs'>): number {
+  return Math.min(movementPreview.maxCycleMs, Math.max(movementPreview.minCycleMs, movement.durationMs));
+}
+
+/** Frame shown at `elapsedMs` of the loop. */
+export function movementPreviewFrame(movement: Pick<CameraMovement, 'durationMs'>, elapsedMs: number, frames: number = movementPreview.frames): number {
+  if (!Number.isFinite(elapsedMs) || frames < 1) return 0;
+  const cycle = movementPreviewCycle(movement), phase = ((elapsedMs % cycle) + cycle) % cycle;
+  return Math.min(frames - 1, Math.floor(phase / cycle * frames));
+}
+
 export function serializeMovements(movements: readonly CameraMovement[]): string { return JSON.stringify({ version: 1, movements }); }
 /** Unreadable entries are skipped one by one: a damaged movement never hides the others. */
 export function parseMovements(text: string | null): CameraMovement[] {

@@ -20,7 +20,7 @@ it.each([
 });
 it.each([
   { mode: 'unknown' }, { durationMs: NaN }, { mode: 'cut', durationMs: Infinity },
-  { order: 'shuffle' }, { screenOrder: [1, 1, 2] }, { screenOrder: [1, 2, 4] },
+  { order: 'shuffle' }, { screenOrder: [1, 1, 2] }, { screenOrder: [1, 2, 0] }, { screenOrder: [] }, { screenOrder: [1, 2, 3, 4, 5, 6, 7] },
   { delayMs: NaN }, { parameters: { seed: -1 } }, { parameters: { direction: 'diagonal' } },
   { parameters: { columns: Infinity } }, { parameters: { strength: NaN } },
 ])('rejects invalid transition settings %j before acquiring resources', (settings) => {

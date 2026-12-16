@@ -1,6 +1,6 @@
 import type { CameraRegistry } from '../../domain/cameras/cameraRegistry';
 import type { CameraId } from '../../domain/cameras/cameraDefinition';
-import { assertScreenId, emptyRouting, screenIds } from '../../domain/direction/screenRouting';
+import { assertScreenId, emptyRouting, routedScreens, withScreen, withoutScreen } from '../../domain/direction/screenRouting';
 import type { RoutingTable, ScreenId } from '../../domain/direction/screenRouting';
 import type { RoutingRenderPort } from '../ports/routing';
 import { planTransition } from '../../domain/direction/transitionPlan';
@@ -15,11 +15,18 @@ import type { PreviewCoordinator } from '../ports/preview';
 import { captureTravelPlan } from '../../domain/direction/captureTravelPlan';
 import { createConcertTravelObstacles } from '../../domain/concert/travelObstacles';
 import type { TravelObstacle } from '../../domain/cameras/travelCollision';
+import { screenLayout } from '../../domain/concert/concertLayout';
+
+/** A screen of the concert and the name shown under its number on the panel. */
+export interface ScreenInfo { readonly id: ScreenId; readonly name: string }
+const builtInScreens: readonly ScreenInfo[] = screenLayout.map(({ id, name }) => Object.freeze({ id, name }));
 
 export interface DirectorSnapshot {
   selectedId: CameraId;
   targets: ScreenId[];
   routes: RoutingTable;
+  /** Screens present, in ascending order (the built-in three, then those added by other code). */
+  screens?: readonly ScreenInfo[];
   pending: CameraId | null;
   error: string | null;
   transition?: TransitionSnapshot;
@@ -28,7 +35,8 @@ export interface DirectorSnapshot {
 }
 
 export class RoutingDirector {
-  private routes = emptyRouting();
+  private routes: RoutingTable;
+  private screens: ScreenInfo[];
   private readonly targets = new Set<ScreenId>([1]);
   private pending: CameraId | null = null;
   private error: string | null = null;
@@ -42,12 +50,14 @@ export class RoutingDirector {
   private cancelled = false;
 
   constructor(private readonly cameras: CameraRegistry, renderer: RoutingRenderPort, driver?: TransitionDriver, isDragging?: () => boolean, private readonly preview?: PreviewCoordinator,
-    private readonly travelObstacles: readonly TravelObstacle[] = createConcertTravelObstacles()) {
+    private readonly travelObstacles: readonly TravelObstacle[] = createConcertTravelObstacles(), screens: readonly ScreenInfo[] = builtInScreens) {
+    this.screens = [...screens].sort((a, b) => a.id - b.id);
+    this.routes = emptyRouting(this.screens.map((screen) => screen.id));
     this.operation = new TransitionOperation(renderer, driver, () => this.emit(), isDragging);
     this.unsubscribeCamera = cameras.subscribe(() => this.emit());
   }
   snapshot(): DirectorSnapshot {
-    return { selectedId: this.cameras.snapshot().selectedId, targets: [...this.targets].sort(), routes: { ...this.routes }, pending: this.pending, error: this.error, transition: this.operation.snapshot(), settings: this.settings, qualityPending: this.qualityPending };
+    return { selectedId: this.cameras.snapshot().selectedId, targets: [...this.targets].sort((a, b) => a - b), routes: { ...this.routes }, screens: [...this.screens], pending: this.pending, error: this.error, transition: this.operation.snapshot(), settings: this.settings, qualityPending: this.qualityPending };
   }
   transitionSnapshot() { return this.operation.snapshot(); }
   configureTransition(input: TransitionInput): void { this.assertAlive(); this.settings = transitionSettings(input); this.emit(); }
@@ -63,17 +73,35 @@ export class RoutingDirector {
     try { await this.preview?.suspend('Changement de qualité'); this.assertAlive(); await change(); }
     finally { this.qualityPending = false; if (!this.disposed) { this.preview?.resume(); this.emit(); } }
   }
+  /** A screen added by other code: no signal until it is routed; it can be targeted at once. */
+  addScreen(screen: ScreenInfo): void {
+    this.assertAlive();
+    this.routes = withScreen(this.routes, screen.id);
+    this.screens = [...this.screens.filter((entry) => entry.id !== screen.id), Object.freeze({ ...screen })].sort((a, b) => a.id - b.id);
+    this.emit();
+  }
+  /** A screen that left the scene: no longer routed nor targeted; a passage in progress simply skips it. */
+  removeScreen(id: ScreenId): void {
+    if (this.disposed || !(id in this.routes)) return;
+    this.routes = withoutScreen(this.routes, id);
+    this.screens = this.screens.filter((entry) => entry.id !== id);
+    this.targets.delete(id);
+    this.emit();
+  }
+  screenIds(): ScreenId[] { return routedScreens(this.routes); }
   toggleTarget(id: number): void {
     this.assertAlive(); assertScreenId(id);
+    if (!(id in this.routes)) throw new Error(`L’écran ${id} n’existe plus.`);
     if (this.targets.has(id)) this.targets.delete(id); else this.targets.add(id);
     this.emit();
   }
   selectAllTargets(): void {
     this.assertAlive();
-    if (this.targets.size === 3) return;
-    screenIds.forEach((id) => this.targets.add(id)); this.emit();
+    const screens = this.screenIds();
+    if (screens.every((id) => this.targets.has(id))) return;
+    screens.forEach((id) => this.targets.add(id)); this.emit();
   }
-  initialize(): Promise<void> { return this.assign(1, screenIds, { mode: 'cut' }); }
+  initialize(): Promise<void> { return this.assign(1, this.screenIds(), { mode: 'cut' }); }
   broadcast(): Promise<void> { return this.assign(this.snapshot().selectedId, [...this.targets]); }
 
   async assign(camera: number, targets: readonly number[], settings: TransitionInput = this.settings): Promise<void> {
@@ -98,7 +126,8 @@ export class RoutingDirector {
       if (this.cancelled) throw new TransitionCancelledError();
       await this.operation.execute(plan);
       if (this.disposed) throw new Error('La régie est arrêtée.');
-      this.routes = { ...plan.after };
+      // Only the screens still present: one may have been removed during the passage, another added.
+      this.routes = Object.fromEntries(this.screenIds().map((id) => [id, id in plan.after ? plan.after[id] : this.routes[id]]));
       this.pending = null;
       this.emit();
     } catch (error) {

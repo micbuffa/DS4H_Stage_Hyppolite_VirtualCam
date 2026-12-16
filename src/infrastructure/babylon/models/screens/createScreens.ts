@@ -5,10 +5,15 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { screenSurfaceOffset, validateScreens } from '../../../../domain/screens/screenDefinition';
 import type { ScreenDefinition } from '../../../../domain/screens/screenDefinition';
 import { createModelGroup } from '../modelGroup';
 import { createTestPattern, patternHeight, patternWidth } from './testPattern';
+
+/** A video surface of the concert: a built-in screen or one added by other code. */
+export interface ScreenSurface { definition: Pick<ScreenDefinition, 'id' | 'name'>; surface: AbstractMesh; material: StandardMaterial }
 
 export function createScreens(scene: Scene, definitions: readonly ScreenDefinition[]) {
   validateScreens(definitions);
@@ -29,7 +34,7 @@ export function createScreens(scene: Scene, definitions: readonly ScreenDefiniti
     surface.parent = root;
     surface.position.z = -screenSurfaceOffset;
     surface.isPickable = false;
-    surface.metadata = { category: 'video-surface', screenId: id };
+    surface.metadata = { category: 'video-surface', screenId: id, screenName: definition.name };
     const material = group.material(`video-${id}`, '#ffffff', true);
     material.diffuseColor = Color3.Black();
     material.emissiveColor = Color3.Black(); // StandardMaterial adds this color to the emissive texture.

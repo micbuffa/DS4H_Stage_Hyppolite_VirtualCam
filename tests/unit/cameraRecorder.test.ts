@@ -3,9 +3,10 @@ import { CameraRegistry } from '../../src/domain/cameras/cameraRegistry';
 import { createCameraPresets } from '../../src/domain/cameras/cameraPresets';
 import { lookAtRotation } from '../../src/domain/cameras/cameraDefinition';
 import type { CameraId, Position3 } from '../../src/domain/cameras/cameraDefinition';
-import { createMovement, movementSample, movementView, nextMovementName, parseMovements, serializeMovements, validateMovement } from '../../src/domain/cameras/cameraMovement';
+import { createMovement, movementPreview, movementPreviewCycle, movementPreviewFrame, movementPreviewViews, movementSample, movementView, nextMovementName, parseMovements, serializeMovements, validateMovement } from '../../src/domain/cameras/cameraMovement';
 import { CameraEditor } from '../../src/application/commands/cameraEditor';
 import { CameraRecorder } from '../../src/application/commands/cameraRecorder';
+import { movementCardSize } from '../../src/infrastructure/browser/movements/attachMovementList';
 
 const presets = createCameraPresets();
 const view = (position: Position3, target: Position3, fovDegrees = 50) => ({ pose: { position, rotation: lookAtRotation(position, target) }, fovDegrees });
@@ -58,6 +59,27 @@ describe('recorded movement', () => {
     expect(parseMovements(JSON.stringify(data))).toHaveLength(1);
     for (const text of [null, '', '{', '{"version":2}', '[]', 'null']) expect(parseMovements(text)).toEqual([]);
     expect(() => validateMovement({ ...movement, name: 'autre' })).toThrow('Nom');
+  });
+
+  it('previews what the recording camera filmed, first and last views included, as a looping flip-book', () => {
+    const views = movementPreviewViews(movement);
+    expect(views).toHaveLength(movementPreview.frames);
+    for (const [result, expected] of [[views[0], start], [views.at(-1)!, end]] as const) {
+      result.pose.position.forEach((value, i) => expect(value).toBeCloseTo(expected.pose.position[i], 5));
+      expect(result.fovDegrees).toBeCloseTo(expected.fovDegrees, 5);
+    }
+    const heights = views.map((entry) => entry.pose.position[1]);
+    heights.slice(1).forEach((height, i) => expect(height).toBeGreaterThan(heights[i]));
+    expect(movementPreviewViews(movement, 2)).toHaveLength(2);
+    for (const frames of [0, 1, 2.5]) expect(() => movementPreviewViews(movement, frames)).toThrow('Aperçu');
+
+    expect(movementPreviewCycle({ durationMs: 300 })).toBe(movementPreview.minCycleMs);
+    expect(movementPreviewCycle({ durationMs: 3500 })).toBe(3500);
+    expect(movementPreviewCycle({ durationMs: 60_000 })).toBe(movementPreview.maxCycleMs);
+    const shown = [0, 999, 1000, 1999, 2000, 2500, -500, Number.NaN].map((elapsed) => movementPreviewFrame(movement, elapsed, 4));
+    expect(shown).toEqual([0, 1, 2, 3, 0, 1, 3, 0]);
+    // Cards shrink as movements are added, down to the size of the effect cards.
+    expect([1, 2, 3, 4, 9, 50].map(movementCardSize)).toEqual(['large', 'large', 'medium', 'small', 'small', 'small']);
   });
 });
 

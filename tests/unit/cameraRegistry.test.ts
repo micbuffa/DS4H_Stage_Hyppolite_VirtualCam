@@ -98,3 +98,16 @@ it('generates distinct readable camera ids and a separate selection color', () =
   expect(labels[0]).not.toEqual(cameraLabel(1, true));
   expect(labels[0]).toHaveLength(128 * 64 * 4);
 });
+
+it('shows the frame of a clicked camera and toggles it on a second click', () => {
+  const cameras = new CameraRegistry(createCameraPresets());
+  const states: { selectedId: number; aidsVisible: boolean }[] = [];
+  cameras.subscribe(({ selectedId, aidsVisible }) => states.push({ selectedId, aidsVisible }));
+  expect(cameras.snapshot()).toMatchObject({ selectedId: 1, aidsVisible: true });
+  cameras.pick(1); expect(cameras.snapshot()).toMatchObject({ selectedId: 1, aidsVisible: false });
+  cameras.pick(1); expect(cameras.snapshot()).toMatchObject({ selectedId: 1, aidsVisible: true });
+  cameras.pick(1); cameras.pick(4);
+  expect(cameras.snapshot()).toMatchObject({ selectedId: 4, aidsVisible: true });
+  expect(states.slice(-1)).toEqual([{ selectedId: 4, aidsVisible: true }]);
+  expect(() => cameras.pick(12)).toThrow();
+});

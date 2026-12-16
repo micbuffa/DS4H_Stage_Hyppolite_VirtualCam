@@ -31,6 +31,15 @@ export class CameraEditor {
   begin(): void {
     this.assertAlive();
     if (!this.mode || this.before) return;
+    this.start();
+  }
+  /** Navigation in the camera preview (orbit, pan, travelling): same transaction as a gizmo drag, without a tool. */
+  beginNavigation(): void {
+    this.assertAlive();
+    if (this.before) return;
+    this.start();
+  }
+  private start(): void {
     this.assertEditable();
     this.before = cloneCamera(this.selected()); this.error = null;
     try { this.navigation.suspend(); this.emit(); }

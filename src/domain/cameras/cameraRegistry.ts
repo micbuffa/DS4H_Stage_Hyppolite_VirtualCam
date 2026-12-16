@@ -47,6 +47,18 @@ export class CameraRegistry {
     this.emit();
   }
 
+  /**
+   * Click on a camera in the scene (16 December 2026): another camera is selected with its frame shown; a second
+   * click on the selected camera hides or shows its frame again, without the AIDES key.
+   */
+  pick(id: number): void {
+    this.assertKnown(id);
+    if (id === this.selectedId) { this.setAidsVisible(!this.aidsVisible); return; }
+    this.selectedId = id;
+    this.aidsVisible = true;
+    this.emit();
+  }
+
   setAidsVisible(visible: boolean): void {
     if (visible === this.aidsVisible) return;
     this.aidsVisible = visible;

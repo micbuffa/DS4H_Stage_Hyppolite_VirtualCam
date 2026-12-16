@@ -29,7 +29,7 @@ export function attachCameraControls(canvas: HTMLCanvasElement, registry: Camera
       (mesh) => mesh.isPickable && mesh.isEnabled() && mesh.isVisible && mesh.metadata?.category === 'camera-helper', false, observer);
     const id: unknown = hit?.pickedMesh?.metadata?.cameraId;
     if (typeof id !== 'number') return;
-    registry.select(id);
+    registry.pick(id);
     capturedPointer = pointerId;
     info.skipOnPointerObservable = true;
     canvas.focus({ preventScroll: true });

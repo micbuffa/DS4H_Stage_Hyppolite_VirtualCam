@@ -18,8 +18,11 @@ export function parsePanelPosition(text: string | null): PanelPosition | null {
   } catch { return null; }
 }
 
-/** Drag anywhere on the panel except its controls; double click on its background returns it to its place. */
-export function attachDraggablePanel(panel: HTMLElement, storage: () => Storage, key = 'virtual-concert-state-panel'): () => void {
+/**
+ * Drag anywhere on the panel except its controls (or only on `handle`, e.g. a title bar, when the panel scrolls);
+ * double click on its background returns it to its place.
+ */
+export function attachDraggablePanel(panel: HTMLElement, storage: () => Storage, key = 'virtual-concert-state-panel', handle: HTMLElement = panel): () => void {
   const host = panel.ownerDocument.defaultView!;
   // Chosen place; what is shown is this place kept inside the window, whatever the current panel size.
   let position: PanelPosition | null = null, drag: { id: number; x: number; y: number; from: PanelPosition; moved: boolean } | null = null, suppressClick = false;
@@ -63,9 +66,9 @@ export function attachDraggablePanel(panel: HTMLElement, storage: () => Storage,
   // Deferred: moving the panel inside its own size notification would loop.
   const fit = () => { host.cancelAnimationFrame(frame); frame = host.requestAnimationFrame(() => { if (position && !drag) place(position); }); };
   panel.classList.add('is-draggable');
-  panel.addEventListener('pointerdown', down); panel.addEventListener('mousedown', mouse);
+  handle.addEventListener('pointerdown', down); handle.addEventListener('mousedown', mouse);
   host.addEventListener('pointermove', move); host.addEventListener('pointerup', end); host.addEventListener('pointercancel', end);
-  panel.addEventListener('click', click, true); panel.addEventListener('dblclick', reset);
+  panel.addEventListener('click', click, true); handle.addEventListener('dblclick', reset);
   host.addEventListener('resize', fit);
   const observer = new ResizeObserver(fit);
   observer.observe(panel);
@@ -74,9 +77,9 @@ export function attachDraggablePanel(panel: HTMLElement, storage: () => Storage,
   place(parsePanelPosition(stored));
   return () => {
     observer.disconnect(); host.cancelAnimationFrame(frame);
-    panel.removeEventListener('pointerdown', down); panel.removeEventListener('mousedown', mouse);
+    handle.removeEventListener('pointerdown', down); handle.removeEventListener('mousedown', mouse);
     host.removeEventListener('pointermove', move); host.removeEventListener('pointerup', end); host.removeEventListener('pointercancel', end);
-    panel.removeEventListener('click', click, true); panel.removeEventListener('dblclick', reset);
+    panel.removeEventListener('click', click, true); handle.removeEventListener('dblclick', reset);
     host.removeEventListener('resize', fit);
     drag = null; place(null); panel.classList.remove('is-draggable', 'is-dragging');
   };
