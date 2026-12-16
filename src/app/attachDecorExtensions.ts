@@ -14,6 +14,7 @@ import { importTexture,decodeTexture } from '../infrastructure/persistence/impor
 import {attachEnvironmentControls} from './attachEnvironmentControls';
 import { createActionNotice } from './createActionNotice';
 import { serializeDocument } from '../domain/decors/decorDocument';
+import {attachProjectLibrary} from './attachProjectLibrary';
 
 interface EditorAccess {
   document():DecorDocument; selected():string|undefined;
@@ -26,6 +27,7 @@ export function attachDecorExtensions(host:HTMLElement,access:EditorAccess,signa
   const projects=createLocalStore('aya-concert-projects',validateDocument);
   const library=createLocalStore('aya-concert-library',validateStageAsset);
   const notice=createActionNotice(host,signal);
+  const namedProjects=attachProjectLibrary(host,access,signal);
   let members:Set<string>|undefined;
   const run=(task:()=>Promise<unknown>)=>{void task().catch(error=>access.message(error instanceof Error?error.message:String(error),true));};
   const on=(id:string,event:string,fn:()=>void)=>find(id).addEventListener(event,fn,{signal});
@@ -73,9 +75,10 @@ export function attachDecorExtensions(host:HTMLElement,access:EditorAccess,signa
   on('save','click',()=>{
     const button=find<HTMLButtonElement>('save');if(button.disabled)return;
     const snapshot=structuredClone(access.document());
+    const projectName=find<HTMLInputElement>('project-name').value;
     button.disabled=true;button.textContent='Enregistrement…';
     notice.show('Enregistrement en cours','Conservation du projet dans ce navigateur…');
-    void projects.put('current',snapshot).then(()=>{
+    void projects.put('current',snapshot).then(()=>namedProjects.save(snapshot,projectName)).then(()=>{
       if(signal.aborted)return;
       access.message('Projet et textures enregistrés sur cet ordinateur.');
       notice.show('✓ Projet enregistré',
@@ -94,7 +97,8 @@ export function attachDecorExtensions(host:HTMLElement,access:EditorAccess,signa
     try{
       if(file.size>MAX_ASSET_BYTES)throw new Error('Fichier trop volumineux (8 Mo maximum).');
       const text=await file.text();
-      if((JSON.parse(text) as {format?:string}).format==='wam-stage'){
+      if((JSON.parse(text) as {format?:string}).format==='aya-concert-project'){await namedProjects.importText(text);}
+      else if((JSON.parse(text) as {format?:string}).format==='wam-stage'){
         const asset=parseStageAsset(text);for(const t of asset.content.textures??[])await decodeTexture(t.dataUrl);applyAsset(asset);
       }else{const next=parseDocument(text);for(const t of next.textures??[])await decodeTexture(t.dataUrl);access.update(next,'Projet importé.');}
     }finally{input.value='';}

@@ -1,7 +1,9 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import type {} from './fixtures/assetDiagnostics';
-import {parseDocument} from '../../src/domain/decors/decorDocument';
+import {parseDocument,createPreset,newObject} from '../../src/domain/decors/decorDocument';
+import {createProjectDocument,parseProjectDocument} from '../../packages/stage-kit/src/projectDocument';
+import {defaultLight} from '../../packages/stage-kit/src/domain/decors/lightDefinition';
 import type {} from './fixtures/concertDiagnostics';
 import {clickPanel} from './panelProjection';
 import type {} from './fixtures/vr-runtime';
@@ -31,6 +33,37 @@ test('quatre lumières réelles, curseurs en direct, annulation et export rechar
  await page.reload();await expect(page.locator('#decor-status')).toContainText('Prêt',{timeout:90000});
  await page.locator('#import').setInputFiles(path!);await page.locator('#objects').selectOption('lamp-0');
  await expect(page.locator('#light-angle')).toHaveValue('40');expect((await lamp())!.intensity).toBe(1.7);expect(errors).toEqual([]);
+});
+
+test('projet complet nommé : trois escaliers, quatre écrans, texture, public et lumières après rechargement',async({page},info)=>{
+ const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.goto('/decors.html');await expect(page.locator('#decor-status')).toContainText('Prêt',{timeout:90000});
+ const document=createPreset('festival');document.objects.push(newObject('screen','extra-screen'));
+ for(let i=0;i<3;i++){const stairs=newObject('stairs','stairs-'+i);stairs.position=[(i-1)*4,0,1];document.objects.push(stairs);}
+ document.audience={layout:'semicircle',count:24,radius:20,spacing:1.6,color:'#445b78'};
+ document.environment={mode:'night',ground:'garden',quality:'performance',brightness:1.2};
+ document.objects.find(object=>object.kind==='lamp')!.light={...defaultLight,type:'point',range:18};
+ const image=await page.evaluate(()=>{const canvas=window.document.createElement('canvas');canvas.width=2;canvas.height=2;const context=canvas.getContext('2d')!;context.fillStyle='#ff6600';context.fillRect(0,0,2,2);return canvas.toDataURL();});
+ document.textures=[{id:'floor-image',name:'Texture démo',dataUrl:image,width:2,height:2}];document.floorTextureId='floor-image';
+ const project=createProjectDocument(document,'Répétition complète');
+ await page.locator('.project-panel summary').click();
+ await page.locator('#load-project-file').setInputFiles({name:'repetition.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+ await expect(page.locator('#project-name')).toHaveValue(project.name);await expect(page.locator('#objects option')).toHaveCount(10);
+ await page.locator('#save').click();await expect(page.locator('#action-notice')).toContainText('Projet enregistré');await page.locator('#action-notice').getByRole('button',{name:'Fermer',exact:true}).click();
+ const capture=async()=>{const download=page.waitForEvent('download');await page.locator('#download-project').click();return parseProjectDocument(await readFile((await(await download).path())!,'utf8'));};
+ expect((await capture()).document).toEqual(document);
+ await page.locator('#preset').selectOption('compact');await page.reload();await expect(page.locator('#decor-status')).toContainText('Prêt',{timeout:90000});
+ await page.locator('.project-panel summary').click();await page.locator('#project-list').selectOption('répétition complète');await page.locator('#load-project').click();
+ await expect(page.locator('#objects option')).toHaveCount(10);expect((await capture()).document).toEqual(document);
+ await page.locator('#load-project-file').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{"format":"aya-concert-project","version":99}')});
+ await expect(page.locator('#project-status')).toContainText('invalide');await expect(page.locator('#objects option')).toHaveCount(10);
+ await page.screenshot({path:info.outputPath('projet-complet-restaure.png')});expect(errors).toEqual([]);
+ const exported=project;const viewer=await page.context().newPage();await viewer.goto('/stage-viewer.html');
+ await viewer.locator('#file').setInputFiles({name:'repetition.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(exported))});
+ await expect(viewer.locator('#status')).toContainText('Répétition complète',{timeout:90000});await viewer.close();
+ const director=await page.context().newPage();await director.goto('/index.html');await expect(director.locator('#status')).toContainText('Prêt',{timeout:90000});
+ await director.locator('#concert-file').setInputFiles({name:'repetition.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(exported))});
+ await expect(director.locator('#concert-workspace-status')).toContainText('Répétition complète');await expect(director.locator('#concert-screen-count')).toHaveText('4');await director.close();
 });
 
 test('saisir un décor en VR, se téléporter avec, le poser et conserver sa transformation',async({page},info)=>{

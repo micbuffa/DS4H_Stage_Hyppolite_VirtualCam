@@ -4,7 +4,7 @@ Mis à jour le 16 décembre 2026. Lire ce fichier, AGENTS.md et les spécificati
 
 ## Mandat actuel
 
-Aya demande de **ne pas toucher à WAM JAM Party pour le moment**. Son nouveau dépôt/branche avec Michel/Adam n’est pas confirmé. Le clone de Dorian présent à côté est une ancienne base ; ne pas le modifier par supposition. Les enceintes audio restent en suspens.
+Aya demande de **ne pas toucher à WAM JAM Party pour le moment**. Elle a depuis fourni le dépôt `WAM-Jam-Party/WAM-Jam-Party`, consulté en lecture seule : `main` au commit `e99117c`. La branche d’intégration reste à convenir. WAM utilise BabylonJS `^8.56.0`, contre `9.34.0` ici : compatibilité à vérifier avant tout branchement. Le clone de Dorian présent à côté est une ancienne base ; ne pas le modifier. Les enceintes audio restent en suspens. Voir `docs/decors/WAM_ANALYSE_LECTURE_SEULE.md`.
 
 Dernier retour du tuteur : priorité à sauver/charger une configuration complète, présenter le nombre de polygones/lampes et préparer une intégration incrémentale. Garder trois sorties vidéo. Préparer séparément la future régie distante ; ne pas implémenter son réseau ni les menus WAM maintenant. Ne pas développer un autre système de locomotion.
 
@@ -25,7 +25,7 @@ Dernier retour du tuteur : priorité à sauver/charger une configuration complè
 3. **Écrans physiques** `ee72bd2` : inventaire, affectation à une sortie, suivi des ajouts/suppressions, cas zéro écran, conservation des caméras/flux. Deux tests métier, cycle du runtime et un parcours Chrome réussis.
 4. **Manipulation dans l’atelier VR** : validée sur PC. Le parcours Chrome/IWER de saisie avec la main gauche, téléportation existante avec la droite, dépose, retour au bureau, annulation et export réussit ; 21 tests ciblés, TypeScript et lint réussissent. Aucun essai physique Quest n’a validé cette version.
 
-Étape active : T21, projets complets nommés. La sauvegarde rapide actuelle conserve déjà le document complet ; la bibliothèque nommée et son format portable sont à ajouter sans remplacer ce mécanisme. T22 ajoutera les compteurs. Le plan WAM/régie distante est `docs/decors/INTEGRATION_WAM_ET_REGIE_DISTANTE_SPEC.md` ; il décrit du travail futur, pas une intégration réalisée.
+T21 est validée : bibliothèque nommée et format portable `aya-concert-project` dans la bibliothèque partagée ; 14 tests ciblés, TypeScript/lint et parcours Chrome avec trois escaliers, quatre écrans, texture, public, lumières, rechargement, fichier invalide et lecture dans le visualiseur/régie. Les poses caméra ne sont pas encore exportées. Étape active T22 : compteurs de complexité. Le plan WAM/régie distante décrit du travail futur, pas une intégration réalisée.
 
 ## Priorités suivantes
 

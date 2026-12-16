@@ -1,5 +1,11 @@
 # Assets modulables — suivi du 16 décembre 2026
 
+## T21 : projets complets nommés — validé sur PC
+
+La rubrique « Mes projets complets » conserve plusieurs configurations sous leur nom, dans IndexedDB, et télécharge un fichier `aya-concert-project`. Le lecteur/validateur et la conversion vers le rendu sont dans la bibliothèque partagée. L’ancien JSON atelier reste accepté. Le public et tous les décors, textures, lumières, positions et ambiances sont conservés ; les réglages caméra ne sont pas encore exportés.
+
+Validation : 14 tests ciblés, TypeScript/lint et parcours Chrome avec trois escaliers, quatre écrans, texture PNG, public en demi-cercle, éclairages et jardin de nuit. La sauvegarde nommée est retrouvée après rechargement, un fichier corrompu est refusé sans perte et le même projet se charge dans le visualiseur autonome et la régie locale. Aucun fichier WAM n’a été modifié.
+
 Aya demande de poursuivre les éclairages, les écrans et la manipulation VR, sans toucher pour le moment à WAM JAM Party. Le dépôt/branche cible de WAM n’est pas confirmé. Les enceintes audio restent en suspens.
 
 ## T18 : éclairages réglables — validé sur PC

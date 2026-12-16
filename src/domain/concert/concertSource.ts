@@ -6,6 +6,7 @@ import { insertConcertAsset } from '../../../packages/stage-kit/src/assetComposi
 import { getStageLayout } from '../../../packages/stage-kit/src/domain/decors/stagePresets';
 import { MAX_ASSET_BYTES } from '../../../packages/stage-kit/src/domain/decors/textureDefinition';
 import { videoChannel } from '../../../packages/stage-kit/src/domain/decors/videoChannel';
+import {parseProjectDocument,projectToStageAsset} from '../../../packages/stage-kit/src/projectDocument';
 
 export function prepareConcertSource(value:StageAsset):StageAsset {
   const asset=validateStageAsset(value);let index=0;
@@ -20,6 +21,7 @@ export function sourceFromDocument(document:DecorDocument,name='Concert Aya',inc
 export function parseConcertSource(text:string):StageAsset {
   if(text.length>MAX_ASSET_BYTES)throw new Error('Fichier de concert trop volumineux.');
   const value=JSON.parse(text);
+  if(value?.format==='aya-concert-project')return projectToStageAsset(parseProjectDocument(text));
   return value?.format==='aya-decors'?sourceFromDocument(value):parseStageAsset(text);
 }
 /** A stage replaces the world; individual decors and assemblies augment it with new identifiers. */

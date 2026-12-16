@@ -1,4 +1,5 @@
 export * from './stageAsset';
+export * from './projectDocument';
 export * from './renderStageAsset';
 export * from './domain/decors/decorDocument';
 export * from './assetComposition';

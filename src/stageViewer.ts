@@ -3,6 +3,7 @@ import { Scene } from '@babylonjs/core/scene';
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { renderStageAsset, parseStageAsset,createConcertEnvironment,environmentOf } from '../packages/stage-kit/src';
+import {parseProjectDocument,projectToStageAsset} from '../packages/stage-kit/src/projectDocument';
 import { MAX_ASSET_BYTES } from '../packages/stage-kit/src/domain/decors/textureDefinition';
 
 const canvas=document.querySelector<HTMLCanvasElement>('#view')!;
@@ -13,7 +14,8 @@ const camera=new ArcRotateCamera('preview',-Math.PI/2-.15,1.2,48,new Vector3(0,4
 camera.attachControl(canvas,true);camera.wheelPrecision=12;
 let stage:ReturnType<typeof renderStageAsset>|undefined;
 async function load(text:string) {
-  const asset=parseStageAsset(text);
+  const format=(JSON.parse(text) as {format?:string}).format;
+  const asset=format==='aya-concert-project'||format==='aya-decors'?projectToStageAsset(parseProjectDocument(text)):parseStageAsset(text);
   const next=renderStageAsset(scene,asset,{lighting:false});stage?.dispose();stage=next;
   environment.update(environmentOf(asset.content.environment));
   const bounds=stage.root.getHierarchyBoundingVectors(),span=bounds.max.subtract(bounds.min);

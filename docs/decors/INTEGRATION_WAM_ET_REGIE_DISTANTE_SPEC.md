@@ -1,6 +1,6 @@
 # Plan d’intégration WAM et régie distante
 
-16 décembre 2026 — spécification, pas une intégration réalisée. Aya demande de ne pas modifier WAM pour le moment. Son dépôt et sa branche avec Michel/Adam restent à confirmer. Les deux applications doivent rester dans des dossiers et des dépôts séparés ; la bibliothèque et les fichiers exportés font le lien.
+16 décembre 2026 — spécification, pas une intégration réalisée. Aya demande de ne pas modifier WAM pour le moment. Elle a fourni le dépôt `WAM-Jam-Party/WAM-Jam-Party` ; la branche d’intégration reste à convenir. L’[analyse en lecture seule](WAM_ANALYSE_LECTURE_SEULE.md) identifie notamment la différence BabylonJS 8/9 et les points d’entrée du magasin. Les deux applications doivent rester dans des dossiers et des dépôts séparés ; la bibliothèque et les fichiers exportés font le lien.
 
 ## Priorité locale : projets complets et charge des modèles
 

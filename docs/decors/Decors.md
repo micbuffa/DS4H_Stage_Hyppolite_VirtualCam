@@ -193,11 +193,13 @@ Réutiliser les comportements BabylonJS et la navigation existante pour saisir, 
 
 Validation T20 : comportement SixDof BabylonJS sur les racines des décors, actif seulement en immersion ; téléportation conservée. Le hook public de sélection évite que la téléportation relâche l’objet porté. 21 tests ciblés de modèles/ressources, TypeScript, lint et parcours Chrome/IWER : saisie, déplacement, téléportation avec l’objet, dépose, retour au bureau, annulation/rétablissement et export. La stage reste fixe. Le nouvel essai du casque demeure requis.
 
-## T21 [CURRENT] - Sauver et charger des projets complets nommés
+## T21 [DONE] - Sauver et charger des projets complets nommés (validation PC)
 
 Priorité du dernier retour du tuteur : retrouver stage, accessoires, public, positions, textures, lumières et ambiance d’un projet. Réutiliser IndexedDB et les validateurs existants, conserver les anciens JSON et la sauvegarde rapide. Ajouter une bibliothèque de projets nommés et un fichier complet portable. Vérifier plusieurs configurations, rechargement du navigateur et rejet d’un projet corrompu sans perte.
 
-## T22 - Indicateurs de charge et préparation de l’intégration
+Validation T21 : format `aya-concert-project` dans la bibliothèque partagée, bibliothèque locale de projets nommés, ancien JSON toujours accepté. 14 tests ciblés, TypeScript/lint et parcours Chrome : trois escaliers, quatre écrans, public, vraie texture et nouveaux éclairages conservés après sauvegarde/rechargement ; fichier corrompu refusé ; même fichier chargé dans le visualiseur indépendant et la régie locale. Les poses des caméras de la régie ne font pas encore partie du format projet.
+
+## T22 [CURRENT] - Indicateurs de charge et préparation de l’intégration
 
 Afficher triangles, maillages visibles, lumières et poids des données, en tenant compte des instances. Distinguer ces indicateurs d’un pourcentage CPU/GPU ou d’une recette Quest. Maintenir HANDOFF.md et la spécification séparée INTEGRATION_WAM_ET_REGIE_DISTANTE_SPEC.md. WAM, caméras exportées et régie distante restent les étapes prévues dans cette spécification.
 
