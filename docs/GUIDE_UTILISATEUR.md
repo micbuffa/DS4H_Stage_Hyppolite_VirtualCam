@@ -99,9 +99,9 @@ Voir les [exigences et étapes](../CAMERAS_VIRTUELLES_SPEC.md), la [décision de
 
 ### Écrans d'un décor
 
-En haut de l'en-tête, la rangée **Atelier | Importer | VR** gère les décors : **Atelier** ouvre l'atelier de décors (vos caméras restent en place), **Importer** charge un décor enregistré en JSON, **VR** ouvre la même scène dans un casque. Survoler un bouton donne son état (nom du décor, état du casque) ; seule une erreur reste écrite sous les boutons.
+L'en-tête range ses boutons en deux groupes : **DÉCOR** (en vert) et **RÉGIE** (Effets de transition, Pupitre de régie, Aperçu caméra, Mouvements enregistrés). Dans le groupe DÉCOR, la rangée **Atelier | Importer | VR** gère les décors : **Atelier** ouvre l'atelier de décors (vos caméras restent en place), **Importer** charge un décor enregistré en JSON, **VR** ouvre la même scène dans un casque. Survoler un bouton donne son état (nom du décor, état du casque) ; seule une erreur reste écrite sous les boutons.
 
-Quand un décor est chargé (**Atelier** ou **Importer**), ses écrans montrent les sorties 1, 2 ou 3 de la régie, selon le canal choisi dans l'atelier. Ils ne créent pas de touche en plus : le pupitre garde **1**, **2**, **3**, et plusieurs écrans du décor peuvent montrer la même sortie. « Écrans du décor » dans l'en-tête liste ces écrans et leur sortie.
+Quand un décor est chargé (**Atelier** ou **Importer**), ses écrans montrent les sorties 1, 2 ou 3 de la régie, selon le canal choisi dans l'atelier. Ils ne créent pas de touche en plus : le pupitre garde **1**, **2**, **3**, et plusieurs écrans du décor peuvent montrer la même sortie. « ▸ Écrans du décor », sous la rangée du groupe DÉCOR, liste ces écrans et leur sortie.
 
 ### Écrans ajoutés par un autre code
 

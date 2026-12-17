@@ -11,7 +11,8 @@ test.use({ trace: 'off' });
 // Reproduce the real failure: a second optimizer changes its shader chunks while
 // a development page still holds URLs from the first optimizer generation.
 test('keeps development shaders available while a test server reoptimizes dependencies', async ({ browser }) => {
-  test.setTimeout(60000);
+  // Two cold servers (one with forced optimization) compile the whole application, decors included.
+  test.setTimeout(240000);
   const temporary = await mkdtemp(join(tmpdir(), 'virtual-cameras-cache-'));
   const devConfig = await resolveConfig({ mode: 'development' }, 'serve');
   const testConfig = await resolveConfig({ mode: 'e2e' }, 'serve');
@@ -37,11 +38,11 @@ test('keeps development shaders available while a test server reoptimizes depend
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(development.resolvedUrls!.local[0]);
-    await expect(page.getByRole('status')).toContainText('Prêt à explorer');
+    await expect(page.getByRole('status')).toContainText('Prêt à explorer', { timeout: 90_000 });
     expect(shaderUrls.size).toBeGreaterThanOrEqual(2);
     await companion.listen();
     await companionPage.goto(companion.resolvedUrls!.local[0]);
-    await expect(companionPage.getByRole('status')).toContainText('Prêt à explorer');
+    await expect(companionPage.getByRole('status')).toContainText('Prêt à explorer', { timeout: 90_000 });
     // Bypass the browser's immutable cache: the original URLs must still be served.
     for (const url of shaderUrls) {
       const response = await page.request.get(url, { headers: { 'Cache-Control': 'no-cache' } });
@@ -49,7 +50,7 @@ test('keeps development shaders available while a test server reoptimizes depend
       expect(response.headers()['content-type']).toContain('javascript');
     }
     await page.reload();
-    await expect(page.getByRole('status')).toContainText('Prêt à explorer');
+    await expect(page.getByRole('status')).toContainText('Prêt à explorer', { timeout: 90_000 });
     expect(errors).toEqual([]);
   } finally {
     await page.close();

@@ -6,7 +6,8 @@ test('renders WebGL2, orbits and resizes without console errors', async ({ page 
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
   await page.goto('/');
-  await expect(page.getByRole('status')).toContainText('Prêt à explorer');
+  // First page of the run: Vite compiles the whole application (decors included) before it is ready.
+  await expect(page.getByRole('status')).toContainText('Prêt à explorer', { timeout: 60_000 });
   await page.waitForLoadState('networkidle');
   const canvas = page.getByLabel('Vue 3D navigable du laboratoire');
   await expect(canvas).toBeVisible();

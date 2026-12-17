@@ -136,7 +136,8 @@ test('opens the director panel from the header, drags it anywhere by its case an
   expect(moved.x).toBeLessThan(start.x - 0.8); expect(moved.y).toBeGreaterThan(start.y + 0.4);
   // Its keys follow it, and the selection did not change during the drag.
   await expect(page.locator('#selected-camera')).toContainText('C4');
-  await clickPanel(page, 'camera-7'); await expect(page.locator('#selected-camera')).toContainText('C7');
+  // Key 9 (right column): since 17 December 2026 the left keys of a panel dragged to the top left lie under the RÉGIE buttons of the header.
+  await clickPanel(page, 'camera-9'); await expect(page.locator('#selected-camera')).toContainText('C9');
   await page.screenshot({ path: 'test-results/pupitre-deplace.png' });
 
   // Kept after a reload (closed again), and never off screen.

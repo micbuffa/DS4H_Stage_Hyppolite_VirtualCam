@@ -10,7 +10,7 @@ test('aligns the header buttons on the same edges, with equal sizes', async ({ p
   const editor = (await page.locator('#edit-concert').boundingBox())!;
   const importer = (await page.locator('.concert-import').boundingBox())!;
   const vr = (await page.locator('#enter-vr').boundingBox())!;
-  await page.screenshot({ path: 'test-results/entete-alignement.png', clip: { x: 0, y: 0, width: 420, height: 280 } });
+  await page.screenshot({ path: 'test-results/entete-alignement.png', clip: { x: 0, y: 0, width: 420, height: 440 } });
   for (const box of [subtitle, editor, gallery, panel]) expect(Math.abs(box.x - title.x)).toBeLessThan(1);
   expect(Math.abs(gallery.width - panel.width)).toBeLessThan(1);
   expect(Math.abs(gallery.height - panel.height)).toBeLessThan(1);
@@ -22,10 +22,19 @@ test('aligns the header buttons on the same edges, with equal sizes', async ({ p
   // No visible state sentence under the buttons; the file chooser is not shown.
   await expect(page.locator('#vr-status')).toHaveCSS('position', 'absolute');
   await expect(page.locator('#concert-file')).toHaveCSS('opacity', '0');
-  // Same spacing above the first row and between the rows.
-  expect(Math.abs((editor.y - (subtitle.y + subtitle.height)) - 12)).toBeLessThan(1.5);
-  const controls = [editor, gallery, panel];
-  for (let i=1;i<controls.length;i++) expect(Math.abs(controls[i].y - controls[i-1].y - controls[i-1].height - 8)).toBeLessThan(1);
+  // 17 December 2026: two groups, DÉCOR then RÉGIE, each under its short title; every control has the column
+  // width and the same height; 8 px inside a group, 14 px between the groups.
+  const decorTitle = (await page.locator('#decor-group-title').boundingBox())!;
+  const regieTitle = (await page.locator('#regie-group-title').boundingBox())!;
+  const screens = (await page.locator('#concert-screens').boundingBox())!;
+  expect(Math.abs((decorTitle.y - (subtitle.y + subtitle.height)) - 12)).toBeLessThan(1.5);
+  expect(Math.abs(editor.y - (decorTitle.y + decorTitle.height) - 8)).toBeLessThan(1);
+  expect(Math.abs(screens.x - title.x)).toBeLessThan(1);
+  expect(Math.abs(screens.width - panel.width)).toBeLessThan(1);
+  for (const box of [editor, screens, gallery]) expect(Math.abs(box.height - panel.height)).toBeLessThan(1);
+  expect(Math.abs(screens.y - (editor.y + editor.height) - 8)).toBeLessThan(1.5);
+  expect(Math.abs(regieTitle.y - (screens.y + screens.height) - 14)).toBeLessThan(1.5);
+  expect(Math.abs(gallery.y - (regieTitle.y + regieTitle.height) - 8)).toBeLessThan(1);
   expect(Math.abs((panel.y - (gallery.y + gallery.height)) - 8)).toBeLessThan(1);
   // Icons and labels start at the same place in both buttons.
   const starts = await page.evaluate(() => ['#transition-gallery-open', '#director-panel-open'].map((selector) => {

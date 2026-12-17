@@ -17,6 +17,17 @@ export function cameraLabelPosition(id: number) {
   } finally { scene.dispose(); engine.dispose(); }
 }
 
+/** Screen point (1280 × 720) of a world point seen from the starting observer view. */
+export function worldPosition(x: number, y: number, z: number) {
+  const engine = new NullEngine({ renderWidth: 1280, renderHeight: 720, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 4 });
+  const scene = new Scene(engine);
+  try {
+    const observer = new ArcRotateCamera('observer', observerView.alpha, observerView.beta, observerView.radius, Vector3.FromArray(observerView.target), scene);
+    const pixel = Vector3.Project(new Vector3(x, y, z), Matrix.Identity(), observer.getViewMatrix().multiply(observer.getProjectionMatrix()), observer.viewport.toGlobal(1280, 720));
+    return { x: pixel.x, y: pixel.y };
+  } finally { scene.dispose(); engine.dispose(); }
+}
+
 /** Project a point on the visible X handle, rather than depending on toolbar pixel heights. */
 export function decorHandlePosition(position: number[], width: number, height: number) {
   const engine=new NullEngine({renderWidth:width,renderHeight:height,textureSize:512,deterministicLockstep:false,lockstepMaxSteps:4});

@@ -331,8 +331,25 @@ aside[aria-label="État de la régie"] { max-width: 510px; font-size: 11px; bott
 #concert-workspace-status:not([data-state=error]),#vr-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* The header frame stays see-through: screen 1 and camera C2 remain visible behind it. */
 #director-app>header{background:none;border-color:transparent}
-#director-app>header .screen-inventory{margin:8px 0 0}
-#director-app>header .screen-inventory summary{padding:6px 10px}
+/* Header groups (17 December 2026): DÉCOR (green) and RÉGIE (blue/amber) are told apart by a short title and an
+   accent; every control has the column's width and the same height. Texts keep a shadow on light decors. */
+#director-app>header .eyebrow,#director-app>header h1,#director-app>header>p,.group-title{text-shadow:0 1px 2px #000d,0 0 10px #000a}
+#director-app>header h1{color:#f4f8fb}
+.header-actions{gap:14px}
+.header-group{display:grid;gap:8px}
+.group-title{font-size:10px;font-weight:700;letter-spacing:.16em;line-height:1}
+#director-app>header .eyebrow,#director-app>header>p:first-of-type,.group-title{display:block;width:max-content;padding:3px 7px;border-radius:4px;background:#101823cc}
+.decor-group .group-title{color:#8fe0b7}
+.regie-group .group-title{color:#9cc8dc}
+.decor-actions>.panel-open,.decor-actions>.concert-import{border-color:#3f9a72;background:#132a22}
+.decor-actions>.panel-open:hover,.decor-actions>.concert-import:hover{background:#1b3d30}
+.header-actions .panel-open,.header-actions .gallery-open,.decor-actions>.concert-import{min-height:36px}
+#director-app>header .screen-inventory{contain:inline-size;margin:0;font-size:13px;border-color:#3f9a72;background:#132a22}
+#director-app>header .screen-inventory>summary{display:flex;align-items:center;min-height:34px;padding:7px 12px;font-weight:500}
+#director-app>header .screen-inventory>summary::-webkit-details-marker{display:none}
+#director-app>header .screen-inventory>summary::before{content:'▸';margin-right:8px;transition:transform .15s}
+#director-app>header .screen-inventory[open]>summary::before{transform:rotate(90deg)}
 #concert-workspace-status[data-state=error]{color:#ffb1b1}
 #vr-help{max-width:620px;border:1px solid #627491;border-radius:12px;background:#101b2c;color:#edf3fa;padding:24px}
 #vr-help code{overflow-wrap:anywhere}#vr-help h2{color:#d4f4b3}#vr-help a{color:#addef3}
+#director-app>header #concert-screen-count{margin-left:.3em}

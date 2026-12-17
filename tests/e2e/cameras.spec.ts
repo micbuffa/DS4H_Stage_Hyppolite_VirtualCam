@@ -43,6 +43,8 @@ test('selects a 3D camera without orbiting, toggles framing aids and returns to 
 });
 
 test('renders nine distinct capture presets with editor helpers excluded', async ({ page }) => {
+  // Nine full page loads; references renewed on 17 December 2026 for the merged stage and band models.
+  test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
