@@ -59,6 +59,8 @@ for (const key of ['z', 'q', 's', 'd', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'Arr
 }
 
 test('zooms with wheel and small two-finger trackpad-style deltas, without scrolling the page', async ({ page }) => {
+  // Three loads of the full concert (decor storage read first since the 17 December 2026 merge).
+  test.setTimeout(120000);
   await page.goto('/');
   await expect(page.getByRole('status')).toContainText('Prêt à explorer');
   await page.waitForLoadState('networkidle');

@@ -1,5 +1,6 @@
 import { assertCameraId } from '../cameras/cameraDefinition';
 import type { CameraId } from '../cameras/cameraDefinition';
+import { screenLimits } from '../../../packages/stage-kit/src/domain/screens/screenDefinition';
 
 /**
  * Screen numbers: 1 = gauche, 2 = droite, 3 = centre in the built-in concert. Screens added by other code
@@ -7,7 +8,8 @@ import type { CameraId } from '../cameras/cameraDefinition';
  */
 export type ScreenId = number;
 export type RoutingTable = Record<ScreenId, CameraId | null>;
-export const screenLimits = Object.freeze({ max: 6, maxId: 99 });
+/** Shared with the stage kit, which validates screen definitions. */
+export { screenLimits };
 /** The three screens of the built-in concert. */
 export const defaultScreenIds: readonly ScreenId[] = Object.freeze([1, 2, 3]);
 export const emptyRouting = (ids: readonly ScreenId[] = defaultScreenIds): RoutingTable => Object.fromEntries(ids.map((id) => [id, null]));

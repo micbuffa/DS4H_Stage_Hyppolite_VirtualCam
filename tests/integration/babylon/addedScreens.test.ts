@@ -16,6 +16,8 @@ import { createDirectorPanel } from '../../../src/infrastructure/babylon/ui/crea
 import { directorPanelModel } from '../../../src/application/presentation/directorPanelModel';
 import { isFilmable, isProjectable } from '../../../src/domain/rendering/cameraFeed';
 import { screenKeys } from '../../../src/domain/direction/panelLayout';
+import { sourceFromDocument } from '../../../src/domain/concert/concertSource';
+import { createPreset } from '../../../packages/stage-kit/src/domain/decors/decorDocument';
 
 /** BabylonJS announces a new mesh on the next turn of the event loop (SetImmediate), then a frame checks its mark. */
 const frameLater = async (scene: { render(): void }) => { await new Promise((resolve) => setTimeout(resolve, 0)); scene.render(); };
@@ -23,7 +25,7 @@ const frameLater = async (scene: { render(): void }) => { await new Promise((res
 /** NullEngine: wiring and ownership only, never the image shown on the added screen. */
 function setup() {
   const engine = new NullEngine();
-  const { scene, screens } = createConcertScene(engine);
+  const concert = createConcertScene(engine), { scene, screens } = concert;
   const registry = new CameraRegistry(createCameraPresets());
   const cameras = createCaptureCameras(scene, registry);
   const renderer = createRoutingRenderer(scene, screens, cameras, {
@@ -34,7 +36,7 @@ function setup() {
   const announce = vi.fn();
   const added = attachAddedScreens({ scene, builtIn: screens.screens.map((screen) => screen.surface), renderer, director, announce });
   const dispose = () => { added.dispose(); director.dispose(); renderer.dispose(); cameras.dispose(); scene.dispose(); engine.dispose(); };
-  return { engine, scene, screens, registry, renderer, director, announce, added, dispose };
+  return { engine, concert, scene, screens, registry, renderer, director, announce, added, dispose };
 }
 
 it('detects a mesh marked after its creation, wires it for broadcast and shows the image of screen 1', async () => {
@@ -127,4 +129,23 @@ it('rebuilds the ÉCRANS CIBLES keys of the 3D panel when screens come and go, a
     panel.dispose();
     expect(scene.meshes).toEqual(baseline.meshes); expect(scene.textures).toEqual(baseline.textures); expect(scene.materials).toEqual(baseline.materials);
   } finally { panel.dispose(); scene.dispose(); engine.dispose(); }
+});
+
+it('leaves the screens of a loaded decor on the three programme outputs (no screen 4 to 6)', async () => {
+  const f = setup();
+  try {
+    await f.director.initialize();
+    f.concert.replaceSource(sourceFromDocument(createPreset('festival')));
+    await frameLater(f.scene); await frameLater(f.scene);
+    const physical = f.concert.roots.flatMap((root) => root.getChildMeshes()).filter((mesh) => mesh.metadata?.decorId && mesh.metadata.category === 'video-surface');
+    expect(physical.length).toBeGreaterThan(0);
+    expect(f.added.added()).toEqual([]);
+    expect(f.director.screenIds()).toEqual([1, 2, 3]);
+    expect(physical[0].material).toBe(f.screens.screens[0].surface.material);
+    // Another code's screen is still detected next to the decor.
+    const surface = CreatePlane('external-screen-surface', { width: 6.4, height: 3.6 }, f.scene);
+    surface.metadata = { category: 'video-surface' };
+    await frameLater(f.scene);
+    expect(f.added.added()).toEqual([4]);
+  } finally { f.dispose(); }
 });

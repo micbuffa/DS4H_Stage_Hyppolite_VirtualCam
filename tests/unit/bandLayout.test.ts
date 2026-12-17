@@ -36,13 +36,14 @@ describe('band descriptions and poses', () => {
     band[3] = { ...band[3], position: [5, 2.1, 14.1] };
     expect(() => validateBandLayout(band, stageLayout)).toThrow('plateau');
   });
-  it('computes world anchors with translation and yaw, preserving local coordinates', () => {
+  it('computes world anchors at human scale with translation and yaw, preserving local coordinates', () => {
     const musician = { ...createBandLayout(stageLayout)[0], position: [3, 2, 4] as const, yaw: Math.PI / 2 };
     const anchor = [1, 0.5, -2] as const;
     const world = worldAnchor(musician, anchor);
-    expect(world[0]).toBeCloseTo(1);
-    expect(world[1]).toBe(2.5);
-    expect(world[2]).toBeCloseTo(3);
+    expect(world[0]).toBeCloseTo(1.4);
+    expect(world[1]).toBe(2.4);
+    expect(world[2]).toBeCloseTo(3.2);
+    expect(worldAnchor(musician,[0,0,0])).toEqual(musician.position);
     expect(anchor).toEqual([1, 0.5, -2]);
   });
   it('provides lower seated anchors and fretboard hand placement', () => {

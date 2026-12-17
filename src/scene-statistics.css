@@ -1,0 +1,3 @@
+.scene-statistics{position:absolute;left:18px;right:18px;bottom:60px;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding:10px 14px;border:1px solid #53697e;border-radius:8px;background:#10202ce8;pointer-events:none;color:#b9cbda;font-size:10px}
+.scene-statistics span{display:flex;gap:5px;align-items:baseline}.scene-statistics strong{color:#d5f4b7;font-size:13px;font-variant-numeric:tabular-nums}
+.scene-statistics small{flex-basis:100%;font-size:9px;color:#aabed0}

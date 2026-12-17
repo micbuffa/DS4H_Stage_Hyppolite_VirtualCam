@@ -8,14 +8,22 @@
     <title>Caméras virtuelles · Laboratoire 3D</title>
   </head>
   <body>
-    <main>
+    <main id="director-app">
       <header><span class="eyebrow">DS4H · LABORATOIRE BABYLONJS</span><h1>Caméras virtuelles</h1><p>Concert virtuel · Régie 3D</p>
         <div class="header-actions">
+          <div class="decor-actions">
+            <button id="edit-concert" class="panel-open" type="button" disabled title="Atelier de décors : modifier le concert, vos caméras restent en place">Atelier</button>
+            <label class="concert-import" title="Importer un décor (fichier JSON)">Importer<input id="concert-file" type="file" accept=".json,application/json" disabled></label>
+            <button id="enter-vr" class="panel-open" type="button" disabled aria-describedby="vr-status">VR</button>
+          </div>
           <button id="transition-gallery-open" class="gallery-open" type="button" aria-controls="transition-gallery" aria-expanded="false" hidden><span class="gallery-open-icon" aria-hidden="true"></span><span>Effets de transition</span><span class="gallery-open-current" data-gallery="current">Aucun</span></button>
           <button id="director-panel-open" class="panel-open" type="button" aria-controls="renderCanvas" aria-expanded="false"><span class="panel-open-icon" aria-hidden="true"></span><span>Pupitre de régie</span></button>
           <button id="camera-preview-open" class="panel-open preview-open" type="button" aria-controls="camera-preview" aria-expanded="false"><span class="preview-open-icon" aria-hidden="true"></span><span>Aperçu caméra</span></button>
           <button id="movement-gallery-open" class="gallery-open movements-open" type="button" aria-controls="movement-gallery" aria-expanded="false" hidden><span class="movements-open-icon" aria-hidden="true"></span><span>Mouvements enregistrés</span><span class="movements-count" data-movements="count">0</span></button>
         </div>
+        <p id="concert-workspace-status" aria-live="polite"></p>
+        <details id="concert-screens" class="screen-inventory"><summary>Écrans du décor · <span id="concert-screen-count">0</span></summary><ul id="concert-screen-list"></ul><p id="concert-screen-status" aria-live="polite"></p></details>
+        <p id="vr-status" aria-live="polite">Recherche du casque VR…</p>
       </header>
       <dialog id="movement-gallery" class="transition-gallery movement-gallery" aria-labelledby="movement-gallery-title">
         <div class="gallery-head" title="Glisser pour déplacer · double-clic pour remettre en place">
@@ -28,6 +36,7 @@
         <button type="button" class="gallery-command" data-movements="stop" hidden>Arrêter l’enregistrement</button>
         <ul class="movement-grid" data-movements="rows"></ul>
       </dialog>
+      <dialog id="concert-editor-modal" aria-labelledby="concert-editor-title"><div class="concert-editor-head"><strong id="concert-editor-title">Atelier du concert · vos caméras restent en place</strong><form method="dialog"><button type="submit" aria-label="Fermer l’atelier">Fermer</button></form></div><div class="concert-editor-slot"></div></dialog>
       <section id="movement-prompt" class="movement-prompt" role="alertdialog" aria-labelledby="movement-question" hidden>
         <strong id="movement-question">Enregistrer le mouvement ?</strong>
         <p>Tous les déplacements, rotations et changements de FOV seront gardés.</p>
@@ -119,6 +128,7 @@
         <p>Choisir une caméra par son boîtier ou le panneau. La sélection seule conserve le direct.</p>
         <p>Cocher les écrans cibles puis DIFFUSER. ✓ = cible ; SÉLECTION = caméra choisie ; EN DIFFUSION = source à l’antenne.</p>
         <p>Un écran ajouté par un autre code (surface marquée « video-surface ») apparaît seul dans ÉCRANS CIBLES et les routes, avec l’image de l’écran 1 ; six écrans au plus.</p>
+        <p>ATELIER | IMPORTER | VR (en haut de l’en-tête) : modifier le décor, charger un décor JSON, voir la scène dans un casque. Les écrans d’un décor montrent les sorties 1, 2 ou 3 et n’ajoutent pas de touche ; ÉCRANS DU DÉCOR liste leur sortie.</p>
         <p>EFFETS DE TRANSITION (sous le titre) ouvre la galerie des effets, en haut à droite, sans bloquer le pupitre : une vignette animée par effet. Galerie ouverte, cliquer une caméra : chaque vignette rejoue l’effet avec les images fixes réelles de la source de l’écran (A) et de cette caméra (B). Cliquer un effet le choisit pour la caméra sélectionnée, cliquer de nouveau l’enlève ; aucun n’est choisi par défaut. Chaque caméra garde son effet, joué par DIFFUSER ; sans effet, elle passe à l’écran par une coupe directe. La galerie réunit aussi la durée, les réglages, la séquence, les points du trajet et ANNULER TRANSITION ; Échap ou × la ferme.</p>
         <p>La galerie propose treize effets, classés en Essentiels, Grilles, Graphiques et Trajet. Régler la durée (de 100 à 3 000 ms, hors Trajet) et la direction du volet. RÉGLAGES GRILLE ou RÉGLAGES EFFET ouvre les paramètres disponibles ; RETOUR EFFETS en revient. Le zoom transforme les images ; l’écran partagé conserve les deux cadrages complets avec des bandes. DIFFUSER lance l’effet ; ANNULER TRANSITION rétablit les sources précédentes.</p>
         <p>SPIRALE AÉRIENNE part d’une vue aérienne, fait un tour complet autour du chanteur en descendant, tient un plan large puis avance jusqu’à la caméra choisie. Durée de 4 000 à 10 000 ms, par pas de 500 ms. Tous les écrans cibles montrent la même vue. Un mouvement bloqué est refusé avec l’obstacle concerné.</p>

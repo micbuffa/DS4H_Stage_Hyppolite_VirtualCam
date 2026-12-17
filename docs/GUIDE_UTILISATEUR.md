@@ -97,6 +97,12 @@ Depuis T24, le bouton **Profil** du panneau latéral (« Profil : 720p » ou « 
 
 Voir les [exigences et étapes](../CAMERAS_VIRTUELLES_SPEC.md), la [décision de projection](decisions/0007-projection-et-camera-generale.md) et les rapports [T23](validation/T23.md) et [T24](validation/T24.md).
 
+### Écrans d'un décor
+
+En haut de l'en-tête, la rangée **Atelier | Importer | VR** gère les décors : **Atelier** ouvre l'atelier de décors (vos caméras restent en place), **Importer** charge un décor enregistré en JSON, **VR** ouvre la même scène dans un casque. Survoler un bouton donne son état (nom du décor, état du casque) ; seule une erreur reste écrite sous les boutons.
+
+Quand un décor est chargé (**Atelier** ou **Importer**), ses écrans montrent les sorties 1, 2 ou 3 de la régie, selon le canal choisi dans l'atelier. Ils ne créent pas de touche en plus : le pupitre garde **1**, **2**, **3**, et plusieurs écrans du décor peuvent montrer la même sortie. « Écrans du décor » dans l'en-tête liste ces écrans et leur sortie.
+
 ### Écrans ajoutés par un autre code
 
 L'application ne crée pas d'écran elle-même. Si un autre code ajoute un écran dans la scène (un maillage marqué `metadata.category = 'video-surface'`, avec un nom facultatif `screenName`), la régie le détecte tout de suite :

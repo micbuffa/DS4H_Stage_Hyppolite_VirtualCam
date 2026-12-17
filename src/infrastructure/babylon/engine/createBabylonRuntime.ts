@@ -9,7 +9,10 @@ import { createCameraPresets } from '../../../domain/cameras/cameraPresets';
 import { createCaptureCameras } from '../cameras/createCaptureCameras';
 import { attachCameraControls } from '../interaction/attachCameraControls';
 import { Engine } from '@babylonjs/core/Engines/engine';
-import type { RenderRuntime } from '../../../application/ports/renderRuntime';
+import type { ConcertRuntime } from '../../../application/ports/concertRuntime';
+import type { StageAsset } from '../../../../packages/stage-kit/src/stageAsset';
+import { combineConcertSource } from '../../../domain/concert/concertSource';
+import { createDecorVR } from '../xr/createDecorVR';
 import { watchSceneReadiness } from './watchSceneReadiness';
 import { createRoutingRenderer } from '../rendering/createRoutingRenderer';
 import { RoutingDirector } from '../../../application/commands/routingDirector';
@@ -80,6 +83,7 @@ export interface ProjectionMeasuresReport extends ProjectionMeasures {
 
 /** Receiver mode (T23): address of the local service started by `npm run receiver`. */
 export interface RuntimeOptions {
+  readonly concert?:StageAsset;
   readonly receiverService?: string;
   /** Side boards of the régie (off-air monitor, public image); absent from the application since 30 November 2026. */
   readonly sideBoards?: boolean;
@@ -87,13 +91,13 @@ export interface RuntimeOptions {
   readonly onDiagnostics?: (diagnostics: ProjectionDiagnostics) => void;
 }
 
-export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: AudienceOptions, options: RuntimeOptions = {}): RenderRuntime {
+export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: AudienceOptions, options: RuntimeOptions = {}): ConcertRuntime {
   const engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false });
   try {
     if (engine.webGLVersion < 2) throw new Error('WebGL2 est requis.');
     const sideBoards = options.sideBoards ?? false;
     // Without side boards the panel is shown over the view: the crowd also fills its former place.
-    const concert = createConcertScene(engine, { ...(audience ?? audienceDefaults), panelReserved: sideBoards });
+    const concert = createConcertScene(engine, { ...(audience ?? audienceDefaults), panelReserved: sideBoards },options.concert);
     const { scene, screens } = concert;
     const show = attachConcertShow(concert, () => !canvas.ownerDocument.hidden);
     const registry = new CameraRegistry(createCameraPresets());
@@ -106,7 +110,7 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
     const general = generalFraming();
     const generalView = createGeneralView(scene, projectionPose(general));
     const projectionPreview = createProjectionPreview(scene, panel.root);
-    const travelObstacles = createConcertTravelObstacles(undefined, undefined, sideBoards);
+    const travelObstacles = [...(concert.source?concert.obstacles:createConcertTravelObstacles(undefined, undefined, sideBoards))];
     if (!sideBoards) { monitor.root.setEnabled(false); projectionPreview.root.setEnabled(false); }
     const host = (canvas.ownerDocument.defaultView ?? globalThis) as unknown as Window;
     // Application layout (no side boards): the panel is a movable window over the view, opened from the header.
@@ -256,10 +260,46 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
     });
     const detachKeyboard = attachObserverKeyboard(scene.activeCamera as ArcRotateCamera, canvas, () => !editor.snapshot().dragging);
     const readiness = watchSceneReadiness(scene);
-    const render = () => scene.render();
+    let immersive=false,concertEditing=false;
+    const concertListeners=new Set<()=>void>();
+    const hiddenHelpers=new Map<import('@babylonjs/core/Meshes/abstractMesh').AbstractMesh,boolean>();
+    let panelEnabled=false;
+    const vr=createDecorVR(scene,concert.observer,canvas,readiness.ready,active=>{
+      immersive=active;
+      if(active){
+        panelEnabled=panel.root.isEnabled(false);panel.root.setEnabled(false);
+        for(const mesh of scene.meshes)if(mesh.metadata?.category==='camera-helper'){
+          hiddenHelpers.set(mesh,mesh.isVisible);mesh.isVisible=false;
+        }
+      }else{
+        panel.root.setEnabled(panelEnabled);
+        for(const [mesh,visible] of hiddenHelpers)if(!mesh.isDisposed())mesh.isVisible=visible;
+        hiddenHelpers.clear();
+      }
+    },{title:'CONCERT · RÉGIE',returnLabel:'Retour à la régie'});
+    vr.syncNavigation(concert.roots);
+    const render = () => {if(!concertEditing)scene.render();};
     let disposed = false;
     let started = false;
     return {
+      vr:vr.session,
+      currentConcert:()=>concert.source?structuredClone(concert.source):undefined,
+      concertRouting:()=>director.snapshot().routes,
+      subscribeConcert(listener){concertListeners.add(listener);const detach=director.subscribe(listener);return()=>{concertListeners.delete(listener);detach();};},
+      setConcert(value){
+        if(disposed||immersive)throw new Error('Quittez la VR avant de modifier le décor.');
+        if(director.snapshot().pending!==null)throw new Error('Attendez la fin de la transition.');
+        const next=combineConcertSource(concert.source,value,()=>crypto.randomUUID());
+        concert.replaceSource(next);
+        travelObstacles.splice(0,travelObstacles.length,...concert.obstacles);
+        vr.syncNavigation(concert.roots);
+        concertListeners.forEach(listener=>listener());
+        return structuredClone(next);
+      },
+      setConcertEditing(active){
+        if(active&&(immersive||director.snapshot().pending!==null||projectionActive(projection.snapshot().session)))throw new Error('Terminez la transition ou la projection et quittez la VR avant de modifier le décor.');
+        concertEditing=active;
+      },
       start() {
         if (disposed || started) return;
         started = true;
@@ -274,7 +314,9 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
       dispose() {
         if (disposed) return;
         disposed = true;
+        concertListeners.clear();
         readiness.dispose();
+        vr.session.dispose();
         engine.stopRenderLoop(render);
         helpButton?.removeEventListener('click', showHelp); detachHelpDismiss();
         detachPanelPicking(); detachPanelOverlay();
@@ -317,6 +359,7 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
         director.dispose();
         show.dispose();
         cameras.dispose();
+        concert.dispose();
         scene.activeCamera?.detachControl();
         scene.dispose();
         engine.dispose();

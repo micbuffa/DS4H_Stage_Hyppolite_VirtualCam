@@ -40,7 +40,8 @@ export function createConcertTravelObstacles(stage: StageDefinition = stageLayou
     obstacles.push(box(`side-${x}`, 'treillis latéral', [0.56, 0.56, depth + 0.12], [x, roofY, centerZ]));
   }
   for (const z of [front, back]) obstacles.push(box(`span-${z}`, 'treillis transversal', [width + 0.12, 0.56, 0.56], [0, roofY, z]));
-  for (let i = 0; i < 4; i++) obstacles.push(box(`step-${i}`, 'escalier', [2, height * (i + 1) / 4, 0.5], [-width / 2 + 2, height * (i + 1) / 8, front - 1.75 + i * 0.5]));
+  const accessZ = stage.shape === 'runway' ? -20 : front;
+  for (let i = 0; i < 4; i++) obstacles.push(box(`step-${i}`, 'escalier', [2, height * (i + 1) / 4, 0.5], [0, height * (i + 1) / 8, accessZ - 1.75 + i * 0.5]));
   for (const sign of [-1, 1]) {
     obstacles.push(box(`speakers-${sign}`, 'enceintes suspendues', [1.25, 3.45, 1.135], [sign * (width / 2 - 1), 7.2, front + 0.4825]));
     for (let i = 0; i < 2; i++) obstacles.push(box(`sub-${sign}-${i}`, 'caisson de basses', [1.6, 1, 1.4], [sign * (width / 2 - 0.9 - i * 1.7), 0.5, front - 0.9]));

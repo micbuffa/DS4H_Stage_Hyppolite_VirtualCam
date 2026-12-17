@@ -131,7 +131,7 @@ La caméra sélectionnée a un contour et le texte « SÉLECTION ». Les cibles 
 
 La régie est visible dans la vue principale ; elle n'apparaît dans aucune image de captation. Révision du 16 décembre 2026, à la demande de l'utilisateur : l'étiquette d'état en haut à droite (« WebGL2 · Prêt à explorer ») n'est plus affichée ; elle reste annoncée aux lecteurs d'écran et ne réapparaît qu'en cas d'erreur de démarrage ou de rendu. La zone de statut affiche les erreurs de commande sans fenêtre bloquante. L'aide 2D complémentaire reste discrète et ne remplace pas les boutons 3D.
 
-**En-tête de l'application (révisions du 29 novembre au 16 décembre 2026, à la demande de l'utilisateur).** Sous le titre, en haut à gauche, les boutons s'empilent dans cet ordre, alignés sur le titre et de même largeur : « Effets de transition » (avec l'effet de la caméra sélectionnée, « Aucun » sinon), « Pupitre de régie », « Aperçu caméra », puis « Mouvements enregistrés » (absent tant qu'aucun mouvement n'existe). Chacun ouvre et referme sa fenêtre. Les textes visibles restent courts ; les explications passent par les info-bulles.
+**En-tête de l'application (révisions du 29 novembre au 16 décembre 2026, à la demande de l'utilisateur).** Sous le titre, en haut à gauche, les boutons s'empilent dans cet ordre, alignés sur le titre et de même largeur : « Effets de transition » (avec l'effet de la caméra sélectionnée, « Aucun » sinon), « Pupitre de régie », « Aperçu caméra », puis « Mouvements enregistrés » (absent tant qu'aucun mouvement n'existe). Chacun ouvre et referme sa fenêtre. Les textes visibles restent courts ; les explications passent par les info-bulles. Révision du 17 décembre 2026 (fusion avec les décors d'Aya) : au-dessus de ces boutons, une rangée « Atelier | Importer | VR » occupe la largeur de la colonne (trois boutons égaux, écart 6 px). Le sélecteur de fichier natif n'est plus visible : tout le bouton « Importer » l'ouvre. Les phrases d'état du décor et de la VR passent dans les info-bulles (« Atelier de décors · nom du décor », état du casque sur « VR ») ; seule une erreur de décor reste écrite sous les boutons. Le volet repliable « Écrans du décor · n » suit la colonne. Le cadre sombre de la branche décors est rendu transparent. Avant cette révision, l'en-tête fusionné recouvrait la gauche de la scène (écran 1, caméra C2).
 
 ### 5.2 Règles de sélection et routage
 
@@ -146,6 +146,8 @@ La régie est visible dans la vue principale ; elle n'apparaît dans aucune imag
 - Une erreur technique de création d'un flux conserve les affectations précédentes et affiche un message. Au démarrage, un flux indisponible laisse les écrans « Sans signal » avec un état d'erreur explicite.
 
 **Écrans ajoutés par un autre code (ajout du 16 décembre 2026, à la demande de l'utilisateur).** L'application n'offre pas de commande pour ajouter un écran : un autre code, combiné au projet, peut en poser dans la scène. La régie les **détecte** et les branche d'elle-même, sans autre réglage.
+
+**Écrans du décor (révision du 17 décembre 2026, fusion avec les décors d'Aya).** Une surface `video-surface` qui porte aussi `theme: 'decors'` (écran plat ou cylindrique d'un décor d'Aya) n'est **pas** un écran ajouté : elle suit son canal vidéo (`videoChannel` 1, 2 ou 3 ; 0 = décoratif) et montre la sortie correspondante, transitions comprises. Le pupitre garde alors les écrans 1, 2, 3 (consigne du tuteur : « garder trois sorties vidéo »). Les écrans posés par un autre code restent détectés à côté d'un décor (six écrans au plus). Voir la [décision 0010](docs/decisions/0010-ecrans-du-decor-et-ecrans-ajoutes.md).
 
 - **Contrat** : un maillage de la scène est un écran du concert dès que ses métadonnées portent `category: 'video-surface'`, comme les trois écrans d'origine. `screenName` (facultatif) donne le nom affiché sous son numéro sur le pupitre ; `screenId` (facultatif) demande un numéro, accordé s'il est libre, sinon l'écran prend le plus petit numéro libre (4, puis 5…). La marque peut être posée juste après la création du maillage : elle est cherchée pendant 300 images. Les cadres et supports à filmer portent `category: 'concert'`.
 - **Branchement** : la surface reçoit un matériau non éclairé de la régie (le sien lui est rendu si l'écran est oublié alors que le maillage existe encore). L'écran montre aussitôt l'image du premier écran à l'antenne (coupe), ou l'attend si un passage est en cours. Il entre dans la table de routage, DIFFUSER, TOUS LES ÉCRANS, les effets 2D, le trajet virtuel, la spirale, la séquence (ajouté à la fin de l'ordre choisi ; ORDRE DES ÉCRANS propose les rotations dans les deux sens), le test hors direct et la projection générale. Il n'est filmé par aucune caméra de captation (pas de boucle).
@@ -675,9 +677,17 @@ La phase projection est terminée quand T19…T24 et la recette T25 sont validé
 
 ## 10. Extensions possibles après le socle
 
+### T26 [DONE] — Réunir l’atelier de décors et la régie (validation PC, 15 décembre 2026)
+
+Extension explicitement demandée par Aya : utiliser ses décors dans la régie de Hyppolite et afficher les captations sur ses écrans. La géométrie commune est remplaçable sans recréer les caméras ; les écrans plats/cylindriques empruntent les trois sorties vidéo et leurs transitions, sans nouvelle captation ni récursion. L’atelier intégré modifie ce même concert ; le décor est conservé localement et le bouton VR affiche la même scène. Critères vérifiés par 824 tests unitaires/intégration, trois nouveaux parcours de fusion et les régressions/browser/build détaillées dans [le rapport](docs/validation/AYA_REGIE_FUSION.md). La recette matérielle T25 reste courante et ouverte ; cette étape ne valide pas le nouveau dépôt WAM ni la cadence du Quest.
+
 Les transitions, le moniteur de prévisualisation et les trajets entre cadrages sont implémentés à T12…T18. La caméra générale et la projection sont planifiées à T19…T24 ; leur recette et celle des transitions terminent le plan à T25. Ces fonctions ne figurent plus parmi les idées sans tâche.
 
 Restent facultatifs : sauvegarder/restaurer les poses et affectations dans un format versionné ; travelling permanent et suivi d'un musicien ; assets GLB détaillés ; son et synchronisation musicale ; enregistrement ; profils de qualité supplémentaires ; détection automatique de raccords ou recherche générale de chemins. Chacune de ces extensions nécessitera sa propre tâche, ses critères et ses tests avant implémentation.
+
+### T27 [DONE] — Combiner la régie complète et les décors d'Aya (17 décembre 2026)
+
+Demande de Hyppolite : réunir toutes les fonctions de `hippolyte_branch_virtual_cam` (galeries, aperçu caméra, mouvements enregistrés, cercle ORBITE / HAUTEUR, écrans ajoutés…) avec `aya-scene-et-decore` (atelier de décors, import JSON, VR, projets sauvegardés, inventaire des écrans du décor, lumières). La fusion est faite sur la branche locale `integration-regie-decors` ; les deux branches d'origine restent intactes. Critères : les deux suites unitaires/intégration passent ensemble ; un décor chargé ne crée aucun écran 4 à 6 et ses écrans empruntent les sorties 1 à 3 ; un écran posé par un autre code reste détecté ; l'en-tête garde tous les boutons des deux branches. Règle des écrans : [décision 0010](docs/decisions/0010-ecrans-du-decor-et-ecrans-ajoutes.md). Les limites `screenLimits` (6 écrans, numéros 1 à 99) sont désormais définies dans `packages/stage-kit` et réexportées par la régie.
 
 ## 11. État actuel de l'application (au 17 décembre 2026)
 
@@ -700,10 +710,13 @@ Cette section décrit **uniquement le comportement en vigueur**, écran par écr
 
 Sous « DS4H · LABORATOIRE BABYLONJS », « Caméras virtuelles » et « Concert virtuel · Régie 3D », une colonne de boutons de même largeur :
 
+0. Rangée des décors (trois boutons égaux) : « Atelier » (ouvre l'atelier de décors dans une fenêtre ; info-bulle « Atelier de décors · » suivi du nom du décor ou de l'état), « Importer » (choisit un fichier JSON de décor) et « VR » (« ◉ VR » quand un casque est prêt, « Quitter la VR » pendant l'immersion ; info-bulle = état du casque). Ces trois boutons restent inactifs tant que la scène n'est pas prête.
 1. « Effets de transition » + pastille de l'effet de la caméra sélectionnée (« Aucun ») : ouvre/ferme la galerie des effets (11.6).
 2. « Pupitre de régie » : affiche/masque le pupitre (11.4) ; surligné quand il est affiché.
 3. « Aperçu caméra » : ouvre/ferme l'aperçu (11.7).
 4. « Mouvements enregistrés » + compteur (ou « REC » pendant un enregistrement) : présent seulement s'il existe un mouvement ou un enregistrement ; ouvre/ferme la galerie (11.8).
+
+Sous la colonne : un message d'erreur de décor s'il y en a un (rouge), puis le volet repliable « Écrans du décor · n » (liste des écrans du décor et de leur sortie, voir 11.11). Les phrases d'état non erronées ne sont pas affichées : elles restent lisibles par un lecteur d'écran et dans les info-bulles.
 
 ### 11.4 Pupitre de régie
 
@@ -749,7 +762,7 @@ Visible seulement pendant la projection, à droite au-dessus du pupitre. Curseur
 
 ### 11.11 Écrans
 
-Trois écrans (1 gauche, 2 droite, 3 centre) au lancement ; un autre code peut en ajouter jusqu'à six (surface `video-surface`), aussitôt branchés, montrés sur le pupitre et utilisables partout (section 5.2).
+Trois écrans (1 gauche, 2 droite, 3 centre) au lancement ; un autre code peut en ajouter jusqu'à six (surface `video-surface`), aussitôt branchés, montrés sur le pupitre et utilisables partout (section 5.2). Quand un décor d'Aya est chargé, les trois écrans de démonstration sont masqués ; chaque écran du décor montre la sortie 1, 2 ou 3 de son canal, sans devenir un écran de plus (décision 0010). L'inventaire « Écrans du décor » de l'en-tête liste ces surfaces et leur sortie.
 
 ## 12. Annexe — Constantes d'interface (au 17 décembre 2026)
 
@@ -777,7 +790,7 @@ Valeurs exactes de l'application, pour une reproduction fidèle. Les unités du 
 
 | Élément | Valeur |
 | --- | --- |
-| En-tête | haut 30 px, gauche 32 px ; titre `clamp(24px, 3vw, 38px)` ; colonne de boutons, écart 8 px, marge haute 12 px ; boutons 13 px, marge interne 7 × 12 px, icône 26 × 15 px |
+| En-tête | haut 30 px, gauche 32 px ; titre `clamp(24px, 3vw, 38px)` ; colonne de boutons, écart 8 px, marge haute 12 px ; boutons 13 px, marge interne 7 × 12 px, icône 26 × 15 px ; rangée Atelier / Importer / VR : grille de 3 colonnes égales, écart 6 px, marge interne 7 × 6 px, texte centré ; l'en-tête garde la marge interne de 16 px et la largeur au plus 390 px de la branche décors, mais **sans fond ni bord** (transparent) : l'écran 1 et la caméra C2 restent visibles derrière |
 | Panneau d'état | bas 16 px, gauche 32 px, largeur max. 510 px, police 11 px |
 | Aide | haut 155 px, gauche 32 px, largeur max. 420 px, z-index 3 |
 | Pupitre superposé | 41 % de la hauteur de la vue, centre par défaut (0,54 ; −0,55) en coordonnées normalisées de la vue, à 2 m de l'observateur |
@@ -820,7 +833,7 @@ Valeurs exactes de l'application, pour une reproduction fidèle. Les unités du 
 
 ### 12.5 Mémoire du navigateur (`localStorage`)
 
-`virtual-concert-director-panel` (place du pupitre), `virtual-concert-state-panel`, `virtual-concert-camera-preview`, `virtual-concert-movement-gallery`, `virtual-concert-projection-recorder`, `virtual-concert-projection-framing` (places des fenêtres), `virtual-concert-movements` (mouvements enregistrés, format versionné).
+`virtual-concert-director-panel` (place du pupitre), `virtual-concert-state-panel`, `virtual-concert-camera-preview`, `virtual-concert-movement-gallery`, `virtual-concert-projection-recorder`, `virtual-concert-projection-framing` (places des fenêtres), `virtual-concert-movements` (mouvements enregistrés, format versionné). Le décor courant et les projets d'Aya sont conservés dans IndexedDB (voir `docs/decors/ATELIER_ET_REGIE.md`), pas dans `localStorage`.
 
 ### 12.6 Effets : ordre, noms et info-bulles
 

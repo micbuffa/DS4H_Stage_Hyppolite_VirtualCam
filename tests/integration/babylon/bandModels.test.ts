@@ -28,6 +28,11 @@ it('builds four independently owned performers and correctly parented instrument
         foot.computeWorldMatrix(true);
         expect(foot.getBoundingInfo().boundingBox.minimumWorld.y).toBeCloseTo(musician.definition.position[1], 5);
       }
+      const visible = musician.root.getChildMeshes().filter(mesh=>mesh.visibility>0);
+      visible.forEach(mesh=>mesh.computeWorldMatrix(true));
+      const height = Math.max(...visible.map(mesh=>mesh.getBoundingInfo().boundingBox.maximumWorld.y))-musician.definition.position[1];
+      expect(height).toBeLessThan(1.85);
+      if(musician.definition.role!=='drummer')expect(height).toBeGreaterThan(1.7);
     }
     const names = scene.meshes.map((mesh) => mesh.name);
     expect(new Set(names).size).toBe(names.length);
@@ -42,7 +47,7 @@ it('builds four independently owned performers and correctly parented instrument
     guitar.dispose(); guitar.dispose();
     expect(guitar.root.isDisposed()).toBe(true);
     expect(bass.root.getChildMeshes()).toHaveLength(bassMeshCount);
-    expect(bass.root.getChildMeshes().every((mesh) => mesh.material !== null && scene.materials.includes(mesh.material))).toBe(true);
+    expect(bass.root.getChildMeshes().filter(mesh=>!mesh.metadata?.xrNavigationHelper).every((mesh) => mesh.material !== null && scene.materials.includes(mesh.material))).toBe(true);
     band.dispose(); band.dispose();
     expect(scene.meshes).toHaveLength(0);
     expect(scene.transformNodes).toHaveLength(0);

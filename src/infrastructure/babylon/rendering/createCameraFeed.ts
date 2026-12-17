@@ -34,6 +34,7 @@ export function createCameraFeed(scene: Scene, camera: Camera, size: FeedSize = 
   // full material preparation of every pass (T25 profile: ~65 % of the régie CPU). Compare first, rebuild
   // only when the filtered list really changed (metadata may be set after a mesh is created).
   const updateMeshes = () => {
+    if(!texture.clearColor.equals(scene.clearColor))texture.clearColor.copyFrom(scene.clearColor);
     let index = 0;
     for (const mesh of scene.meshes) {
       if (!include(mesh.metadata)) continue;

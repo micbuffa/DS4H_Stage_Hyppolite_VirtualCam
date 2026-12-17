@@ -2,6 +2,8 @@
 
 Laboratoire pédagogique BabylonJS : positionner neuf caméras virtuelles et réaliser la retransmission d'un concert sur trois écrans 3D.
 
+**15 décembre 2026 : atelier Aya + régie Hyppolite réunis.** Depuis l’atelier, **Régie sur ce décor** ouvre les caméras sur votre création. Les écrans plats et cylindriques affichent les sorties vidéo et leurs transitions. **Atelier de décors** permet de modifier le concert sans perdre les caméras. Voir [le guide](docs/decors/ATELIER_ET_REGIE.md) et [les tests et captures](docs/validation/AYA_REGIE_FUSION.md). La VR émulée est vérifiée ; le nouvel essai sur casque réel reste à effectuer.
+
 ## État du projet
 
 Au 15 novembre 2026, T00 à T18 sont validées selon leurs comptes rendus. La [spécification version 2.3](CAMERAS_VIRTUELLES_SPEC.md) décrit la phase transitions. **Les onze passages 2D, le trajet virtuel avec trois points éditables, le moniteur, le test hors direct et les séquences multiécrans sont disponibles.** Voir les recettes [T17](docs/validation/T17.md) et [T18](docs/validation/T18.md). Mise à jour du 19 novembre 2026 : T19 est désormais la prochaine étape de contrats de caméra générale et projection, non commencée. T20 à T24 planifient le rendu propre, le cadrage confortable, la sortie écran externe, le récepteur réseau local et la robustesse. La recette globale et les mesures matérielles auparavant prévues à T19 sont regroupées en dernière tâche T25. Mise à jour du 20 novembre 2026 : T19 à T23 sont terminées. La caméra générale, son aperçu et son cadrage sont disponibles, ainsi que la projection vers un écran externe, une fenêtre locale ou un appareil du réseau local (voir [T23](docs/validation/T23.md)). T24 ajoute le choix du profil de projection (standard ou réduit), des interruptions explicites avec reprise sur image valide (onglet masqué, perte du contexte graphique) et les mesures pour la recette (voir [T24](docs/validation/T24.md)). T25, recette finale sur matériel réel, est l'étape active.
@@ -110,3 +112,41 @@ Lire ces documents avant de poursuivre l'implémentation.
 ## En cas d'erreur de chargement d'un shader
 
 Après une mise à jour de l'outillage, recharger une fois la page (⌘⇧R sur Mac) pour abandonner les anciens modules déjà chargés dans l'onglet. Le statut « Prêt à explorer » attend désormais la préparation du rendu ; une erreur de chargement affiche un message explicite. Le correctif et ses tests sont décrits dans [la décision 0001](docs/decisions/0001-vite-cache-et-preparation-du-rendu.md).
+
+## Volet décors - préparation documentaire
+
+Les documents du futur éditeur de décors sont regroupés dans [docs/decors/](docs/decors/Decors.md) : [spécification](docs/decors/Decors.md), [instructions IA](docs/decors/AGENTS.md), [architecture proposée](docs/decors/ACHITECTURE.md) et [bonnes pratiques BabylonJS](docs/decors/BABYLONJS_BONNES_PRATIQUES.md). Leurs tâches sont distinctes de celles du laboratoire ; aucun code ni statut de validation existant n’est modifié par cet ajout.
+
+## Atelier de décors - prototype Aya
+Après démarrage du serveur Vite, ouvrir /decors.html. « Régie sur ce décor » ouvre la réalisation de Hyppolite dans le même concert ; depuis la régie, « Atelier de décors » permet de revenir modifier le décor sans perdre les caméras et les flux.
+Configurations, catalogue, gizmos, valeurs numériques, couleurs, spots RGB, public statique, sauvegarde locale explicite et export/import du JSON du prototype.
+L’ancienne intégration desktop dans la base de Dorian est documentée séparément. La cible officielle `WAM-Jam-Party/WAM-Jam-Party` est analysée en lecture seule : aucune nouvelle intégration ni performance casque n’est déclarée validée.
+Voir [le parcours de démonstration](docs/decors/POINT_PROF.md), [l’étude](docs/decors/ETUDE_EXISTANT.md) et [la décision 0005](docs/decisions/0005-atelier-decors-experimental.md).
+Tests dédiés : npx playwright test --config playwright.decors.config.ts (Google Chrome installé requis).
+
+## Dossier de présentation d’Aya
+Le prototype, les tests et le dossier illustré sont rassemblés sur la branche aya-scene-et-decore.
+- [Rapport illustré](docs/presentation-aya/Rapport_Aya_Decors_Concert_Virtuel.pdf)
+- [Synthèse de deux pages](docs/presentation-aya/Synthese_avancement_Aya_2pages.pdf)
+- [Démonstration guidée hors ligne](docs/presentation-aya/Demonstration_guidee_Aya.html) : télécharger le fichier HTML puis l’ouvrir dans un navigateur.
+- [Instructions de lancement](docs/presentation-aya/LIRE_AVANT_LA_PRESENTATION.md)
+- [Trame orale](docs/presentation-aya/Trame_orale_Aya.md)
+
+Pour manipuler les décors : npm ci, npm run dev, puis ouvrir /decors.html à l’adresse indiquée par Vite.
+Le dossier de présentation contient également une version construite et un lanceur local nécessitant Node.js.
+La publication des fichiers sur GitHub ne déploie pas automatiquement une application web.
+Les rapports constituent un état d’avancement daté : leur mention du blocage Git décrit la situation avant cette publication.
+
+## Décors créatifs et compositions (13 décembre 2026)
+
+Six modèles de plateau, seize types de décor et trois assemblages prêts à poser sont disponibles dans l’atelier. L’export permet de choisir le stage complet, un décor isolé, des éléments cochés, les éclairages ou le public. Les modèles et projets avec textures se conservent dans la bibliothèque locale IndexedDB. Le public se dispose en rangées, demi-cercle ou foule organique.
+
+Le contrat partagé `wam-stage` v2 et les essais historiques dans la base de Dorian sont documentés dans [INTEGRATION_WAM.md](docs/decors/INTEGRATION_WAM.md). La version v1 reste lisible. Le panneau d’import, les sauvegardes et le catalogue décrits dans ce rapport concernent cette ancienne base, pas le nouveau dépôt officiel.
+
+## Projets complets et assets modulables (16 décembre 2026)
+
+« Mes projets complets » sauvegarde plusieurs configurations nommées et télécharge un JSON `aya-concert-project` : stage, décors, public, positions, textures, lumières et ambiance. Le même lecteur partagé alimente le visualiseur et la régie locale. Les poses caméra ne sont pas encore incluses dans cet export.
+
+Les lumières sont réglables par type, couleur, intensité, taille et paramètres du faisceau. L’inventaire des écrans plats/cylindriques suit les ajouts, suppressions et affectations aux trois sorties de Hyppolite. L’atelier VR utilise la saisie BabylonJS et la téléportation existante. Les compteurs affichent triangles, maillages, lumières actives, textures et poids du JSON ; ils ne mesurent pas la cadence du casque.
+
+Validation PC : 844 tests unitaires/intégration et 15 parcours navigateur ciblés, TypeScript, ESLint et build réussis. Voir le [rapport avec captures](docs/validation/AYA_ASSETS_MODULABLES.md), la [passation](HANDOFF.md) et le [plan WAM/régie distante](docs/decors/INTEGRATION_WAM_ET_REGIE_DISTANTE_SPEC.md). La branche WAM reste à convenir, les enceintes audio sont en suspens et la recette Quest reste ouverte. La préparation du site compilé ne signifie pas que les derniers commits ont été poussés ; vérifier l’état de publication dans HANDOFF.md.

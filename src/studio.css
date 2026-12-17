@@ -1,0 +1,26 @@
+.ambience-switch{display:flex;gap:4px;padding:5px;border:1px solid #395169;border-radius:12px;background:#152235}
+.ambience-switch button{border:0;background:transparent;color:#c5d6e8;padding:9px 13px;font-weight:600;white-space:nowrap}
+.ambience-switch [aria-pressed=true]{background:#e2f5d0;color:#173c36;box-shadow:0 2px 8px #0003}
+[data-environment=sunset] .ambience-switch [aria-pressed=true]{background:#ffd4a7;color:#4e2946}
+[data-environment=night] .ambience-switch [aria-pressed=true]{background:#c9caff;color:#292953}
+.environment-panel{margin:18px 0;padding:14px 0;border-bottom:1px solid #35485b}
+#brightness-label{float:right;color:#c6e8b3;font-size:11px}
+.scene-tag{background:#102139d9;border:1px solid #94b5ca44;border-radius:9px;padding:10px 12px;color:#e1f4ff}
+.scene-tag span{color:#b4d4e4}
+.viewport-actions{display:flex;gap:8px;align-items:center}
+#enter-vr{min-width:85px;min-height:44px;font-size:14px}
+#vr-status{margin:0;padding:8px 13px;color:#bed1e4;font-size:12px;background:#152235;border-bottom:1px solid #35485b}
+[data-vr=active] #vr-status{color:#d4f4b3}
+[data-vr=error] #vr-status{color:#ffb6bd}
+#action-notice{position:fixed;z-index:1000;right:22px;top:104px;width:min(460px,calc(100vw - 32px));padding:20px;background:#152b2a;color:#ecfff1;border:1px solid #97cba2;border-radius:12px;box-shadow:0 12px 45px #0008;font-size:14px;line-height:1.55}
+#action-notice[hidden]{display:none}
+#action-notice[data-state=error]{background:#3a2128;border-color:#ef9caa}
+#action-notice strong{font-size:18px}#action-notice p{margin:10px 0 15px}
+.notice-actions{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.notice-actions button{background:#d4f4b3;color:#19392e;font-weight:600}
+#vr-help{max-width:620px;width:calc(100vw - 32px);max-height:85vh;overflow:auto;background:#152235;color:#ecf3ff;border:1px solid #6f8dab;border-radius:15px;padding:26px;font-size:15px;line-height:1.6}
+#vr-help::backdrop{background:#050a14bb}#vr-help h2{color:#d4f4b3;font-size:24px}
+#vr-help summary{cursor:pointer;color:#d4f4b3}#vr-help code{background:#0b1525;color:#e3f7bd;padding:3px 6px;border-radius:4px;overflow-wrap:anywhere}
+#vr-help form{margin-top:22px}#vr-help li{margin:9px 0}
+header{gap:14px}header nav{flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:1250px){header{height:auto;min-height:88px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}header nav{gap:4px}header nav a{display:none}.ambience-switch button{padding:8px 10px}}

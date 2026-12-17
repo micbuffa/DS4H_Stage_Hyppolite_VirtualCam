@@ -60,6 +60,8 @@ describe('screens added by other code: rules', () => {
     expect(addedScreenMark({ category: 'video-surface', screenId: 7, screenName: '  Fond de scène ' })).toEqual({ id: 7, name: 'Fond de scène' });
     expect(addedScreenMark({ category: 'video-surface', screenId: 2.5, screenName: 3 })).toEqual({ id: null, name: null });
     for (const metadata of [null, undefined, 'video-surface', { category: 'concert' }]) expect(addedScreenMark(metadata)).toBeNull();
+    // Decor screens follow their video channel (outputs 1 to 3), never a new screen.
+    expect(addedScreenMark({ category: 'video-surface', theme: 'decors' })).toBeNull();
     expect(nextScreenId([1, 2, 3])).toBe(4);
     expect(nextScreenId([1, 3], null)).toBe(2);
     expect(nextScreenId([1, 2, 3], 9)).toBe(9);

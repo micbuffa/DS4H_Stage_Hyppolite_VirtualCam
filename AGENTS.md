@@ -15,6 +15,8 @@ Au 15 novembre 2026, T00 à T18 sont terminées selon leurs comptes rendus. Les 
 
 ## Méthode de travail
 
+- Lire `HANDOFF.md` à la reprise et le mettre à jour après chaque modification avec l’état du code, les tests réellement exécutés et les limites/blocages. La demande d’Aya du 16 décembre exclut pour le moment les modifications de WAM JAM Party et des enceintes audio.
+
 - Respecter les instructions explicites de l'utilisateur et signaler les contradictions documentaires.
 - Distinguer le comportement actuel du socle, des contrats T12, des effets 2D T13 à T15, de la prévisualisation T16, des trajets T17 et des commandes multiécrans T18 des fonctions de projection planifiées T19…T24 et de la recette finale T25. La décision 0006 encadre les contrats, budgets et propriétaires des effets ; les rapports précisent les validations réellement exécutées. Les décisions et rapports historiques conservent leur périmètre. Une mise à jour documentaire seule ne valide aucune fonctionnalité.
 - Dans la spécification, marquer les tâches terminées et validées `[DONE]` et conserver un seul marqueur `[CURRENT]` sur l’étape active ; préciser si son implémentation n’a pas encore commencé.
@@ -45,3 +47,9 @@ Au 15 novembre 2026, T00 à T18 sont terminées selon leurs comptes rendus. Les 
 ## Utilisation selon l'assistant
 
 Ce fichier `AGENTS.md` constitue le guide commun, avec la casse conventionnelle attendue notamment par Codex. `CLAUDE.md` et `GEMINI.md` y renvoient pour éviter de dupliquer les règles. Si un outil ne charge pas ces fichiers automatiquement, lui fournir explicitement les quatre documents ci-dessus dans son contexte.
+
+## Volet décors
+
+Intégration du 15 décembre 2026 : l’atelier et la régie `hippolyte_branch_virtual_cam` sont réunis dans le même concert. Lire la décision 0009, `docs/decors/ATELIER_ET_REGIE.md` et `docs/validation/AYA_REGIE_FUSION.md` pour les canaux vidéo, l’édition intégrée, la propriété des ressources et les essais exécutés. Validation PC : 824 tests unitaires/intégration et les recettes navigateur détaillées dans ce rapport. Ne pas confondre cette fusion avec la nouvelle intégration WAM à confirmer avec Michel/Adam ni avec les recettes matérielles ouvertes T25 et T12 décors.
+
+Pour une demande concernant l’éditeur de décors, lire aussi docs/decors/Decors.md et les documents associés. Ce volet documentaire possède son propre plan de tâches et ne remplace ni la spécification de caméras, ni l’architecture racine.

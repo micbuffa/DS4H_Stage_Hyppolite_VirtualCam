@@ -11,7 +11,7 @@ export default defineConfig({
     channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL,
     baseURL: 'http://127.0.0.1:5187',
     viewport: { width: 1280, height: 720 },
-    launchOptions: { args: graphics },
+    launchOptions: { executablePath: process.env.AYA_CHROME, args: graphics },
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },

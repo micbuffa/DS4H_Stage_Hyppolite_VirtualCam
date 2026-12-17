@@ -21,9 +21,11 @@ it('builds a correctly sized stage with themed parents and releases the complete
     expect(deck.getBoundingInfo().boundingBox.maximumWorld.y).toBeCloseTo(1.5);
     expect(deck.getBoundingInfo().boundingBox.extendSizeWorld.scale(2).asArray()).toEqual([20, 1.5, 12]);
     expect(ground.getBoundingInfo().boundingBox.maximumWorld.y).toBeLessThan(0);
-    for (const name of ['stage-roof', 'stage-backdrop', 'drum-riser', 'barrier-post-0', 'speaker--1-0', 'speaker-1-0']) {
+    for (const name of ['stage-roof', 'stage-backdrop', 'drum-riser', 'barrier-post--2', 'speaker--1-0', 'speaker-1-0']) {
       expect(scene.getMeshByName(name)?.parent).toBe(group.root);
     }
+    expect(scene.getMeshByName('barrier-post-0')).toBeNull();
+    expect(scene.getMeshByName('stage-step-0')?.position.x).toBe(0);
     expect(scene.meshes.every((mesh) => !mesh.isPickable && mesh.metadata.category === 'concert')).toBe(true);
     group.dispose();
     group.dispose();
