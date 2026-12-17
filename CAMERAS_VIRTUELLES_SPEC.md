@@ -1,5 +1,7 @@
 # Caméras virtuelles — spécification et tâches incrémentales
 
+> **Pour reproduire l'application telle qu'elle est aujourd'hui**, lire d'abord la section 11 (état actuel, écran par écran) et la section 12 (valeurs exactes d'interface). Les sections 4 et 5 gardent l'historique des décisions et des révisions datées ; en cas d'écart, la section 11 prévaut.
+
 Version 2.3 du 19 novembre 2026. T00 à T18 restent réalisées et validées selon leurs comptes rendus. Les onze passages 2D, le trajet virtuel, la prévisualisation et les séquences multiécrans sont disponibles. T18 consigne 402 tests locaux et 54 parcours navigateur couverts sous Windows/SwiftShader, avec un blocage de démarrage lors de la longue sélection puis réussite du cas rejoué isolément. À la demande de l'utilisateur, la phase projection est engagée : T19 livre ses contrats purs et testés ([rapport T19](docs/validation/T19.md)) T20 l'image générale propre avec son aperçu dédié ([rapport T20](docs/validation/T20.md)) T21 son cadrage confortable ([rapport T21](docs/validation/T21.md)) T22 la sortie vers un écran externe ou une fenêtre locale ([rapport T22](docs/validation/T22.md)), T23 le récepteur réseau local ([rapport T23](docs/validation/T23.md)) et T24 la consolidation des sessions, des profils et des mesures ([rapport T24](docs/validation/T24.md)). T25 est l'étape active ; la recette globale auparavant prévue à T19 est déplacée et étendue à T25, dernière tâche. T25 a mesuré la stabilité en longue série et les performances sur le GPU de la machine de régie ([rapport T25](docs/validation/T25.md)) ; les appareils réels restent à essayer. Documents associés : [instructions IA](AGENTS.md), [architecture](ARCHITECTURE.md), [bonnes pratiques BabylonJS](docs/BABYLONJS_BONNES_PRATIQUES.md), [décision projection](docs/decisions/0007-projection-et-camera-generale.md).
 
 ## 1. Objectif pédagogique
@@ -77,7 +79,7 @@ Ces préréglages donnent des plans distincts et testables, sans imposer une pr�
 ### 4.3 Édition
 
 1. Cliquer sur un boîtier ou sur un bouton caméra du panneau sélectionne la même caméra. Révision du 16 décembre 2026, à la demande de l'utilisateur : cliquer le boîtier (ou le label) d'une autre caméra la sélectionne et affiche son cadre jaune (axe et frustum) ; un nouveau clic sur le boîtier de la caméra déjà sélectionnée masque le cadre, un troisième le réaffiche, sans passer par « AIDES ». Les aides restent visibles au lancement ; « AIDES » et H gardent leur rôle sur le même réglage.
-2. Choisir « DÉPLACER » ou « ORIENTER » affiche le gizmo approprié sur son rig.
+2. Choisir « DÉPLACER » ou « ORIENTER » affiche le gizmo approprié sur son rig. Un second clic sur le même bouton désactive l'outil (révision de décembre 2026, à la demande de l'utilisateur).
 3. Glisser les axes/plans du gizmo déplace la caméra ; glisser les anneaux modifie son orientation. Aucun gizmo d'échelle.
 4. Le déplacement utilise le repère monde ; la rotation est locale. Le frustum et tout écran diffusant cette caméra se mettent à jour pendant le geste.
 5. Le curseur « FOV » (révision du 15 décembre 2026, à la place des boutons « FOV − » et « FOV + ») règle le champ vertical entre 20° et 90°, au degré près : appuyer place la valeur sous le pointeur, glisser la change en continu. La vue d'observation n'est pas touchée.
@@ -95,6 +97,14 @@ Pendant un geste, la navigation d'observation est suspendue. Relâchement valide
 - Chaque geste est une transaction de l'éditeur, comme un gizmo : bornes de l'espace caméra, Échap ou perte de focus pendant le geste remettent la pose de départ, caméra participant à un passage refusée avec son explication, diffusion bloquée pendant le geste. Une caméra à l'antenne bouge en direct sur ses écrans.
 - « Diffuser » est la commande DIFFUSER du pupitre (même effet, mêmes refus) ; « Projeter » est « Projeter Cn » du clic droit (jamais C1).
 - L'image est un flux hors direct 960 × 540 de la caméra choisie, rendu seulement quand la fenêtre est ouverte, affiché sur un plan devant l'observateur exactement sous la zone vidéo de la fenêtre ; il n'est filmé par aucune caméra ni par la projection.
+
+**Enregistrement des mouvements de caméra (ajout de décembre 2026, à la demande de l'utilisateur).** Un mouvement fait à la main sur une caméra peut être gardé puis rejoué, sur elle ou sur une autre.
+
+- Appuyer sur DÉPLACER ou ORIENTER pose la question « Enregistrer le mouvement de Cn ? ». « Ne pas enregistrer » laisse l'édition normale ; un second appui sur l'outil retire la question.
+- Pendant l'enregistrement, déplacements, rotations, FOV, VISER LA SCÈNE et RÉINITIALISER sont gardés ; les attentes sont raccourcies à 0,5 s et un geste annulé par Échap n'est pas gardé.
+- L'enregistrement se termine seul 1,5 s après la fin des gestes (l'outil se désactive), ou tout de suite par un second clic sur l'outil, Échap, le choix d'une autre caméra ou « Arrêter l'enregistrement » ; 120 s au plus. Les mouvements sont nommés `movement_1`, `movement_2`…
+- « ▶ Cn » rejoue toujours le même mouvement : sur la caméra d'origine depuis le point de départ enregistré, sur une autre caméra depuis sa propre position et dans sa direction. « Diffuser » envoie d'abord la caméra sur les écrans cibles avec son effet, puis joue le mouvement à l'antenne. La caméra garde sa pose finale ; RÉINITIALISER la ramène.
+- 50 mouvements au plus, gardés dans ce navigateur seulement. Le mouvement est borné à l'espace des caméras mais ne vérifie pas les obstacles, comme l'édition.
 
 **Galerie des mouvements enregistrés (révision du 16 décembre 2026, à la demande de l'utilisateur).** Les mouvements enregistrés (DÉPLACER ou ORIENTER, puis « Enregistrer ») ne sont plus dans une liste dépliante : le bouton « Mouvements enregistrés » de l'en-tête, sous « Aperçu caméra », ouvre une galerie fermable, comme celle des effets de transition. Le bouton n'apparaît qu'une fois un mouvement enregistré (ou pendant l'enregistrement : REC) et indique leur nombre.
 
@@ -121,6 +131,8 @@ La caméra sélectionnée a un contour et le texte « SÉLECTION ». Les cibles 
 
 La régie est visible dans la vue principale ; elle n'apparaît dans aucune image de captation. Révision du 16 décembre 2026, à la demande de l'utilisateur : l'étiquette d'état en haut à droite (« WebGL2 · Prêt à explorer ») n'est plus affichée ; elle reste annoncée aux lecteurs d'écran et ne réapparaît qu'en cas d'erreur de démarrage ou de rendu. La zone de statut affiche les erreurs de commande sans fenêtre bloquante. L'aide 2D complémentaire reste discrète et ne remplace pas les boutons 3D.
 
+**En-tête de l'application (révisions du 29 novembre au 16 décembre 2026, à la demande de l'utilisateur).** Sous le titre, en haut à gauche, les boutons s'empilent dans cet ordre, alignés sur le titre et de même largeur : « Effets de transition » (avec l'effet de la caméra sélectionnée, « Aucun » sinon), « Pupitre de régie », « Aperçu caméra », puis « Mouvements enregistrés » (absent tant qu'aucun mouvement n'existe). Chacun ouvre et referme sa fenêtre. Les textes visibles restent courts ; les explications passent par les info-bulles.
+
 ### 5.2 Règles de sélection et routage
 
 - Démarrage : C1 sélectionnée, écran 1 seul coché, trois écrans diffusant C1. Les commandes d'édition sont inactives tant qu'aucun outil n'est choisi.
@@ -145,7 +157,7 @@ La régie est visible dans la vue principale ; elle n'apparaît dans aucune imag
 
 Il s'agit d'images recalculées de la scène courante, pas de vidéos préenregistrées. Le flux ne contient ni boîtiers de caméras, ni frustums, ni gizmos, ni panneau, ni surfaces vidéo des écrans. Les cadres et structures des écrans peuvent être filmés. Toutes les surfaces vidéo sont exclues, même si elles utilisent une autre source, afin d'éviter les boucles indirectes.
 
-Une RTT partagée par source diffusée, initialement 1024 × 576, format 16:9. Dans le socle, au plus trois RTT actives pour les écrans ; les neuf caméras existent sans imposer neuf passes vidéo. Le budget supplémentaire de la phase transitions est défini en section 5.4. La caméra d'observation reste indépendante. La création d'une source et sa première image précèdent la bascule visible, au plus tard à l'image de présentation suivante après disponibilité ; une erreur de préparation annule la commande de routage.
+Une RTT partagée par source diffusée, initialement 1024 × 576, format 16:9. Le réglage « Qualité vidéo » du panneau d'aide propose Standard (1024 × 576) ou Réduite (512 × 288) : le changement garde les affectations, remplace les images ensemble quand le nouveau profil est prêt, conserve les images précédentes si une source échoue, et il est désactivé pendant un passage. Dans le socle, au plus trois RTT actives pour les écrans ; les neuf caméras existent sans imposer neuf passes vidéo. Le budget supplémentaire de la phase transitions est défini en section 5.4. La caméra d'observation reste indépendante. La création d'une source et sa première image précèdent la bascule visible, au plus tard à l'image de présentation suivante après disponibilité ; une erreur de préparation annule la commande de routage.
 
 Le socle T00 à T11 n'avait pas de moniteur de prévisualisation. Depuis T16, le moniteur hors direct permet d'inspecter un cadrage sans le diffuser ; il compte explicitement comme consommateur partagé ou distinct selon la section 5.4.
 
@@ -195,6 +207,13 @@ Le volet de luminance utilise un bruit de valeurs interpolé sur la grille, norm
 - « ANNULER TRANSITION » restaure ensemble les affectations antérieures des cibles, y compris celles déjà passées en mode décalé. Une erreur de préparation ne modifie aucun écran. Une erreur pendant le passage restaure les routes précédentes et affiche sa cause ; si une ancienne source est elle-même indisponible, afficher « Sans signal » avec erreur explicite.
 - Les transitions possèdent une horloge injectable indépendante de celle du concert. La pause du spectacle ne les arrête pas. Le masquage de l'onglet suspend leur horloge sans rattrapage au retour ; un simple blur ne les annule pas. Le démontage annule et libère toutes les ressources temporaires. Échap conserve les règles d'édition existantes ; l'annulation de transition utilise sa commande dédiée.
 
+**Galerie des effets de transition (ajout du 29 novembre 2026, à la demande de l'utilisateur).** Cette révision remplace, pour l'application, la page TRANSITIONS du pupitre 3D et le choix initial de `cut` décrits ci-dessus :
+
+- Le bouton « Effets de transition » de l'en-tête ouvre une galerie HTML en haut à droite ; un nouvel appui, × ou Échap (dans la galerie) la ferme. Elle ne bloque pas la régie : caméras, écrans cibles et DIFFUSER restent utilisables sur le pupitre.
+- Chaque effet est une carte avec une vignette animée, classée en Essentiels, Grilles, Graphiques et Trajet ; le survol affiche une phrase d'explication. Galerie ouverte, cliquer une caméra fait rejouer chaque vignette avec deux images fixes réelles : A, la source du premier écran coché, et B, la caméra sélectionnée (prises au moment du choix, sans suivre le concert). Si le système demande moins d'animations, A et B sont montrées côte à côte, sans mouvement.
+- **Un effet par caméra** : cliquer une carte choisit l'effet pour la caméra sélectionnée ; recliquer la même carte l'enlève. Aucun effet n'est choisi par défaut : une caméra sans effet passe à l'écran par une coupe directe. Chaque caméra garde son effet et ses réglages (durée, direction, grille) ; la ligne sous le titre confirme « Effet de Cn : … » et « Autres caméras » rappelle ceux des autres. Supprimer une caméra oublie son effet.
+- En haut de la galerie, sous l'effet choisi : DURÉE − / +, DIRECTION (volet), RÉGLAGES GRILLE ou RÉGLAGES EFFET (BANDES, GRAINE −/+, AMPLITUDE ou RELIEF, DÉTAIL DU MASQUE, DOUCEUR selon l'effet), POINTS DU TRAJET, SÉQUENCE (avec le pourcentage de chaque écran pendant la diffusion) et ANNULER TRANSITION. Un réglage grisé reste cliquable et explique pourquoi il ne s'applique pas. Rien ne part à l'antenne avant DIFFUSER ; pendant le passage, les caméras participantes portent « EN TRANSITION ».
+
 #### 5.4.3 Composition des images et ressources
 
 - Pour un effet 2D, composer les textures A et B sur les surfaces vidéo uniquement, sans effet sur la vue d'observation. Les deux flux restent animés durant le passage, même si A n'est plus la destination finale d'aucun écran. Aucun gel caché d'une ancienne image pour tenir le budget.
@@ -214,11 +233,15 @@ Un moniteur sur le pupitre montre la caméra sélectionnée après activation de
 
 Un mode « TESTER L'EFFET » joue l'effet choisi uniquement sur le moniteur à partir de la source de l'écran cible de référence : plus petit ID ciblé, indiqué textuellement. Il utilise les sources du direct partagées et au plus une source sélectionnée supplémentaire. Sans cible, la prévisualisation simple reste possible, mais le test de transition est désactivé. Le trajet est testé pour ce seul écran avec la même politique de budget que la diffusion, après suspension de l'aperçu simple. Aucun aperçu ne modifie les routes, les poses de C1…C9 ou la caméra d'observation. La diffusion interrompt le test et restaure l'aperçu simple à sa fin ou après annulation.
 
+**Retrait des tableaux latéraux (révision du 30 novembre 2026, à la demande de l'utilisateur).** L'application n'affiche plus les deux tableaux à gauche du pupitre (« PRÉPARATION · HORS DIRECT » et « PROJECTION · IMAGE PUBLIQUE »). PRÉVISUALISER, TESTER L'EFFET, MASQUER L'APERÇU, ARRÊTER LE TEST, APERÇU PROJECTION et les gestes dans l'aperçu de projection n'y sont donc plus accessibles ; leur code et leurs contrats restent, couverts par les tests et activés dans les pages de test. SORTIE, PROJETER, le profil de projection et l'autorisation d'un appareil sont dans le panneau d'état HTML en bas à gauche ; le cadrage se fait sur la page PROJECTION du pupitre et se voit en projetant vers une fenêtre locale. L'« Aperçu caméra » de l'en-tête (section 4.3) remplace le moniteur hors direct pour vérifier un plan.
+
 #### 5.4.5 Trajet virtuel et chorégraphie multiécran
 
 Le trajet emploie une caméra temporaire hors numérotation 1…9, sans commandes de navigation. Ses positions et FOV sont interpolés avec départ et arrivée progressifs ; ses orientations utilisent une interpolation quaternion par le chemin court. Les poses de départ et d'arrivée sont capturées au lancement, sans modifier les préréglages ni les rigs. La dernière image temporaire correspond au cadrage B, puis le flux B prend le relais sans saut visible.
 
 Prévoir un trajet direct et des points de passage réglables avant lancement. Valider l'enveloppe du mouvement contre le sol et les volumes d'obstacles explicitement déclarés (plateau, structures, écrans et pupitre), avec une marge documentée. Refuser un trajet bloqué et proposer une coupe ou un effet 2D ; ne jamais changer silencieusement de mode. Les occultations par d'autres objets restent possibles et doivent être visibles en prévisualisation. Le système ne promet pas une recherche automatique universelle de chemin ni une visibilité permanente du sujet.
+
+Révision du 14 décembre 2026, à la demande de l'utilisateur : le trajet suit une courbe lisse qui passe par les points sans s'y arrêter, avec repli sur les segments droits si seule la courbe touche un obstacle (détail dans T17). Les points se règlent dans la galerie (POINTS DU TRAJET) : AJOUTER UN POINT crée d'abord le milieu entre départ et arrivée puis copie le dernier point, POINT SUIVANT, AXE X/Y/Z, −/+ 0,5 m et SUPPRIMER POINT ; trois points au plus. Marge d'obstacle : 25 cm plus l'enveloppe optique proche.
 
 Pour les effets 2D, le mode simultané lance toutes les cibles sur la même horloge, chacune depuis sa source A vers B. Le mode décalé utilise par défaut Centre → Gauche → Droite, filtré selon les cibles ; le panneau permet de choisir l'ordre. Chaque passage commence après la fin du précédent et un délai réglable de 0 à 1 000 ms, par pas de 100 ms, nul par défaut. Le trajet virtuel impose cette séquence même si « SIMULTANÉ » avait été choisi, avec explication avant lancement. L'opération complète reste unique et annulable jusqu'à sa dernière présentation.
 
@@ -309,6 +332,8 @@ La page réceptrice n'affiche que la vidéo et ses commandes locales de lecture/
 
 Le Bluetooth générique n'est pas un transport de projection vidéo dans cette application ; aucun bouton ne promet une diffusion par Bluetooth. Proposer les alternatives écran reconnu par le système ou réseau local. Le code et la session expirent, ne sont pas journalisés avec leurs secrets et sont invalidés à l'arrêt ; aucun flux n'est envoyé avant autorisation. Une déconnexion ne déclenche pas de nouvel appairage silencieux.
 
+Valeurs retenues à T23 : service local démarré par `npm run receiver` (adresses du réseau local affichées dans le terminal ; régie jointe sur 127.0.0.1) ; code à six chiffres valable 120 s, prérempli par le QR ; après cinq codes erronés ou à l'expiration, NOUVEAU CODE est nécessaire ; AUTORISER / REFUSER / NOUVEAU CODE dans le panneau d'état et sur le pupitre (pages de test). L'ancien appareil garde l'image jusqu'à l'autorisation du nouveau, puis affiche « Accès retiré ». Réseau coupé : « Projection interrompue » dans la régie, « Reconnecter » sur l'appareil (trois essais au plus) ; au-delà de 30 s, la projection s'arrête et un nouvel appairage est nécessaire. Service non démarré : « Service local de réception injoignable ».
+
 #### 5.5.5 Budgets, visibilité et arrêt
 
 La projection générale ajoute au plus **une passe de captation propre**, active uniquement pour son aperçu ou sa destination. Avec projection active, les plafonds de captations deviennent 4 au repos sans aperçu C1…C9, 5 avec cet aperçu ou effet 2D et 6 pendant un trajet ; sans projection les plafonds 3/4/5 restent ceux de la section 5.4. Compter séparément composition, copie vers la sortie, capture du canvas, encodage WebRTC, mémoire et vue principale. L'aperçu dédié ne redessine pas une deuxième fois la scène. Le propriétaire de sortie possède et libère cette ressource sans modifier les leases historiques des captations.
@@ -316,6 +341,8 @@ La projection générale ajoute au plus **une passe de captation propre**, activ
 Profils explicites de sortie : standard 1280 × 720 à 30 images/s visées, réduit 640 × 360 à 30 images/s visées, sans garantie avant T25. Toute copie GPU/CPU doit être mesurée ; ne pas présumer qu'une RTT devient directement un `MediaStream` ni capturer le canvas de régie. Un changement de profil prépare l'image avant bascule, conserve le cadrage, annonce le profil effectif et reste annulable. Aucune réduction silencieuse de qualité ni gel d'une source visible pour respecter un budget.
 
 Une régie masquée ou minimisée peut être ralentie par le navigateur, même si un récepteur est visible. Afficher cette limite avant lancement ; ne pas promettre la continuité en arrière-plan. Le fonctionnement de référence garde la régie et la sortie visibles. Une perte de contexte GPU signale l'interruption au récepteur (écran d'attente plutôt qu'image figée prétendue en direct) ; une reprise demande une image valide. Fermer la sortie ou arrêter la projection retire ses consommateurs, connexions, pistes média, timers et abonnements ; la source reste seulement si l'aperçu dédié la consomme encore. « Arrêter » invalide aussi les préparations et appairages en attente. Le direct du concert reste indépendant.
+
+Valeurs retenues à T24 : le bouton « Profil : 720p » / « Profil : 360p », à droite de PROJETER dans le panneau d'état, bascule entre standard et réduit ; il n'est jamais changé automatiquement, est refusé pendant une préparation ou un appairage, et un échec garde l'ancien profil avec une explication. Pendant le changement, la sortie affiche brièvement « Projection interrompue ». Onglet masqué : « Projection interrompue » (sur l'appareil : « Image momentanément interrompue par la régie »), reprise sur une nouvelle image sans rattrapage ni nouvel appairage. Perte du contexte graphique : même interruption ; sans image valide en 10 s, « Image de projection non rétablie dans le délai : projection arrêtée. ». La projection est muette.
 
 Les limites des API et les sources officielles sont consignées dans la [décision 0007](docs/decisions/0007-projection-et-camera-generale.md). La matrice complète de vérification est regroupée en dernière tâche T25.
 
@@ -651,3 +678,196 @@ La phase projection est terminée quand T19…T24 et la recette T25 sont validé
 Les transitions, le moniteur de prévisualisation et les trajets entre cadrages sont implémentés à T12…T18. La caméra générale et la projection sont planifiées à T19…T24 ; leur recette et celle des transitions terminent le plan à T25. Ces fonctions ne figurent plus parmi les idées sans tâche.
 
 Restent facultatifs : sauvegarder/restaurer les poses et affectations dans un format versionné ; travelling permanent et suivi d'un musicien ; assets GLB détaillés ; son et synchronisation musicale ; enregistrement ; profils de qualité supplémentaires ; détection automatique de raccords ou recherche générale de chemins. Chacune de ces extensions nécessitera sa propre tâche, ses critères et ses tests avant implémentation.
+
+## 11. État actuel de l'application (au 17 décembre 2026)
+
+Cette section décrit **uniquement le comportement en vigueur**, écran par écran, pour reproduire l'application sans relire l'historique. En cas d'écart avec un paragraphe plus ancien des sections 4 et 5, cette section prévaut ; les valeurs exactes d'interface sont dans la section 12.
+
+### 11.1 Vue d'ensemble de l'écran
+
+- Plein écran : la vue 3D du concert occupe toute la fenêtre. Par-dessus : l'en-tête en haut à gauche, le panneau d'état en bas à gauche, et, selon l'usage, le pupitre, les galeries, l'aperçu caméra, le cadre ● Enregistrer et le cercle ORBITE / HAUTEUR.
+- Aucune étiquette d'état visible au lancement ; seule une erreur de démarrage ou de rendu s'affiche en haut à droite.
+- Textes visibles courts ; les explications et raisons de refus passent par les info-bulles (survol) ou le message du pupitre.
+
+### 11.2 Vue d'observation
+
+- Glisser (bouton gauche) : orbite. Glisser (bouton droit) : déplacer la vue. Molette ou deux doigts : zoom. ZQSD ou flèches : déplacement. R ou « Vue régie (R) » : vue initiale. H : afficher/masquer le cadre jaune de la caméra sélectionnée.
+- Clic sur un boîtier de caméra : la sélectionne et affiche son cadre jaune (axe et frustum) ; second clic sur la même : masque le cadre ; troisième : le réaffiche.
+- Clic droit (sans glisser) : menu de scène sans titre. Sur une surface ou dans le vide : « Ajouter une caméra ici ». Sur un boîtier : « Projeter Cn » (jamais C1) puis « Supprimer Cn » (grisée avec raison au survol si refusée). Pendant une projection : « Arrêter la projection ». Échap ou un clic ailleurs ferme le menu.
+- Caméras : C1…C9 au lancement, jusqu'à 18 ; toute caméra est supprimable sauf la dernière et sauf si elle est à l'antenne, en passage, en test, enregistrée ou rejouée, en cours de geste ou projetée. Ajouts et suppressions ne sont pas gardés au rechargement.
+
+### 11.3 En-tête
+
+Sous « DS4H · LABORATOIRE BABYLONJS », « Caméras virtuelles » et « Concert virtuel · Régie 3D », une colonne de boutons de même largeur :
+
+1. « Effets de transition » + pastille de l'effet de la caméra sélectionnée (« Aucun ») : ouvre/ferme la galerie des effets (11.6).
+2. « Pupitre de régie » : affiche/masque le pupitre (11.4) ; surligné quand il est affiché.
+3. « Aperçu caméra » : ouvre/ferme l'aperçu (11.7).
+4. « Mouvements enregistrés » + compteur (ou « REC » pendant un enregistrement) : présent seulement s'il existe un mouvement ou un enregistrement ; ouvre/ferme la galerie (11.8).
+
+### 11.4 Pupitre de régie
+
+- Masqué au lancement. Affiché par-dessus la vue, en bas à droite, à 41 % de la hauteur de la vue ; jamais masqué par le concert ni filmé. Glisser son boîtier (hors touches) le déplace ; double-clic sur le boîtier : retour en bas à droite ; place gardée au rechargement.
+- En haut : titre « RÉGIE · CONCERT LIVE » à gauche, et la touche de page à droite : « ÉDITION » (page d'édition) ou « PROJECTION » (page de projection, surlignée). Un clic passe à l'autre page.
+- Colonne gauche (toutes pages) : « CAMÉRAS », grille 3 × 3 des touches 1…9 (une caméra absente est grisée ; C10…C18 se sélectionnent par leur boîtier), ligne « Sélection : Cn · FOV n° », lignes « Écran n ← Cn » (une par écran), « VUE RÉGIE (R) » et « AIDE ».
+- Colonne droite, en haut (toutes pages) : « ÉCRANS CIBLES », une touche par écran (« ✓ 1 / GAUCHE », « 2 / DROITE », « 3 / CENTRE », puis les écrans ajoutés), puis « TOUS LES ÉCRANS » et « DIFFUSER ».
+- Page ÉDITION, dessous : « DÉPLACER », « ORIENTER », « VISER LA SCÈNE », « RÉINITIALISER », « AIDES : OUI/NON », « PAUSE/REPRENDRE » (deux colonnes), puis le curseur « FOV n° » sur toute la dernière ligne (20°–90°).
+- Page PROJECTION, dessous : « VUE GÉNÉRALE », « VITESSE NORMALE/LENTE », puis « CIBLE ← », « CIBLE ↑ AVANT », « CIBLE ↓ ARRIÈRE », « CIBLE → », puis le curseur « ZOOM / FOV n° » (vers la droite : FOV plus étroit, 90° → 20°). ORBITE et HAUTEUR ne sont pas sur le pupitre (11.10).
+- En bas à droite : message de régie (dernier résultat, refus, ou raison de la touche survolée) ; sur la page PROJECTION, état de la projection et « Cibles : … ».
+- États des touches : SÉLECTION (caméra choisie), ✓ (écran ciblé), EN DIFFUSION (caméra à l'antenne), EN TRANSITION (pendant un passage), grisée avec raison au survol.
+
+### 11.5 Panneau d'état (bas à gauche)
+
+Plié au lancement sur la ligne « Sélection : Cn · FOV n° » avec « Vue régie (R) » et « Aide ». Déplié : routes des écrans, message, effet en cours, état de projection, « Sortie : fenêtre locale / écran externe / appareil réseau », « Projeter » / « Arrêter la projection », « Profil : 720p / 360p », et, avec un appareil réseau, le QR code, l'adresse, le code et « Autoriser l'appareil », « Refuser », « Nouveau code ». Déplaçable ; place gardée. « Aide » ouvre l'aide, qui se ferme d'un clic hors de son texte ; elle contient aussi « Qualité vidéo » (Standard 1024 × 576 / Réduite 512 × 288).
+
+### 11.6 Galerie des effets de transition
+
+- Fenêtre non modale en haut à droite ; × , Échap (dans la galerie) ou le bouton de l'en-tête la ferment.
+- Treize effets en cartes, par familles Essentiels (Coupe, Fondu enchaîné, Fondu au noir, Volet), Grilles (Rolling Cubes, Mosaïque, Grid Morph), Graphiques (Glitch, Zoom, Volet de luminance, Écran partagé), Trajet (Spirale aérienne, Trajet virtuel). Vignette animée ; survol : phrase d'explication. Galerie ouverte, cliquer une caméra rejoue les vignettes avec les images fixes réelles A (source du premier écran coché) et B (caméra sélectionnée).
+- Un effet par caméra : clic = choisir pour la caméra sélectionnée ; reclic = enlever. Aucun par défaut (coupe directe). « Effet de Cn : … » et « Autres caméras » sous le titre.
+- Réglages en haut : DURÉE − / + (100–3 000 ms par 100 ms, 600 ms par défaut ; trajet 500–10 000 ms par 500 ms, 2 000 ms ; spirale 4 000–10 000 ms, 8 500 ms), DIRECTION (volet), RÉGLAGES GRILLE / RÉGLAGES EFFET (GRILLE ou BANDES ou DÉTAIL DU MASQUE, GRAINE − / +, AMPLITUDE ou RELIEF ou DOUCEUR, RETOUR EFFETS), POINTS DU TRAJET (3 points au plus), SÉQUENCE (MODE SIMULTANÉ/DÉCALÉ, ORDRE DES ÉCRANS, DÉLAI ± 100 ms de 0 à 1 000 ms, EFFETS), ANNULER TRANSITION.
+- DIFFUSER (pupitre) joue l'effet de la caméra sélectionnée sur les écrans cochés.
+
+### 11.7 Aperçu caméra
+
+Fenêtre déplaçable par sa barre (⋮⋮, « Aperçu », liste des caméras, pastille « Hors antenne » / « À l'antenne · écrans … » / « projetée », ×). Image 16:9 de la caméra choisie (= sélection du pupitre). Dans l'image : glisser = orbite, Maj + glisser = panoramique, Ctrl + glisser = travelling, molette = avancer/reculer, Échap = annuler le geste. Boutons « Diffuser » et « Projeter ». Place gardée.
+
+### 11.8 Mouvements enregistrés
+
+- DÉPLACER ou ORIENTER ouvre la question « Enregistrer le mouvement de Cn ? » (« Enregistrer » / « Ne pas enregistrer »). L'enregistrement s'arrête 1,5 s après le dernier geste, par un second clic sur l'outil, Échap, un changement de caméra ou « Arrêter l'enregistrement » (120 s au plus). Nom : movement_n ; 50 au plus, gardés dans le navigateur.
+- Galerie déplaçable par sa barre de titre (place gardée ; double-clic : retour). Une carte par mouvement : aperçu animé (12 images réelles, boucle de 2 à 5 s, barre d'avancement ; « Préparation… » avant), « movement_n », « Cn · durée », « ▶ Cn » (appliquer à la caméra sélectionnée), « Diffuser », « × ». 1–2 mouvements : 2 cartes par ligne ; 3 : 3 ; 4 et plus : 4, à la taille des cartes d'effets, en liste défilante. Carte en lecture surlignée.
+
+### 11.9 Projection
+
+- « Projeter » (panneau d'état) ou « Projeter Cn » (clic droit) ouvre la sortie choisie : fenêtre locale (par défaut), écran externe détecté, ou appareil réseau (`npm run receiver`, QR, code à 6 chiffres valable 120 s, autorisation). La fenêtre publique montre l'image sans régie ni aides ; « Afficher en plein écran » si nécessaire.
+- Image : vue générale cadrée (par défaut) ou ce que voit une caméra Cn (C1 exclue), coupe directe pendant la projection. Avec une caméra projetée, le cadrage est refusé avec explication ; VUE GÉNÉRALE revient à la vue générale.
+- Pendant la projection : cadre « ● Enregistrer » en haut au centre (déplaçable par ⋮⋮) qui filme l'image publique et la sauvegarde (`projection-AAAA-MM-JJ_hh-mm-ss.webm`), « Rejouer », lecteur « Projection enregistrée » avec « Ouvrir un fichier… ».
+
+### 11.10 Cercle ORBITE / HAUTEUR
+
+Visible seulement pendant la projection, à droite au-dessus du pupitre. Curseur horizontal vert ORBITE (−180° à 180°) et curseur vertical bleu HAUTEUR (10° à 80°, haut = plus haut) qui se croisent au centre ; depuis le centre, le premier mouvement choisit le curseur. Glisser le fond du cercle le déplace ; double-clic : retour ; place gardée. Grisé (raison en info-bulle) quand une caméra est projetée.
+
+### 11.11 Écrans
+
+Trois écrans (1 gauche, 2 droite, 3 centre) au lancement ; un autre code peut en ajouter jusqu'à six (surface `video-surface`), aussitôt branchés, montrés sur le pupitre et utilisables partout (section 5.2).
+
+## 12. Annexe — Constantes d'interface (au 17 décembre 2026)
+
+Valeurs exactes de l'application, pour une reproduction fidèle. Les unités du pupitre sont celles de son repère 3D (face de 13 × 8,2, origine au centre, x vers la droite, y vers le haut).
+
+### 12.1 Couleurs et typographie
+
+| Usage | Valeur |
+| --- | --- |
+| Police | `system-ui, sans-serif` ; texte `#e4edf5` sur fond `#101823` |
+| Bouton HTML | fond `#1c3442`, bord `#527183`, rayon 6 px, survol `#2b4d5e`, focus contour `#f2b64c` 2 px, désactivé opacité 0,45 |
+| Accent « choisi / ouvert » | bord `#f2b64c`, fond `#2c2a1f` (boutons d'en-tête) ou `#5c4424` (commandes) |
+| Message positif / erreur | `#93dfc5` / `#ffb5b5` |
+| Fenêtres (galeries, aide, aperçu) | fond `#101823f5`, bord `#527183`, rayon 10–12 px, ombre `0 6px 20px #0008` |
+| Menu de scène | fond `#121b25`, bord `#3b4b5c`, survol `#9b511c`, largeur min. 220 px, z-index 20 |
+| Pupitre : boîtier / touches | `#13232d` / `#355567` |
+| Pupitre : face de touche | normale `#203e50`, choisie `#705324`, DIFFUSER `#9b511c`, grisée `#263039` (texte `#82939e`), texte `#f0f7fa` |
+| Pupitre : bord de touche | survol `#ffffff`, choisie `#ffd16a`, à l'antenne `#6ee7c4`, normal `#527e91` |
+| Pupitre : curseurs | piste de 36 % à 94 % de la face, accent `#6ee7c4` (grisé `#5d6b74`) |
+| Pupitre : textes d'état | sélection `#ffd16a`, routes et effet `#a5efd7`, message `#c9e4ec` (erreur `#ffc0b4`, 40 caractères par ligne) |
+| Cercle de projection | ORBITE `#64d98a`, HAUTEUR `#5b8cff` (libellé `#8fb0ff`), valeurs `#eef6f8` |
+| Enregistrement | bord `#e05b5b`, fond `#3a1d22`, en cours `#a8323c` pulsé 1,2 s |
+
+### 12.2 Positions et tailles
+
+| Élément | Valeur |
+| --- | --- |
+| En-tête | haut 30 px, gauche 32 px ; titre `clamp(24px, 3vw, 38px)` ; colonne de boutons, écart 8 px, marge haute 12 px ; boutons 13 px, marge interne 7 × 12 px, icône 26 × 15 px |
+| Panneau d'état | bas 16 px, gauche 32 px, largeur max. 510 px, police 11 px |
+| Aide | haut 155 px, gauche 32 px, largeur max. 420 px, z-index 3 |
+| Pupitre superposé | 41 % de la hauteur de la vue, centre par défaut (0,54 ; −0,55) en coordonnées normalisées de la vue, à 2 m de l'observateur |
+| Galerie des effets | fixe, 16 px du haut et de la droite, largeur `min(440px, 100vw − 32px)`, hauteur max. 54 % de la vue, défilante, z-index 4 ; cartes `minmax(92px, 1fr)`, écart 6 px, vignettes 16:9 |
+| Galerie des mouvements | même taille ; 16 px du haut, 300 px de la gauche ; cartes `minmax(180px)` (1–2), `minmax(120px)` (3), `minmax(92px)` (4 et plus) |
+| Question d'enregistrement | 84 px du haut, centrée, z-index 5 |
+| Aperçu caméra | 96 px du haut, 24 px de la droite, largeur `min(420px, 100vw − 32px)`, image 16:9 (rendu 960 × 540) |
+| Cadre ● Enregistrer | 16 px du haut, centré, largeur max. 360 px |
+| Lecteur vidéo | 64 px du haut, centré, largeur `min(720px, 100vw − 32px)`, z-index 6 |
+| Cercle ORBITE / HAUTEUR | diamètre 168 px, 30 % de la hauteur depuis le haut, 7 % de la largeur depuis la droite ; curseurs 132 × 16 px croisés au centre ; zone centrale 22 px |
+
+### 12.3 Touches du pupitre (centre x, centre y, largeur × hauteur)
+
+| Touches | Position |
+| --- | --- |
+| Titre « RÉGIE · CONCERT LIVE » | (−3,2 ; 3,65), 5,4 × 0,5 |
+| « CAMÉRAS » / « ÉCRANS CIBLES » | (−3,2 ; 3,05) 5,4 × 0,4 / (2,7 ; 3,05) 6,1 × 0,4 |
+| Caméras 1…9 (n = 0…8) | x = −5 + (n mod 3) × 1,8 ; y = 2,15 − ⌊n/3⌋ × 1,4 ; 1,62 × 1,22 |
+| Écrans (3 au plus, n = 0…2) | x = 0,6 + n × 2,05 ; y = 2,3 ; 1,87 × 0,85 |
+| Écrans (4 à 6) | même ligne de −0,335 à 5,635, écart 0,12, largeurs égales |
+| Page ÉDITION / PROJECTION | (1,05 ; 3,65), 2,95 × 0,5 |
+| Grille d'édition (n = 0…7 : TOUS LES ÉCRANS, DIFFUSER, DÉPLACER, ORIENTER, VISER LA SCÈNE, RÉINITIALISER, AIDES, PAUSE) | x = 1,05 + (n mod 2) × 3,15 ; y = 1,25 − ⌊n/2⌋ × 0,84 ; 2,95 × 0,65 |
+| Curseur FOV | (2,625 ; −2,11), 6,1 × 0,65 |
+| VUE GÉNÉRALE / VITESSE | (1,05 ; 0,41) / (4,2 ; 0,41), 2,95 × 0,65 |
+| CIBLE ←, ↑ AVANT, ↓ ARRIÈRE, → (n = 0…3) | x = 0,36 + n × 1,527 ; y = −0,43 ; 1,42 × 0,65 |
+| Curseur ZOOM | (2,65 ; −1,27), 6 × 0,65 |
+| VUE RÉGIE (R) / AIDE | (−4,55 ; −3,55) / (−1,75 ; −3,55), 2,5 × 0,65 |
+
+### 12.4 Textes et info-bulles
+
+| Élément | Texte |
+| --- | --- |
+| Fenêtres déplaçables | « Glisser pour déplacer · double-clic pour remettre en place » ; aperçu : « Glisser la barre pour déplacer · double-clic pour remettre en place » |
+| Cercle | « Glisser le cercle pour le déplacer · double-clic pour le remettre en place » ; ORBITE « Tourner autour de la scène » ; HAUTEUR « Monter ou descendre la caméra » ; centre « Glisser : horizontal = orbite, vertical = hauteur » |
+| Question de mouvement | « Enregistrer le mouvement de Cn ? » / « Tous les déplacements, rotations et changements de FOV seront gardés. » / « Enregistrer » / « Ne pas enregistrer » |
+| ● Enregistrer | « ● Enregistrer » ; en cours « ■ m:ss » ; info-bulles « Enregistrer ce que voient les spectateurs » / « Arrêter et sauvegarder la vidéo » ; « Rejouer » ; « Vidéo sauvegardée. » |
+| Écran ajouté | « Écran n ajouté : prêt pour la diffusion. » ; « Écran n retiré. » ; « 6 écrans au plus. « nom » n'est pas branché. » |
+| Caméras | « Cn ajoutée. » ; « Cn supprimée. » ; « Cn est projetée. » |
+| Projection d'une caméra | « Cadrage indisponible : la projection montre Cn. Choisir « Vue générale » pour cadrer. » |
+
+### 12.5 Mémoire du navigateur (`localStorage`)
+
+`virtual-concert-director-panel` (place du pupitre), `virtual-concert-state-panel`, `virtual-concert-camera-preview`, `virtual-concert-movement-gallery`, `virtual-concert-projection-recorder`, `virtual-concert-projection-framing` (places des fenêtres), `virtual-concert-movements` (mouvements enregistrés, format versionné).
+
+### 12.6 Effets : ordre, noms et info-bulles
+
+| Ordre | Nom | Famille | Info-bulle |
+| --- | --- | --- | --- |
+| 1 | Coupe | Essentiels | La nouvelle image remplace l’ancienne instantanément. |
+| 2 | Fondu enchaîné | Essentiels | L’ancienne image s’efface pendant que la nouvelle apparaît. |
+| 3 | Fondu au noir | Essentiels | L’ancienne image descend au noir, puis la nouvelle en sort. |
+| 4 | Volet | Essentiels | La nouvelle image se découvre depuis un bord. |
+| 5 | Rolling Cubes | Grilles | Des blocs tournent d’un quart de tour pour montrer la nouvelle image. |
+| 6 | Mosaïque | Grilles | La nouvelle image se révèle case par case, par petits fondus. |
+| 7 | Grid Morph | Grilles | Chaque case se déforme pendant que la nouvelle image arrive. |
+| 8 | Glitch | Graphiques | Des bandes horizontales se décalent pendant que la nouvelle image arrive. |
+| 9 | Zoom | Graphiques | Les images se rapprochent de leur centre pendant le fondu. |
+| 10 | Volet de luminance | Graphiques | La nouvelle image apparaît d’abord dans les zones claires d’un masque. |
+| 11 | Écran partagé | Graphiques | Les deux images côte à côte, puis la nouvelle prend tout l’écran. |
+| 12 | Spirale aérienne | Trajet | Un tour complet autour de l’artiste descend sur le public, puis avance jusqu’à la caméra choisie. |
+| 13 | Trajet virtuel | Trajet | Un point de vue se déplace en 3D, de l’ancienne caméra à la nouvelle. |
+
+Vignettes : animation CSS en boucle de 2,8 s (A bleu froid, B orange chaud tant qu'aucune image réelle n'est prise), étiquettes A et B en bas des images réelles ; avec « moins d'animations », A à gauche et B à droite, sans mouvement. Badge jaune sur la carte choisie.
+
+### 12.7 Raisons de refus des commandes d'effet (info-bulle ou message)
+
+« Aucune transition en cours. » · « Caméra participante verrouillée pendant le passage. » · « Attendre la fin du changement de qualité. » · « Animations indisponibles. » · « Les trajets imposent une séquence successive. » · « La spirale se joue en même temps sur tous les écrans cibles. » · « Ordre utilisé en mode décalé. » · « La mosaïque utilise seulement la grille et la graine. » · « Le zoom utilise seulement son amplitude. » · « Le zoom est indépendant de la graine. » · « Limite de graine atteinte. » · « Ajouter un point de passage. » · « Ajouter au moins deux points pour changer de point. » · « Trois points au maximum. » · « Limite spatiale atteinte. »
+
+### 12.8 Scène, écrans, observateur et caméras de départ
+
+- Plateau 20 × 12 m, hauteur 1,5 m, centre en Z = 10 ; toit à Y = 11 ; sol 80 × 80 m ; estrade de batterie 5 × 3 m, hauteur 0,6 m, au fond du plateau. Public : 144 spectateurs déterministes (graine 2026).
+- Écrans : 1 « GAUCHE » 8 × 4,5 m centré (−17 ; 7 ; 10) ; 2 « DROITE » 8 × 4,5 m centré (17 ; 7 ; 10) ; 3 « CENTRE » 6,4 × 3,6 m centré (0 ; 8 ; 15,7).
+- Observateur (VUE RÉGIE) : caméra orbitale, alpha −90°, beta 1,35 rad, rayon 44 m, cible (0 ; 4,5 ; 9).
+- Caméras de départ (position → point visé, FOV vertical ; plans 0,1 et 200 m) :
+
+| Caméra | Nom | Position | Visée | FOV |
+| --- | --- | --- | --- | --- |
+| C1 | Ensemble frontal | (0 ; 9 ; −21) | (0 ; 5 ; 10) | 48° |
+| C2 | Côté gauche | (−13 ; 4 ; 1) | (−2 ; 2,8 ; 7,5) | 52° |
+| C3 | Côté droit | (13 ; 4 ; 1) | (2 ; 2,8 ; 7,5) | 52° |
+| C4 | Chanteur | (0 ; 3,6 ; 2,3) | (0 ; 2,8 ; 6,2) | 34° |
+| C5 | Guitariste | (−7 ; 3,4 ; 3,5) | (−5 ; 2,8 ; 7,5) | 34° |
+| C6 | Bassiste | (7 ; 3,4 ; 3,5) | (5 ; 2,8 ; 7,5) | 34° |
+| C7 | Batterie | (−3 ; 4,3 ; 12,7) | (0 ; 3,1 ; 13,5) | 52° |
+| C8 | Plongée plateau | (0 ; 9 ; 9) | (0 ; 1,6 ; 10) | 78° |
+| C9 | Contrechamp public | (0 ; 4,5 ; 14) | (0 ; 1,6 ; −8) | 60° |
+
+- Caméra ajoutée : « Caméra n », FOV 50°, regard vers +Z, posée à 1,5 m devant le point visé (12 m dans le vide).
+- Projection générale : azimut 0° (depuis le public), élévation 20°, FOV 60°, distance calculée pour cadrer plateau et écrans en 16:9 avec 8 % de marge ; vitesses 30°/s, 2 m/s, 15°/s, lent 25 %.
+
+### 12.9 Ce qui n'est pas dans cette annexe
+
+Les formules des effets (section 5.4.1 et décision 0006), la courbe du trajet (T17), la spirale (décision 0008), la projection (décision 0007) et les règles de budget (sections 5.4.3 et 5.5.5) sont décrites dans leurs sections. Les captures de référence des rapports de validation (`docs/validation/`) montrent le rendu attendu.
