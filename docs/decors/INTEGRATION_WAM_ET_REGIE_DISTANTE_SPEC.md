@@ -1,5 +1,7 @@
 # Plan d’intégration WAM et régie distante
 
+**État actualisé le 17 décembre 2026 :** WAM officiel voisin, branche Aya autorisée ; W0/W1 vérifiés sur PC, W2 en WIP avec export caméra et Save/Load. Les RTT sont actifs mais les écrans sont encore blancs dans la vue finale. Dernier branchement de pause du sol à vérifier. Le catalogue élargi de l’atelier, dont la scène circulaire et les objets isolés, reste à porter. Voir les HANDOFF et `../../../../outputs/RELAIS_IA_AYA_17_DECEMBRE_2026.md`. Les paragraphes suivants conservent la spécification et ses étapes historiques, pas le statut final.
+
 16 décembre 2026 — spécification, pas une intégration réalisée. Aya demande de ne pas modifier WAM pour le moment. Elle a fourni le dépôt `WAM-Jam-Party/WAM-Jam-Party` ; la branche d’intégration reste à convenir. L’[analyse en lecture seule](WAM_ANALYSE_LECTURE_SEULE.md) identifie notamment la différence BabylonJS 8/9 et les points d’entrée du magasin. Les deux applications doivent rester dans des dossiers et des dépôts séparés ; la bibliothèque et les fichiers exportés font le lien.
 
 ## Priorité locale : projets complets et charge des modèles

@@ -3,6 +3,7 @@
 Portée : ce dossier documentaire uniquement. Les instructions racine restent applicables. Les chemins cités ci-dessous sont relatifs à ce dossier. Le travail expérimental sur les décors ne modifie pas le mandat existant du laboratoire.
 
 ## Mission et état actuel
+Mise à jour du 17 décembre 2026 : Aya a autorisé W1 puis le concert complet dans le WAM officiel voisin sur Aya. Les attentes de branche et interdictions WAM historiques ci-dessous sont remplacées par ce mandat. Lire le HANDOFF racine et le relais `../../../../outputs/RELAIS_IA_AYA_17_DECEMBRE_2026.md` pour le code WIP, les tests et le défaut visuel des écrans ; la régie distante et les enceintes audio restent à part.
 Projet : éditeur web de décors low-poly BabylonJS pour WAM JAM Party.
 Lire Decors.md, ACHITECTURE.md et BABYLONJS_BONNES_PRATIQUES.md.
 Aya a autorisé une première implémentation le 12 novembre 2026. Les rapports INTEGRATION_WAM.md et ../validation/AYA_WAM_PC.md décrivent l’ancienne intégration desktop dans la base de Dorian, ainsi que les extensions autorisées le 12 décembre. Ils ne valident pas le nouveau dépôt officiel WAM-Jam-Party/WAM-Jam-Party. Le 16 décembre, Aya demande de ne pas modifier WAM : analyse en lecture seule uniquement, branche à convenir avec l’équipe. Lire WAM_ANALYSE_LECTURE_SEULE.md et INTEGRATION_WAM_ET_REGIE_DISTANTE_SPEC.md. La validation casque de la version actuelle reste à effectuer sur matériel réel.

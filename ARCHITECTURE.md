@@ -1,5 +1,9 @@
 # Architecture du laboratoire de caméras virtuelles
 
+## Concert portable partagé (17 décembre 2026, WIP)
+
+`packages/stage-kit` possède le contrat `aya-concert-environment`, les définitions et rigs caméra, les labels, les liaisons de surfaces vidéo et le rendu complet. Les anciens chemins de l’atelier réexportent ces composants pour éviter deux implémentations. L’adaptateur auteur `ConcertRuntime.exportConcert` exporte le registre caméra et les routes effectives avec une miniature. WAM reste un dépôt voisin, utilise cette même bibliothèque liée, son moteur Babylon 8 dédupliqué et ses propres factories/boutons/placement/sérialisation. Les mentions de consultation WAM seulement en lecture ci-dessous sont historiques et remplacées par ce mandat. Le réseau de régie distante n’est pas développé ; le défaut d’affichage blanc des écrans WAM reste ouvert, voir HANDOFF.
+
 ## Concert partagé Aya / Hyppolite (15 décembre 2026)
 
 La décision [0009](docs/decisions/0009-atelier-et-regie-partages.md) réunit l’atelier et la régie `hippolyte_branch_virtual_cam` dans un même monde BabylonJS. `domain/concert/concertSource.ts` valide les documents et les affectations vidéo. `engine/createConcertContent.ts` possède la géométrie remplaçable ; `createConcertScene` conserve l’observateur et les trois sorties logiques. `rendering/createDecorVideoOutputs.ts` prête leurs matériaux aux surfaces plates/cylindriques, sans nouvelle captation et sans modifier les exclusions vidéo. `concertGeometryObstacles.ts` mesure les éléments avant leur fusion géométrique.

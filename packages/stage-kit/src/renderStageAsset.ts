@@ -15,10 +15,12 @@ import {HemisphericLight} from '@babylonjs/core/Lights/hemisphericLight';
 import {DirectionalLight} from '@babylonjs/core/Lights/directionalLight';
 import {Vector3} from '@babylonjs/core/Maths/math.vector';
 import {environmentOf,environmentPalette} from './domain/decors/environmentDefinition';
+import type { DecorObject } from './domain/decors/decorDocument';
+import type { DecorDisplay } from './infrastructure/babylon/models/decors/displaySurface';
 
 /** Builds meters, Y up, origin at the center of the deck on ground level.
  * Owns its meshes/materials/lights, never the host engine/camera/world floor. */
-export function renderStageAsset(scene: Scene, value: StageAsset,options:{lighting?:boolean}={}) {
+export function renderStageAsset(scene: Scene, value: StageAsset,options:{lighting?:boolean;retainBarriers?:boolean}={}) {
   const asset = validateStageAsset(value);
   const root = new TransformNode('wam-stage-' + asset.name, scene);
   const content = new TransformNode('stage-content', scene);
@@ -26,6 +28,7 @@ export function renderStageAsset(scene: Scene, value: StageAsset,options:{lighti
   content.position.fromArray(asset.origin??[0,0,10]).scaleInPlace(-1);
   const owned: { dispose(): void }[] = [];
   let disposed = false;
+  const displays: { object: DecorObject; display: DecorDisplay }[] = [];
   const dispose = () => {
     if (disposed) return;
     disposed = true;
@@ -46,7 +49,7 @@ export function renderStageAsset(scene: Scene, value: StageAsset,options:{lighti
     const stage = createStage(scene, layout);
     owned.push(stage);
     for (const mesh of stage.root.getChildMeshes()) {
-      if (mesh.name === 'festival-ground' || mesh.name.startsWith('barrier-')) mesh.dispose();
+      if (mesh.name === 'festival-ground' || (!options.retainBarriers && mesh.name.startsWith('barrier-'))) mesh.dispose();
     }
     // Find through this root, not a global material name (several stages can coexist).
     for (const mesh of stage.root.getChildMeshes()) {
@@ -69,11 +72,12 @@ export function renderStageAsset(scene: Scene, value: StageAsset,options:{lighti
     for (const definition of asset.content.objects) {
       const object = createDecorObject(scene, definition,asset.content.textures);
       owned.push(object); object.root.parent = content;
+      if (object.display) displays.push({ object: definition, display: object.display });
     }
     root.computeWorldMatrix(true);
     const meshes = root.getChildMeshes().filter(mesh => !mesh.name.endsWith('-beam') && mesh.isVisible);
     meshes.forEach(mesh => mesh.computeWorldMatrix(true));
     modelLights.forEach(light=>{light.includedOnlyMeshes=meshes;});
-    return { root, meshes, dispose };
+    return { root, meshes, displays, dispose };
   } catch (error) { dispose(); throw error; }
 }

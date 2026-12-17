@@ -10,6 +10,9 @@ import { createCaptureCameras } from '../cameras/createCaptureCameras';
 import { attachCameraControls } from '../interaction/attachCameraControls';
 import { Engine } from '@babylonjs/core/Engines/engine';
 import type { ConcertRuntime } from '../../../application/ports/concertRuntime';
+import { createConcertEnvironmentAsset } from '../../../../packages/stage-kit/src/concertEnvironmentAsset';
+import { createConcertAssetDocument } from '../../../../packages/stage-kit/src/assetComposition';
+import { captureStageThumbnail } from './captureStageThumbnail';
 import type { StageAsset } from '../../../../packages/stage-kit/src/stageAsset';
 import { combineConcertSource } from '../../../domain/concert/concertSource';
 import { createDecorVR } from '../xr/createDecorVR';
@@ -244,6 +247,19 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
       vr:vr.session,
       currentConcert:()=>concert.source?structuredClone(concert.source):undefined,
       concertRouting:()=>director.snapshot().routes,
+      async exportConcert(){
+        if(disposed||immersive||concertEditing)throw new Error('Fermez l’atelier et quittez la VR avant d’exporter le concert.');
+        if(director.snapshot().pending!==null||projectionActive(projection.snapshot().session))throw new Error('Terminez la transition ou la projection avant l’export.');
+        const source=concert.source;
+        if(!source)throw new Error('Préparez et appliquez un décor depuis l’atelier avant d’exporter le concert.');
+        const stage=createConcertAssetDocument(source.content,{name:source.name,thumbnail:source.thumbnail,scope:'stage',
+          performers:source.include.performers,audience:source.include.audience});
+        const complete=createConcertEnvironmentAsset(stage,registry.snapshot().cameras);
+        const routes=director.snapshot().routes;complete.routing=[routes[1],routes[2],routes[3]];
+        concertEditing=true;
+        try{complete.stage.thumbnail=await captureStageThumbnail(engine,stage);return complete;}
+        finally{concertEditing=false;}
+      },
       subscribeConcert(listener){concertListeners.add(listener);const detach=director.subscribe(listener);return()=>{concertListeners.delete(listener);detach();};},
       setConcert(value){
         if(disposed||immersive)throw new Error('Quittez la VR avant de modifier le décor.');

@@ -15,7 +15,7 @@ Au 15 novembre 2026, T00 à T18 sont terminées selon leurs comptes rendus. Les 
 
 ## Méthode de travail
 
-- Lire `HANDOFF.md` à la reprise et le mettre à jour après chaque modification avec l’état du code, les tests réellement exécutés et les limites/blocages. La demande d’Aya du 16 décembre exclut pour le moment les modifications de WAM JAM Party et des enceintes audio.
+- Lire `HANDOFF.md` à la reprise et le mettre à jour après chaque modification avec l’état du code, les tests réellement exécutés et les limites/blocages. Les demandes ultérieures d’Aya autorisent l’intégration dans le dépôt officiel WAM voisin sur la branche Aya ; elles remplacent l’ancienne attente du 16 décembre. Les enceintes audio et la régie distante restent hors implémentation à ce stade. Le relais du 17 décembre dans `../../outputs/RELAIS_IA_AYA_17_DECEMBRE_2026.md` décrit le WIP et le défaut visuel écran encore ouvert.
 
 - Respecter les instructions explicites de l'utilisateur et signaler les contradictions documentaires.
 - Distinguer le comportement actuel du socle, des contrats T12, des effets 2D T13 à T15, de la prévisualisation T16, des trajets T17 et des commandes multiécrans T18 des fonctions de projection planifiées T19…T24 et de la recette finale T25. La décision 0006 encadre les contrats, budgets et propriétaires des effets ; les rapports précisent les validations réellement exécutées. Les décisions et rapports historiques conservent leur périmètre. Une mise à jour documentaire seule ne valide aucune fonctionnalité.

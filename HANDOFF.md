@@ -1,8 +1,34 @@
 # Passation — Atelier de décors Aya / régie Hyppolite
 
+## État prioritaire au 17 décembre 2026 — concert portable W2
+
+Lire **`../../outputs/RELAIS_IA_AYA_17_DECEMBRE_2026.md`** (copie suivie dans `../WAM-Jam-Party/RELAIS_IA_2026-12-17.md`) : état détaillé, bonnes branches, fichiers, tests, limites, blocage GitHub et reprise. Les anciens mandats contradictoires ci-dessous sont historiques : Aya autorise maintenant l’intégration dans le **WAM officiel voisin sur Aya**.
+
+La bibliothèque unique `packages/stage-kit` possède désormais `concertEnvironmentAsset.ts`, les définitions/rigs caméra partagés, les liaisons d’écrans et `renderConcertEnvironmentAsset.ts`. Les anciens chemins caméra/labels/liaisons de l’atelier réexportent ces implémentations. Le nouveau bouton dans la régie `index.html` exporte le décor complet, les **caméras réelles du registre**, leurs FOV/poses, les routes et une capture PNG. Le chargement de ce nouveau format en sens inverse dans l’éditeur auteur n’a pas été ajouté.
+
+859 tests/103 fichiers ont passé, ainsi que TypeScript et lint ; deux tests renderer ciblés ont repassé après isolation lumineuse. Le build final W2 reste à faire. Le parcours Chrome a réellement exporté le fichier de cet atelier et l’a chargé/sauvé/rechargé dans WAM en conservant la NoteBox. **Les surfaces vidéo restent visuellement blanches dans WAM malgré les RTT actifs** : défaut prioritaire, pas une intégration écran terminée. Aucun essai Quest de cette version.
+
+Dernier souhait : porter le catalogue de l’atelier dans WAM avec assemblages, scènes dont la **circulaire**, et décors individuels. Pas de caméra orbitale à créer. Le catalogue élargi n’est pas encore codé. La pause du sol clignotant vient d’être branchée côté WAM ; un test de bail passe, son branchement réel reste à vérifier.
+
+Le travail du jour est conservé comme **WIP local** ; lire les derniers commits pour son SHA. W1 WAM est `4c9b8fb`. La publication reste bloquée par 403 du connecteur et l’authentification Git indisponible : ne pas annoncer un push ni un déploiement Pages. Préserver les deux dépôts séparés, sans copie de la bibliothèque, ni nouvelle locomotion ni protocole de régie distante.
+
 Mis à jour le 16 décembre 2026. Lire ce fichier, AGENTS.md et les spécifications avant de continuer. Mettre ce fichier à jour après chaque modification : résultat, tests exécutés et limites restantes.
 
 ## Mandat actuel
+
+### Point vérifié le 17 décembre — W1 autorisé et testé localement
+
+Après W0, Aya a explicitement demandé d'ajouter sa première stage au catalogue officiel sur la branche Aya, avec les outils de placement existants. Cette demande remplace les anciennes restrictions WAM ci-dessous. Le dossier voisin `../WAM-Jam-Party` contient maintenant une intégration locale Décors / Stages, le JSON compact et son PNG, une dépendance `file:` vers **la même** bibliothèque `packages/stage-kit`, et un adaptateur vers les Node3D natifs. Aucune copie de l'éditeur ni nouvelle locomotion.
+
+Cinq tests passent sous Babylon hôte 8.56.2 ; TypeScript sans erreur. Recette Chrome du 16 décembre relue le 17 : choix de l'imagette, instanciation, saisie, déplacement de 1,055 m et relâchement réussis, dimensions locales conservées, aucune erreur JavaScript non interceptée ; captures inspectées. Des appels aux services externes sont bloqués par le réseau : pas de validation multiutilisateur. Voir `../WAM-Jam-Party/HANDOFF.md`, `STAGES_AYA.md` et `test-results/stages/result.json`.
+
+L'intégration reste non commitée et non publiée sur Aya (HEAD WAM `e99117c`). La compilation de recette inclut la dernière correction de boîte englobante ; reconstruire la production et vérifier la non-régression instrument avant livraison. Les sessions outils précédentes ne sont plus actives : contrôler les ports avant de proposer un lien en fonctionnement. Aucun essai Quest de cette intégration. L'atelier conserve sa branche ; aucun modèle partagé n'a été modifié pendant W1.
+
+### Historique — W0 et consignes antérieures
+
+Dernier mandat d’Aya : travailler sur la base officielle WAM dans une branche Aya, **analyser et lancer avant toute intégration**. W0 est réalisé sur PC : copie séparée `C:/Users/PC/Documents/Codex/2026-11-06/cr/work/WAM-Jam-Party`, branche locale `Aya` depuis main `e99117c`, sources Git propres. Node 24 ; installations verrouillées, bibliothèque compilée explicitement avec Vite `--configLoader runner`, TypeScript et build WAM réussis. API 3000 (session outil 3936), preview 5173 (session outil 35238) doivent rester actifs. Chrome utilisateur contient la session temporaire avec un NoteBox ajouté depuis le magasin. Aucun décor Aya intégré, aucun essai casque déclaré.
+
+Le rapport et les commandes de reprise sont dans `C:/Users/PC/Documents/Codex/2026-11-06/cr/outputs/WAM_Aya_ANALYSE_LANCEMENT.md` ; l’espace VS Code est `outputs/WAM-Aya.code-workspace`. Le mode dev/optimiseur esbuild reste bloqué par la lecture du parent privé Windows ; la version compilée fonctionne. Les tentatives de dossier extérieur n’ont déplacé aucun fichier. Les versions installées WAM sont BabylonJS 8.56.2 et TypeScript 5.9.3. Le mandat ci-dessus remplace l’interdiction antérieure de cloner/lancer WAM, et ne déclenche pas encore W1. Les enceintes audio restent en suspens.
 
 Nouveau retour : T23 validée sur PC — survol indépendant de la sélection, joystick de la main porteuse pour la distance, grip pour rotation Y uniquement. La téléportation de l’autre main est conservée, aucun fichier WAM modifié. 845 tests/101 fichiers, TypeScript, ESLint, build et sept parcours navigateur réussis ; voir `docs/validation/AYA_VR_ROTATION_Y.md`. La recette Quest reste T12. La publication T23 doit être vérifiée ; le dernier site vérifié avant cette opération était `8eb3421` (déploiement réussi `49771339982`). L’état final de publication est dans `../aya-regie-integration-state.json`.
 
