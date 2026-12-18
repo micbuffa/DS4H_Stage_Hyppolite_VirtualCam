@@ -36,6 +36,8 @@ export function attachRoutingControls(document: Document, cameras: CameraRegistr
       const row = document.getElementById(`route-${id}`);
       if (row) row.textContent = lines[index];
     });
+    // A screen that left the panel (decor with fewer screens, 17 December 2026) no longer has a route line.
+    document.querySelectorAll<HTMLElement>('[id^="route-"]').forEach((row) => { if (!present.includes(Number(row.id.slice(6)))) row.textContent = ''; });
     if (feedStatus) feedStatus.textContent = lines.join(' · ');
     if (message) {
       message.textContent = state.error ?? (state.pending === null ? `Prêt à diffuser C${state.selectedId}.` : `Préparation de C${state.pending}…`);

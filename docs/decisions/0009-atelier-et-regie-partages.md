@@ -2,6 +2,8 @@
 
 Date : 15 décembre 2026. Décision d’implémentation demandée par Aya.
 
+> Le 17 décembre 2026, la [décision 0010](0010-ecrans-du-decor-et-ecrans-ajoutes.md) remplace le partage des trois sorties décrit ci-dessous : dans la régie, chaque écran vidéo du décor est son propre écran au pupitre.
+
 ## Contexte
 
 L’atelier et le laboratoire de caméras ont évolué sur des branches différentes du même dépôt. La base Aya publiée est `da6294c` ; la régie développée par Hyppolite est `origin/hippolyte_branch_virtual_cam`, commit `21ef812`. Intégrer seulement l’ancien écran de démonstration aurait perdu les transitions, la projection et les caméras ajoutables. La fusion est préparée dans `aya-regie-integration`, sans modifier la branche de Hyppolite.

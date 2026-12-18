@@ -101,7 +101,7 @@ Voir les [exigences et étapes](../CAMERAS_VIRTUELLES_SPEC.md), la [décision de
 
 L'en-tête range ses boutons en deux groupes : **DÉCOR** (en vert) et **RÉGIE** (Effets de transition, Pupitre de régie, Aperçu caméra, Mouvements enregistrés). Dans le groupe DÉCOR, la rangée **Atelier | Importer | VR** gère les décors : **Atelier** ouvre l'atelier de décors (vos caméras restent en place), **Importer** charge un décor enregistré en JSON, **VR** ouvre la même scène dans un casque. Survoler un bouton donne son état (nom du décor, état du casque) ; seule une erreur reste écrite sous les boutons.
 
-Quand un décor est chargé (**Atelier** ou **Importer**), ses écrans montrent les sorties 1, 2 ou 3 de la régie, selon le canal choisi dans l'atelier. Ils ne créent pas de touche en plus : le pupitre garde **1**, **2**, **3**, et plusieurs écrans du décor peuvent montrer la même sortie. « ▸ Écrans du décor », sous la rangée du groupe DÉCOR, liste ces écrans et leur sortie.
+Quand un décor est chargé (**Atelier** ou **Importer**), chaque écran vidéo du décor devient un écran du pupitre, numéroté dans l'ordre du décor (six au plus). Il a sa touche **ÉCRAN n** dans **ÉCRANS CIBLES** et sa ligne « Écran n ← Cn ». On le coche, on choisit une caméra, puis **DIFFUSER** : seul cet écran change. Un décor de deux écrans ne montre que les touches 1 et 2 ; un nouvel écran ajouté dans l'atelier apparaît aussitôt avec l'image de l'écran 1. « ▸ Écrans du décor », sous la rangée du groupe DÉCOR, liste ces écrans et permet de passer un écran en « Couleur / texture » : il quitte alors le pupitre, et les suivants avancent d'un numéro.
 
 ### Écrans ajoutés par un autre code
 

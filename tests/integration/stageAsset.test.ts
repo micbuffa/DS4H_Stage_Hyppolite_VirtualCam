@@ -3,13 +3,14 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { createPreset, createStageAssetDocument, renderStageAsset } from '../../packages/stage-kit/src';
+import { ownedMaterials } from '../helpers/sceneMaterials';
 
 describe('chargement stage dans un monde hôte',()=>{
   it.each(['festival','compact'] as const)('construit %s sans importer le sol et nettoie ses ressources',preset=>{
     const engine=new NullEngine(),scene=new Scene(engine);
     const host=CreateBox('host-ground',{},scene);
-    // Babylon lazily creates its default material on the first geometry.
-    const baseline={meshes:scene.meshes.length,materials:scene.materials.length,nodes:scene.transformNodes.length};
+    // The scene's lazily created default material is excluded on both sides.
+    const baseline={meshes:scene.meshes.length,materials:ownedMaterials(scene).length,nodes:scene.transformNodes.length};
     const asset=createStageAssetDocument(createPreset(preset),'thumb.png');
     const model=renderStageAsset(scene,asset);
     expect(scene.getMeshByName('festival-ground')).toBeNull();
@@ -19,7 +20,7 @@ describe('chargement stage dans un monde hôte',()=>{
     model.dispose();model.dispose();
     expect(host.isDisposed()).toBe(false);
     expect(scene.meshes.length).toBe(baseline.meshes);
-    expect(scene.materials.length).toBe(baseline.materials);
+    expect(ownedMaterials(scene).length).toBe(baseline.materials);
     expect(scene.transformNodes.length).toBe(baseline.nodes);
     scene.dispose();engine.dispose();
   });

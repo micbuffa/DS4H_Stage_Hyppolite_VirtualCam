@@ -8,12 +8,13 @@ import { createPreviewMonitor } from '../../../src/infrastructure/babylon/ui/cre
 import { isFilmable } from '../../../src/domain/rendering/cameraFeed';
 import { planTransition, transitionFrame } from '../../../src/domain/direction/transitionPlan';
 import type { TransitionSurfaces } from '../../../src/infrastructure/babylon/rendering/createTransitionComposition';
+import { ownedMaterials } from '../../helpers/sceneMaterials';
 
 it('owns only monitor resources, excludes its meshes from feeds, restores its material and never destroys borrowed textures', async () => {
   const engine = new NullEngine(); const scene = new Scene(engine); const parent = new TransformNode('panel', scene);
   const borrowed = RawTexture.CreateRGBATexture(new Uint8Array([20, 40, 80, 255]), 1, 1, scene);
   const destroyed = vi.spyOn(borrowed, 'dispose');
-  const baseline = { textures: [...scene.textures], materials: [...scene.materials], meshes: [...scene.meshes], observers: scene.onAfterRenderObservable.observers.length };
+  const baseline = { textures: [...scene.textures], materials: ownedMaterials(scene), meshes: [...scene.meshes], observers: scene.onAfterRenderObservable.observers.length };
   const monitor = createPreviewMonitor(scene, parent, (scene) => ({ texture: RawTexture.CreateRGBATexture(new Uint8Array([20, 40, 80, 255]), 1, 1, scene), draw: vi.fn() }));
   const ready = vi.spyOn(ShaderMaterial.prototype, 'isReady').mockReturnValue(true);
   try {
@@ -25,7 +26,7 @@ it('owns only monitor resources, excludes its meshes from feeds, restores its ma
     session.render(transitionFrame(plan, 300)); expect(monitor.surface.material).toBeInstanceOf(ShaderMaterial);
     session.rollback(); session.rollback(); expect(monitor.surface.material).toBe(monitor.material); expect(monitor.material.emissiveTexture).toBe(borrowed);
     monitor.dispose(); monitor.dispose();
-    expect(destroyed).not.toHaveBeenCalled(); expect(scene.textures).toEqual(baseline.textures); expect(scene.materials).toEqual(baseline.materials); expect(scene.meshes).toEqual(baseline.meshes);
+    expect(destroyed).not.toHaveBeenCalled(); expect(scene.textures).toEqual(baseline.textures); expect(ownedMaterials(scene)).toEqual(baseline.materials); expect(scene.meshes).toEqual(baseline.meshes);
     expect(scene.onAfterRenderObservable.observers.filter((item) => !item._willBeUnregistered)).toHaveLength(baseline.observers);
   } finally { ready.mockRestore(); monitor.dispose(); parent.dispose(); borrowed.dispose(); scene.dispose(); engine.dispose(); }
 });

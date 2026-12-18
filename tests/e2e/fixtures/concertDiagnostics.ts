@@ -22,7 +22,7 @@ const diagnostics={
    displays:(scene?.meshes.filter(mesh=>mesh.metadata?.category==='video-surface'&&mesh.metadata?.decorId)??[]).map(mesh=>{
     mesh.computeWorldMatrix(true);
     return {id:mesh.metadata.decorId,position:mesh.absolutePosition.asArray(),material:mesh.material?.name,
-     texture:(mesh.material as StandardMaterial|null)?.emissiveTexture?.name,sourceId:controls.find(control=>control.material===mesh.material)?.metadata.screenId};
+     texture:(mesh.material as StandardMaterial|null)?.emissiveTexture?.name,sourceId:mesh.metadata.screenId??controls.find(control=>control.material===mesh.material)?.metadata.screenId};
    }),
    feeds:(scene?.customRenderTargets??[]).map(texture=>({name:texture.name,id:texture.uniqueId})),
    cameras:(scene?.cameras.filter(camera=>camera.name.startsWith('capture-camera-'))??[]).map(camera=>({name:camera.name,position:camera.globalPosition.asArray()})),

@@ -22,8 +22,8 @@
     "check": "npm run typecheck && npm run lint && npm test && npm run build && npm run build:receiver"
   },
   "dependencies": {
-    "@babylonjs/core": "9.34.0",
-    "@babylonjs/gui": "9.34.0"
+    "@babylonjs/core": "8.56.2",
+    "@babylonjs/gui": "8.56.2"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

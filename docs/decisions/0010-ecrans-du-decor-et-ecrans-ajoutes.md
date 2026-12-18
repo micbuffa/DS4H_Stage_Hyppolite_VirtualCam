@@ -1,25 +1,34 @@
-# 0010 — Écrans du décor et écrans ajoutés par un autre code
+# 0010 — Écrans du décor : chacun son écran au pupitre
 
-Date : 17 décembre 2026. Décision d'intégration demandée par Hyppolite : réunir la régie (`hippolyte_branch_virtual_cam`) et les décors d'Aya (`aya-scene-et-decore`) sur la branche `integration-regie-decors`.
+Date : 17 décembre 2026. Décision d'intégration de Hyppolite sur la branche `integration-regie-decors`, qui réunit la régie (`hippolyte_branch_virtual_cam`) et les décors d'Aya (`aya-scene-et-decore`).
 
-## Contexte
+## Historique
 
-Deux règles se recouvraient :
-
-- côté décors ([décision 0009](0009-atelier-et-regie-partages.md)), les surfaces d'écran d'un décor empruntent l'une des **trois sorties vidéo** logiques (`videoChannel` 1, 2 ou 3, ou 0 pour un écran décoratif). Le tuteur demande de garder trois sorties vidéo ;
-- côté régie (ajout du 16 décembre 2026), tout maillage marqué `metadata.category === 'video-surface'` posé par un autre code devient un écran routable de plus (4 à 6), avec ses touches au pupitre.
-
-Les surfaces des décors portent aussi `category: 'video-surface'` (avec `theme: 'decors'` et `decorId`). Sans règle commune, chaque écran du décor serait devenu un écran 4, 5, 6, et deux modules auraient écrit son matériau à chaque image.
+Une première version du même jour suivait la consigne du tuteur notée dans HANDOFF.md (« garder trois sorties vidéo ») : les écrans du décor partageaient les sorties 1, 2, 3 et n'apparaissaient pas au pupitre. Hyppolite a constaté qu'un écran ajouté dans l'atelier n'avait ni touche ni route au pupitre, et a choisi « tous indépendants ». Cette décision remplace donc, pour les décors chargés dans la régie, le partage des sorties de la [décision 0009](0009-atelier-et-regie-partages.md). **Ce choix s'écarte de la consigne du tuteur ; il est à lui présenter.**
 
 ## Décision
 
-1. Un maillage `video-surface` qui porte `theme: 'decors'` n'est **jamais** adopté comme écran ajouté (`addedScreenMark` renvoie `null`). Il suit son `videoChannel` et affiche la sortie 1, 2 ou 3, transitions comprises.
-2. La détection des écrans ajoutés reste active pour tout autre code (par exemple WAM JAM Party plus tard) : jusqu'à six écrans au total.
-3. Les limites des écrans (`screenLimits`, 6 écrans, numéros 1 à 99) sont définies une seule fois dans `packages/stage-kit/src/domain/screens/screenDefinition.ts`. `src/domain/direction/screenRouting.ts` les réexporte. `ScreenDefinition.id` devient un entier, au lieu de `1 | 2 | 3`. Cet élargissement reste compatible avec les documents et appels existants.
-4. `createScreens` de la bibliothèque porte `ScreenSurface` et inscrit `screenName` dans les métadonnées des surfaces intégrées. Les anciens chemins de `src/` réexportent la bibliothèque, comme l'a voulu Aya.
+1. Les écrans d'un décor qui montrent une vidéo (`videoChannel` différent de 0) sont numérotés 1, 2, 3… dans l'ordre du décor. Ce calcul est fait par `decorScreenSlots`, dans `src/domain/concert/decorScreens.ts`. Il y a six écrans au plus ; au-delà, un écran reste décoratif. Une valeur `videoChannel` de 1, 2 ou 3 veut seulement dire « vidéo » ; elle ne regroupe plus les écrans.
+2. L'écran n du décor est l'écran n du pupitre : il a sa touche dans ÉCRANS CIBLES (« ÉCRAN n »), sa ligne « Écran n ← Cn » et sa propre route. Il est pris en compte par DIFFUSER, TOUS LES ÉCRANS, les effets, la séquence, le test hors direct et la projection.
+   - Écrans 1 à 3 : ils reprennent les écrans 1 à 3 de la régie, masqués sous le décor. Leur matériau est prêté par `createDecorVideoOutputs`, transitions comprises, sans nouvelle captation.
+   - Écrans 4 à 6 : ils sont adoptés comme les écrans ajoutés par un autre code (`attachAddedScreens.adoptAs`), avec un matériau propre. Leurs incrustations décoratives sont masquées.
+3. `attachDecorScreens` fait correspondre le pupitre au décor après chaque changement de décor.
+   - Les écrans de la régie au-delà de n quittent le pupitre.
+   - Ils reviennent quand un décor en demande plus, avec l'image du plus petit écran à l'antenne.
+   - Les écrans 1 à 3 du pupitre prennent le nom « Écran n » et gardent leur route.
+   - Sans décor, ou avec un décor sans écran vidéo, le pupitre montre les trois écrans GAUCHE, DROITE, CENTRE.
+4. « Couleur / texture » (`videoChannel: 0`) retire un écran du pupitre ; les écrans suivants avancent d'un numéro. Le volet « Écrans du décor » de la régie et l'atelier proposent « Vidéo · touche au pupitre » ou « Couleur / texture ».
+5. Les écrans posés par un autre code (`category: 'video-surface'`, sans `theme: 'decors'`) restent détectés et prennent le numéro libre suivant, dans la limite de six.
+6. Les limites `screenLimits` (6 écrans, numéros 1 à 99) sont définies une seule fois dans `packages/stage-kit/src/domain/screens/screenDefinition.ts` et réexportées par `src/domain/direction/screenRouting.ts`.
 
 ## Conséquences
 
-- Charger un décor ne change ni la liste des écrans du pupitre (1, 2, 3) ni les routes. L'inventaire « Écrans du décor » d'Aya montre la sortie de chaque surface.
-- Un test d'intégration NullEngine (`tests/integration/babylon/addedScreens.test.ts`) vérifie ce câblage : décor chargé, aucun écran 4 à 6, matériau emprunté à la sortie 1, et un écran externe toujours détecté à côté. Il ne vérifie pas l'image affichée.
-- Les numéros de décision 0005 à 0008 existent deux fois (une série par branche). Les liens utilisent les noms complets de fichier, donc aucun lien n'est cassé ; les fichiers ne sont pas renommés.
+- Supprimer un écran dans l'atelier renumérote les écrans suivants, et leurs routes suivent les numéros.
+- Plusieurs écrans du décor ne peuvent plus montrer la même image d'office : il faut les cocher ensemble (ou TOUS LES ÉCRANS) puis DIFFUSER.
+- Le plafond de flux vivants ne change pas (au plus quatre sources pendant un passage).
+- Tests :
+  - `tests/unit/physicalScreens.test.ts` : numérotation ;
+  - `tests/integration/decorVideoOutputs.test.ts` : prêt de matériau par écran ;
+  - `tests/integration/babylon/addedScreens.test.ts` : passage de 4 écrans à 1, puis retour à 4, plus un écran externe ;
+  - `tests/e2e/decorCameras.spec.ts` : décor à quatre écrans dans Chrome.
+- Les tests de fusion d'Aya (`concert-integration`, `asset-modules`) sont adaptés au nouveau modèle.

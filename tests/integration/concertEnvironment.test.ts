@@ -3,6 +3,7 @@ import {NullEngine} from '@babylonjs/core/Engines/nullEngine';
 import {Scene} from '@babylonjs/core/scene';
 import {createConcertEnvironment} from '../../packages/stage-kit/src/infrastructure/babylon/environment/createConcertEnvironment';
 import {defaultEnvironment} from '../../packages/stage-kit/src/domain/decors/environmentDefinition';
+import {ownedMaterials} from '../helpers/sceneMaterials';
 describe('environnement de concert',()=>{
   it('assure une lumière de remplissage dans les trois modes et se libère entièrement',()=>{
     const engine=new NullEngine(),scene=new Scene(engine),original=scene.clearColor.clone();
@@ -14,7 +15,7 @@ describe('environnement de concert',()=>{
       expect(scene.getMeshByName('concert-terrain')).not.toBeNull();
     }
     environment.dispose();environment.dispose();
-    expect(scene.meshes).toHaveLength(0);expect(scene.lights).toHaveLength(0);expect(scene.materials).toHaveLength(0);
+    expect(scene.meshes).toHaveLength(0);expect(scene.lights).toHaveLength(0);expect(ownedMaterials(scene)).toHaveLength(0);
     expect(scene.clearColor.equals(original)).toBe(true);scene.dispose();engine.dispose();
   });
   it('ne multiplie pas le terrain lors d’un changement de luminosité',()=>{

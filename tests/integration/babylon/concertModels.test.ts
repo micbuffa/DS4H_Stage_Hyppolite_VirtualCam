@@ -6,6 +6,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { stageLayout, screenLayout } from '../../../src/domain/concert/concertLayout';
 import { createStage } from '../../../src/infrastructure/babylon/models/stage/createStage';
 import { createScreens } from '../../../src/infrastructure/babylon/models/screens/createScreens';
+import { ownedMaterials } from '../../helpers/sceneMaterials';
 
 it('builds a correctly sized stage with themed parents and releases the complete group', () => {
   const engine = new NullEngine();
@@ -30,7 +31,7 @@ it('builds a correctly sized stage with themed parents and releases the complete
     group.dispose();
     group.dispose();
     expect(scene.meshes).toHaveLength(0);
-    expect(scene.materials).toHaveLength(0);
+    expect(ownedMaterials(scene)).toHaveLength(0);
     expect(scene.transformNodes).toHaveLength(0);
   } finally { scene.dispose(); engine.dispose(); }
 });
@@ -57,7 +58,7 @@ it('separates the three video surfaces from their frames, faces the audience and
     group.dispose(); group.dispose();
     expect(scene.meshes).toHaveLength(0);
     expect(scene.transformNodes).toHaveLength(0);
-    expect(scene.materials).toHaveLength(0);
+    expect(ownedMaterials(scene)).toHaveLength(0);
     expect(scene.textures).toHaveLength(0);
   } finally { scene.dispose(); engine.dispose(); }
 });

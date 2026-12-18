@@ -5,7 +5,7 @@
 1. Ouvrir [l’atelier publié](https://aya0507.github.io/DS4H_Stage_Hyppolite_VirtualCam/). Choisir une stage, ajouter les décors et placer les écrans.
 2. Sélectionner un écran. Dans **Diffusion en régie**, choisir la sortie vidéo 1, 2 ou 3. **Automatique** les répartit successivement ; **Couleur ou texture uniquement** conserve le contenu décoratif. Un écran cylindrique reçoit aussi une sortie vidéo.
 3. Cliquer sur **Régie sur ce décor**. La régie s’ouvre avec ce même concert, les caméras de Hyppolite et leurs commandes.
-4. Ouvrir **Pupitre de régie**, choisir une caméra, puis la sortie cible et **DIFFUSER**. Les écrans associés à cette sortie montrent son image. Plusieurs écrans peuvent diffuser la même sortie.
+4. Ouvrir **Pupitre de régie**, choisir une caméra, cocher les écrans cibles puis **DIFFUSER**. Depuis le 17 décembre 2026, chaque écran vidéo du décor a sa propre touche (« ÉCRAN n ») et sa propre image ; voir la décision 0010.
 5. Pour changer le décor, cliquer sur **Atelier de décors**, faire les modifications, puis **Appliquer à la régie**. Les positions des caméras et les affectations vidéo restent en place. Fermer l’atelier sans appliquer abandonne ces modifications pour la régie.
 
 Les effets et trajets restent ceux de Hyppolite. Pendant un fondu, les surfaces du décor montrent le même fondu que leur sortie logique. Les caméras ne refilment pas les surfaces vidéo pour éviter les images récursives. La réalisation publique, les fenêtres et le récepteur réseau sont décrits dans [le guide de régie](../GUIDE_UTILISATEUR.md).

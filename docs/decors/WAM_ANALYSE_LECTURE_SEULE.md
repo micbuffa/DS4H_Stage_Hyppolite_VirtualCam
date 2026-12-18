@@ -8,7 +8,7 @@ Conserver l’atelier et WAM dans deux dossiers/dépôts différents. L’atelie
 
 ## Compatibilité à résoudre avant le branchement
 
-Le [package de WAM à cette révision](https://github.com/WAM-Jam-Party/WAM-Jam-Party/blob/e99117c8afc9f958ca933392ddf3d2caa1ed4dc6/package.json) déclare BabylonJS `^8.56.0`, Vite `6.3.4` et TypeScript `^5.8.2`. L’atelier utilise BabylonJS `9.34.0`. Ne pas supposer que le loader est déjà compatible et ne pas installer deux moteurs en parallèle. Il faut tester la bibliothèque avec la version hôte, ou convenir d’un alignement avec l’équipe ; ne pas modifier les dépendances WAM maintenant.
+Le [package de WAM à cette révision](https://github.com/WAM-Jam-Party/WAM-Jam-Party/blob/e99117c8afc9f958ca933392ddf3d2caa1ed4dc6/package.json) déclare BabylonJS `^8.56.0`, Vite `6.3.4` et TypeScript `^5.8.2`. Depuis le 18 décembre 2026, la branche `integration-regie-decors` est alignée sur BabylonJS `8.56.2` (auparavant `9.34.0`) ; les autres branches restent en 9.34.0. Cet alignement ne valide pas le loader dans WAM. Ne pas supposer que le loader est déjà compatible et ne pas installer deux moteurs en parallèle. Il faut tester la bibliothèque avec la version hôte, ou convenir d’un alignement avec l’équipe ; ne pas modifier les dépendances WAM maintenant.
 
 Le README demande que les Node3D passent par leur `Context`, sans imports de moteur dans leurs implémentations. Le point d’adaptation devra respecter cette séparation : chargement/rendu côté système hôte et factory/contexte appropriés. Ne pas copier toute l’application standalone dans un Node3D.
 

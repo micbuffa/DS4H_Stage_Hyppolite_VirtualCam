@@ -151,15 +151,23 @@ test('ajouter, supprimer et affecter les écrans dans la régie sans perdre les 
  await page.locator('#concert-screens summary').click();await expect(page.locator('#concert-screen-count')).toHaveText('1');
  await clickPanel(page,'camera-2');await clickPanel(page,'broadcast');await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C2');
  const before=await page.evaluate(()=>window.__concertTest.state());
- await page.locator('#concert-screen-list select').selectOption('2');
- await expect.poll(()=>page.evaluate(()=>window.__concertTest.state().displays[0].sourceId)).toBe(2);
- await expect(page.locator('#concert-screen-list')).toContainText('Sortie 2 · C1');
+ // 17 December 2026: one decor screen = one panel screen; colour/texture gives the panel back its three screens.
+ await expect(page.locator('#feed-status')).toHaveText('Écran 1 ← C2');await expect(page.locator('#concert-screen-list')).toContainText('Pupitre · C2');
+ await page.locator('#concert-screen-list select').selectOption('0');
+ await expect.poll(()=>page.evaluate(()=>window.__concertTest.state().displays[0].sourceId)).toBeUndefined();
+ await expect(page.locator('#concert-screen-list')).toContainText('Couleur / texture');
+ await expect(page.locator('#feed-status')).toHaveText('Écran 1 ← C2 · Écran 2 ← C2 · Écran 3 ← C2',{timeout:30000});
+ await page.locator('#concert-screen-list select').selectOption('video');
+ await expect.poll(()=>page.evaluate(()=>window.__concertTest.state().displays[0].sourceId)).toBe(1);
+ await expect(page.locator('#feed-status')).toHaveText('Écran 1 ← C2');
  const edit=async()=>{await page.locator('#edit-concert').click();const frame=page.frameLocator('#concert-editor-modal iframe');await expect(frame.locator('#decor-status')).toContainText('Décor de la régie chargé',{timeout:90000});return frame;};
  let frame=await edit();await frame.locator('[data-add="screen"]').click();await frame.locator('[data-add="cylinder_screen"]').click();await frame.locator('#open-director').click();
  await expect(page.locator('#concert-screen-count')).toHaveText('3');await expect(page.locator('#concert-screen-list')).toContainText('Cylindrique');
+ await expect(page.locator('#feed-status')).toHaveText('Écran 1 ← C2 · Écran 2 ← C2 · Écran 3 ← C2',{timeout:30000});
  await page.screenshot({path:info.outputPath('ecrans-suivis-dans-la-regie.png')});
  frame=await edit();await frame.locator('#objects').selectOption('screen-0');await frame.locator('#delete').click();await frame.locator('#open-director').click();
  await expect(page.locator('#concert-screen-count')).toHaveText('2');
+ await expect(page.locator('#feed-status')).toHaveText('Écran 1 ← C2 · Écran 2 ← C2');
  const ids=await page.locator('#concert-screen-list li').evaluateAll(elements=>elements.map(element=>(element as HTMLElement).dataset.screenId!));
  frame=await edit();for(const id of ids){await frame.locator('#objects').selectOption(id);await frame.locator('#delete').click();}await frame.locator('#open-director').click();
  await expect(page.locator('#concert-screen-count')).toHaveText('0');await expect(page.locator('#concert-screen-status')).toContainText('Aucun écran');

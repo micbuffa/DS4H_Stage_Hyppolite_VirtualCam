@@ -83,19 +83,20 @@ test('la même scène et ses flux sont visibles en VR avec deux yeux et retour s
  expect(errors).toEqual([]);
 });
 
-test('écran plat et cylindrique partagent le fondu de la régie sans captation récursive',async({page},info)=>{
+test('écran plat et cylindrique, chacun sa touche au pupitre, reçoivent le fondu sans captation récursive',async({page},info)=>{
  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
  await diagnostics(page);await openConcert(page,true);
  const initial=await page.evaluate(()=>window.__concertTest.state());
- expect(initial.displays).toHaveLength(2);expect(initial.displays.every(display=>display.sourceId===1)).toBe(true);
+ expect(initial.displays).toHaveLength(2);expect(initial.displays.map(display=>display.sourceId)).toEqual([1,2]);
+ await expect(page.locator('#feed-status')).toHaveText('Écran 1 ← C1 · Écran 2 ← C1');
  expect(initial.capturedVideo).toBe(0);
  await page.evaluate(()=>window.__concertTest.watchTransitions());
  await clickPanel(page,'camera-3');await chooseEffect(page,'Fondu enchaîné');
  for(let i=0;i<6;i++)await clickPanel(page,'duration-plus');
- await page.keyboard.press('Escape');await clickPanel(page,'broadcast');
- await expect(page.locator('#route-1')).toHaveText('Écran 1 ← C3',{timeout:45000});
+ await page.keyboard.press('Escape');await clickPanel(page,'all');await clickPanel(page,'broadcast');
+ await expect(page.locator('#feed-status')).toHaveText('Écran 1 ← C3 · Écran 2 ← C3',{timeout:45000});
  const measured=await page.evaluate(()=>({frames:window.__concertTest.transitionFrames,shared:window.__concertTest.sharedTransitionFrames,feeds:window.__concertTest.peakFeeds}));
- expect(measured.frames).toBeGreaterThan(0);expect(measured.shared).toBe(measured.frames);expect(measured.feeds).toBeLessThanOrEqual(4);
+ expect(measured.frames).toBeGreaterThan(0);expect(measured.feeds).toBeLessThanOrEqual(4);
  const final=await page.evaluate(()=>window.__concertTest.state());
  expect(final.displays.every(display=>display.texture?.includes('capture-camera-3'))).toBe(true);expect(final.capturedVideo).toBe(0);
  await page.screenshot({path:info.outputPath('ecrans-plat-et-cylindrique.png')});expect(errors).toEqual([]);

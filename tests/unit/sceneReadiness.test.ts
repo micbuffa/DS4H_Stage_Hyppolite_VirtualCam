@@ -55,3 +55,34 @@ it('cancels startup on disposal without leaving active observers', async () => {
   expect(f.afterRender.hasObservers()).toBe(false);
   expect(f.errors.hasObservers()).toBe(false);
 });
+
+// BabylonJS 8.56.2 leaves a failed shader import as an unhandled rejection, without onEffectErrorObservable.
+function rejection(reason: unknown) {
+  return Object.assign(new Event('unhandledrejection', { cancelable: true }), { reason });
+}
+
+it('rejects a failed dynamic shader import reported only as an unhandled rejection, then stops listening', async () => {
+  const f = fixture(); const page = new EventTarget();
+  const remove = vi.spyOn(page, 'removeEventListener');
+  const watcher = watchSceneReadiness(f.scene, page);
+  const failed = expect(watcher.ready).rejects.toThrow('default.fragment');
+  page.dispatchEvent(rejection(new TypeError('Failed to fetch dynamically imported module: http://127.0.0.1/deps/default.fragment-a1b2.js')));
+  await failed;
+  expect(remove).toHaveBeenCalledWith('unhandledrejection', expect.any(Function));
+  expect(f.afterRender.hasObservers()).toBe(false);
+  expect(f.errors.hasObservers()).toBe(false);
+});
+
+it('ignores unrelated unhandled rejections and stops listening once ready', async () => {
+  const f = fixture(); const page = new EventTarget();
+  const remove = vi.spyOn(page, 'removeEventListener');
+  const watcher = watchSceneReadiness(f.scene, page);
+  const settled = vi.fn(); watcher.ready.then(settled, settled);
+  page.dispatchEvent(rejection(new Error('signalisation indisponible')));
+  page.dispatchEvent(rejection('texte'));
+  await Promise.resolve();
+  expect(settled).not.toHaveBeenCalled();
+  f.isReady.mockReturnValue(true); f.afterRender.notifyObservers(f.scene);
+  await watcher.ready;
+  expect(remove).toHaveBeenCalledWith('unhandledrejection', expect.any(Function));
+});

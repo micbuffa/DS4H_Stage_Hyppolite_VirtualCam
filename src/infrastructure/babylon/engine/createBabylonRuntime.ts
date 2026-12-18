@@ -48,6 +48,7 @@ import { createCameraPreview } from '../ui/createCameraPreview';
 import { attachCameraPreview } from '../../browser/preview/attachCameraPreview';
 import { attachSceneContextMenu } from '../interaction/attachSceneContextMenu';
 import { attachAddedScreens } from './attachAddedScreens';
+import { attachDecorScreens } from './attachDecorScreens';
 import { CameraCatalog } from '../../../application/commands/cameraCatalog';
 import { attachTransitionGallery } from '../../browser/transitions/attachTransitionGallery';
 import { createCameraShots } from '../rendering/createCameraShots';
@@ -221,6 +222,9 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
     // Screens added by other code (16 December 2026): any mesh marked as a video surface is detected and wired
     // for broadcast, effects, sequences, projection and the panel; it first shows the image of screen 1.
     const addedScreens = attachAddedScreens({ scene, builtIn: screens.screens.map((screen) => screen.surface), renderer, director, announce: (message, error) => panelCommands.announce(message, error) });
+    // Decor screens (17 December 2026): each video screen of a loaded decor is its own screen on the panel.
+    const decorScreens = attachDecorScreens({ builtIn: screens.screens, channels: () => concert.video.channels(), hasDecor: () => !!concert.source, renderer, director, addedScreens });
+    decorScreens.sync();
     const detachReceiverPairing = receiver ? attachReceiverPairing(canvas.ownerDocument, receiver.destination) : () => undefined;
     const showHelp = () => { void panelCommands.activate('help'); };
     const helpButton = canvas.ownerDocument.getElementById('show-help');
@@ -291,6 +295,7 @@ export function createBabylonRuntime(canvas: HTMLCanvasElement, audience?: Audie
         if(director.snapshot().pending!==null)throw new Error('Attendez la fin de la transition.');
         const next=combineConcertSource(concert.source,value,()=>crypto.randomUUID());
         concert.replaceSource(next);
+        decorScreens.sync();
         travelObstacles.splice(0,travelObstacles.length,...concert.obstacles);
         vr.syncNavigation(concert.roots);
         concertListeners.forEach(listener=>listener());

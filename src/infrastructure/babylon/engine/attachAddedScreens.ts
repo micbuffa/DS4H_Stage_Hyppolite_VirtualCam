@@ -64,10 +64,10 @@ export function attachAddedScreens({ scene, builtIn, renderer, director, announc
     if (notice && !disposed) announce?.(`Écran ${id} retiré.`);
   };
 
-  /** Adopts a marked mesh; null when it is not a screen, already known or over the limit. */
-  const adopt = (mesh: AbstractMesh): ScreenId | null => {
+  /** Adopts a marked mesh (or one given by the decor binding); null when not a screen, already known or over the limit. */
+  const adopt = (mesh: AbstractMesh, forced?: { id: ScreenId; name: string }): ScreenId | null => {
     if (disposed || known.has(mesh) || mesh.isDisposed()) return null;
-    const mark = addedScreenMark(mesh.metadata);
+    const mark = forced ?? addedScreenMark(mesh.metadata);
     if (!mark) return null;
     known.add(mesh); watching.delete(mesh);
     let id: ScreenId;
@@ -102,6 +102,10 @@ export function attachAddedScreens({ scene, builtIn, renderer, director, announc
       mesh.metadata = { ...(typeof mesh.metadata === 'object' && mesh.metadata !== null ? mesh.metadata : {}), category: 'video-surface', ...(name ? { screenName: name } : {}) };
       return adopt(mesh);
     },
+    /** A decor screen numbered by the decor binding (screens 4 to 6, 17 December 2026). */
+    adoptAs: (mesh: AbstractMesh, id: ScreenId, name: string) => adopt(mesh, { id, name }),
+    /** A screen given back to the panel: it shows the image of the lowest screen on air as soon as the régie is free. */
+    prime(id: ScreenId) { if (disposed) return; waiting.add(id); feed(); },
     remove: (id: ScreenId) => remove(id),
     added: () => [...adopted.keys()],
     dispose() {

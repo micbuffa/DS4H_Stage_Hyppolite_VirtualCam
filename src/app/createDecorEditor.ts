@@ -45,7 +45,8 @@ export function createDecorEditor(canvas: HTMLCanvasElement, host: HTMLElement) 
     find<HTMLInputElement>('color').value=obj?.color??'#865bff';
     lights.render(obj);
     find('video-channel-controls').hidden=!obj||!['screen','cylinder_screen'].includes(obj.kind);
-    find<HTMLSelectElement>('video-channel').value=String(obj?.videoChannel??'auto');
+    // Since 17 December 2026 every video screen has its own key on the panel: 1, 2 or 3 all mean « vidéo ».
+    find<HTMLSelectElement>('video-channel').value=obj?.videoChannel===undefined?'auto':obj.videoChannel===0?'0':'1';
     find<HTMLButtonElement>('duplicate').disabled=!obj;find<HTMLButtonElement>('delete').disabled=!obj;
     host.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));
     runtime.select(selected,tool);

@@ -5,6 +5,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { stageLayout } from '../../../src/domain/concert/concertLayout';
 import { worldAnchor } from '../../../src/domain/concert/bandLayout';
 import { createBand } from '../../../src/infrastructure/babylon/models/musicians/createBand';
+import { ownedMaterials } from '../../helpers/sceneMaterials';
 
 it('builds four independently owned performers and correctly parented instruments', () => {
   const engine = new NullEngine();
@@ -51,6 +52,6 @@ it('builds four independently owned performers and correctly parented instrument
     band.dispose(); band.dispose();
     expect(scene.meshes).toHaveLength(0);
     expect(scene.transformNodes).toHaveLength(0);
-    expect(scene.materials).toHaveLength(0);
+    expect(ownedMaterials(scene)).toHaveLength(0);
   } finally { scene.dispose(); engine.dispose(); }
 });

@@ -17,7 +17,8 @@ import { directorPanelModel } from '../../../src/application/presentation/direct
 import { isFilmable, isProjectable } from '../../../src/domain/rendering/cameraFeed';
 import { screenKeys } from '../../../src/domain/direction/panelLayout';
 import { sourceFromDocument } from '../../../src/domain/concert/concertSource';
-import { createPreset } from '../../../packages/stage-kit/src/domain/decors/decorDocument';
+import { createPreset, newObject } from '../../../packages/stage-kit/src/domain/decors/decorDocument';
+import { attachDecorScreens } from '../../../src/infrastructure/babylon/engine/attachDecorScreens';
 
 /** BabylonJS announces a new mesh on the next turn of the event loop (SetImmediate), then a frame checks its mark. */
 const frameLater = async (scene: { render(): void }) => { await new Promise((resolve) => setTimeout(resolve, 0)); scene.render(); };
@@ -131,21 +132,43 @@ it('rebuilds the ÉCRANS CIBLES keys of the 3D panel when screens come and go, a
   } finally { panel.dispose(); scene.dispose(); engine.dispose(); }
 });
 
-it('leaves the screens of a loaded decor on the three programme outputs (no screen 4 to 6)', async () => {
+it('puts each video screen of a loaded decor on the panel with its own route, and follows decor changes', async () => {
   const f = setup();
   try {
     await f.director.initialize();
-    f.concert.replaceSource(sourceFromDocument(createPreset('festival')));
-    await frameLater(f.scene); await frameLater(f.scene);
-    const physical = f.concert.roots.flatMap((root) => root.getChildMeshes()).filter((mesh) => mesh.metadata?.decorId && mesh.metadata.category === 'video-surface');
-    expect(physical.length).toBeGreaterThan(0);
+    const decor = attachDecorScreens({ builtIn: f.screens.screens, channels: () => f.concert.video.channels(), hasDecor: () => !!f.concert.source, renderer: f.renderer, director: f.director, addedScreens: f.added });
+    const four = createPreset('compact');
+    for (const i of [1, 2, 3]) { const screen = newObject('screen', `extra-${i}`); screen.position = [i * 5 - 10, 5, 22]; four.objects.push(screen); }
+    f.concert.replaceSource(sourceFromDocument(four)); decor.sync();
+    await frameLater(f.scene);
+    expect(f.director.screenIds()).toEqual([1, 2, 3, 4]);
+    expect(f.director.snapshot().screens?.map((screen) => screen.name)).toEqual(['Écran 1', 'Écran 2', 'Écran 3', 'Écran 4']);
+    expect(f.renderer.screens().map((screen) => screen.id)).toEqual([1, 2, 3, 4]);
+    const channels = f.concert.video.channels();
+    expect(channels.map((entry) => entry.channel)).toEqual([1, 2, 3, 4]);
+    // Decor screens 1 to 3 show the régie's screens of the same number; screen 4 has a material of its own.
+    expect(channels[0].mesh.material).toBe(f.screens.screens[0].surface.material);
+    expect(channels[2].mesh.material).toBe(f.screens.screens[2].surface.material);
+    expect(f.screens.screens.map((screen) => screen.surface.material)).not.toContain(channels[3].mesh.material);
+    expect(f.added.added()).toEqual([4]);
+    await vi.waitFor(() => expect(f.director.snapshot().routes).toEqual({ 1: 1, 2: 1, 3: 1, 4: 1 }));
+    // Independent routes: C5 on screen 4 only.
+    await f.director.assign(5, [4]);
+    expect(f.director.snapshot().routes).toEqual({ 1: 1, 2: 1, 3: 1, 4: 5 });
+    expect((channels[3].mesh.material as StandardMaterial).emissiveTexture?.name).toBe('feed-capture-camera-5');
+    expect((channels[0].mesh.material as StandardMaterial).emissiveTexture?.name).not.toBe('feed-capture-camera-5');
+    // A decor with one screen: screens 2, 3 and 4 leave the panel.
+    f.concert.replaceSource(sourceFromDocument(createPreset('compact'))); decor.sync();
+    expect(f.director.screenIds()).toEqual([1]); expect(f.renderer.screens().map((screen) => screen.id)).toEqual([1]);
     expect(f.added.added()).toEqual([]);
-    expect(f.director.screenIds()).toEqual([1, 2, 3]);
-    expect(physical[0].material).toBe(f.screens.screens[0].surface.material);
-    // Another code's screen is still detected next to the decor.
+    // Back to four screens: 2 and 3 return with the image of screen 1, 4 is adopted again.
+    f.concert.replaceSource(sourceFromDocument(four)); decor.sync();
+    expect(f.director.screenIds()).toEqual([1, 2, 3, 4]);
+    await vi.waitFor(() => expect(f.director.snapshot().routes).toEqual({ 1: 1, 2: 1, 3: 1, 4: 1 }));
+    // Another code's screen next to the decor still becomes the next screen.
     const surface = CreatePlane('external-screen-surface', { width: 6.4, height: 3.6 }, f.scene);
     surface.metadata = { category: 'video-surface' };
     await frameLater(f.scene);
-    expect(f.added.added()).toEqual([4]);
+    expect(f.added.added()).toEqual([4, 5]);
   } finally { f.dispose(); }
 });

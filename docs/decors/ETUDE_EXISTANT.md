@@ -10,7 +10,7 @@ Deux articles transmis par Aya consultés précédemment dans ce chat.
 L’éditeur WAM possède des panneaux Controls, Settings, Images, Examples, Editor, 3D View et Load/Save.
 LoadSavePane utilise WamGUIGenerator.save/load et une représentation JSON ; une URL de WAM peut accompagner le document.
 Ce mécanisme décrit l’interface d’un plugin : les fichiers consultés ne prouvent pas la prise en charge directe de mondes complets.
-Le package public consulté utilise BabylonJS 8.x ; le laboratoire verrouille 9.34.0. Les versions et formats nécessitent donc une vérification avant intégration.
+Le package public consulté utilise BabylonJS 8.x ; le laboratoire verrouillait 9.34.0 ; la branche `integration-regie-decors` verrouille 8.56.2 depuis le 18 décembre 2026. Les versions et formats nécessitent donc une vérification avant intégration.
 Le laboratoire fournit une scène et des modèles procéduraux réutilisables, avec Vitest et Playwright.
 
 ## Conséquences proposées
