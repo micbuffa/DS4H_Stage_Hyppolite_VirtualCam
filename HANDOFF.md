@@ -1,5 +1,11 @@
 # Passation — Atelier de décors Aya / régie Hyppolite
 
+## Mise à jour prioritaire du 18 décembre 2026
+
+L’intégration WAM voisine continue sur Aya : six plateaux, quatre assemblages complets et vingt éléments issus de ce catalogue, avec plusieurs assemblages simultanés (demande explicite d’Aya, sans suppression du premier). Lire `../WAM-Jam-Party/HANDOFF.md` pour le statut courant. Le défaut d’écrans blancs signalé le 17 est **corrigé et vérifié dans la vue finale sur PC** ; les anciennes mentions suivantes sont historiques. `renderConcertEnvironmentAsset` expose les liaisons d’écrans externes et un biais de profondeur pour les terrains superposés ; le lecteur reste unique, lié depuis ce dossier. Le catalogue et les nouveaux parcours WAM sont en recette, pas encore publiés.
+
+La suite complète de ce dépôt repasse : **859 tests / 103 fichiers**, le 18. TypeScript, lint, build principal et récepteur réussis. WAM : 30 tests ciblés, TypeScript, builds recette/production et trois parcours navigateur réussis. Production normale vérifiée sur http://localhost:5180, avec images réelles sur les écrans. Les passages ci-dessus indiquant une recette en cours sont remplacés par ce résultat. Garder `package-lock.json` modifié tel que trouvé à la reprise : ses métadonnées libc ne sont pas un changement requis par cette fonctionnalité, ne pas les écraser ni les inclure sans examen.
+
 ## État prioritaire au 17 décembre 2026 — concert portable W2
 
 Lire **`../../outputs/RELAIS_IA_AYA_17_DECEMBRE_2026.md`** (copie suivie dans `../WAM-Jam-Party/RELAIS_IA_2026-12-17.md`) : état détaillé, bonnes branches, fichiers, tests, limites, blocage GitHub et reprise. Les anciens mandats contradictoires ci-dessous sont historiques : Aya autorise maintenant l’intégration dans le **WAM officiel voisin sur Aya**.

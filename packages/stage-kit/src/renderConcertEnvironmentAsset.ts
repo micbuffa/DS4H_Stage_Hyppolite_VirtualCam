@@ -7,7 +7,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { validateConcertEnvironmentAsset, validateConcertRouting, type ConcertEnvironmentAsset } from './concertEnvironmentAsset';
 import { renderStageAsset } from './renderStageAsset';
 import { createPortableCaptureRig, disposePortableCaptureRig, type CaptureRig } from './infrastructure/babylon/cameras/createPortableCaptureRig';
-import { createDecorVideoOutputs } from './infrastructure/babylon/rendering/createDecorVideoOutputs';
+import { createDecorVideoOutputs, type DecorVideoItem } from './infrastructure/babylon/rendering/createDecorVideoOutputs';
 import { createConcertGround } from './infrastructure/babylon/environment/createConcertGround';
 import { environmentOf } from './domain/decors/environmentDefinition';
 
@@ -58,11 +58,12 @@ export function renderConcertEnvironmentAsset(scene: Scene, value: ConcertEnviro
     const wanted = new Set(videoEnabled ? asset.routing.filter((id): id is number => id !== null) : []);
     for (const id of feeds.keys()) if (!wanted.has(id)) releaseFeed(id);
     for (const id of wanted) if (!feeds.has(id)) {
-      const target = new RenderTargetTexture(`concert-camera-${id}`, { width: 512, height: 288 }, scene, false, true);
+      const target = new RenderTargetTexture(`concert-camera-${id}`, { width: 512, height: 288 }, scene, false, false);
       target.activeCamera = rigs.get(id)!.camera; target.renderList = captureMeshes();
       const displayMaterial = new StandardMaterial(`concert-feed-${id}`, scene);
       displayMaterial.disableLighting = true; displayMaterial.diffuseColor = Color3.Black();
-      displayMaterial.specularColor = Color3.Black(); displayMaterial.emissiveColor = Color3.White();
+      // StandardMaterial adds emissiveColor to emissiveTexture; keep it black so the feed is never washed white.
+      displayMaterial.specularColor = Color3.Black(); displayMaterial.emissiveColor = Color3.Black();
       displayMaterial.emissiveTexture = target; displayMaterial.backFaceCulling = false;
       feeds.set(id, { target, material: displayMaterial }); scene.customRenderTargets.push(target);
     }
@@ -72,12 +73,20 @@ export function renderConcertEnvironmentAsset(scene: Scene, value: ConcertEnviro
     const id = asset.routing[channel - 1]; return id === null ? black : feeds.get(id)?.material ?? null;
   }]));
   const binding = createDecorVideoOutputs(scene, providers);
+  const externalDisplays = new Set<DecorVideoItem>();
+  const syncDisplays = () => { if (!disposed) binding.sync([...rendered.displays, ...externalDisplays]); };
+  let lastRenderList: AbstractMesh[] = [];
   const before = scene.onBeforeRenderObservable.add(() => {
     if (!feeds.size) return;
-    const meshes = captureMeshes(); for (const feed of feeds.values()) feed.target.renderList = meshes;
+    const meshes = captureMeshes();
+    const changed = meshes.length !== lastRenderList.length || meshes.some((mesh, index) => lastRenderList[index] !== mesh);
+    if (!changed && [...feeds.values()].every(feed => feed.target.renderList === lastRenderList)) return;
+    lastRenderList = meshes;
+    for (const feed of feeds.values()) feed.target.renderList = lastRenderList;
   });
   const dispose = () => {
     if (disposed) return; disposed = true;
+    externalDisplays.clear();
     scene.onBeforeRenderObservable.remove(before); binding.dispose();
     for (const { light, added } of excluded) light.excludedMeshes = light.excludedMeshes.filter(mesh => !added.has(mesh));
     for (const id of [...feeds.keys()]) releaseFeed(id);
@@ -92,11 +101,27 @@ export function renderConcertEnvironmentAsset(scene: Scene, value: ConcertEnviro
       rig.root.getChildMeshes().forEach(mesh => { mesh.isPickable = false; }); rig.label.isPickable = false;
       rigs.set(definition.id, rig);
     }
-    refreshFeeds(); binding.sync(rendered.displays); scene.activeCamera = hostCamera;
+    refreshFeeds(); syncDisplays(); scene.activeCamera = hostCamera;
     return {
       root: rendered.root, meshes: rendered.meshes, displays: rendered.displays, rigs,
       getAsset: () => validateConcertEnvironmentAsset(asset),
       feedCount: () => feeds.size,
+      setTerrainDepthBias(value: number) {
+        if (disposed || !Number.isFinite(value)) return;
+        for (const mesh of landscape.root.getChildMeshes()) if (mesh.material) mesh.material.zOffset = -value;
+      },
+      attachDisplays(items: readonly DecorVideoItem[]) {
+        if (disposed || !items.length) return () => {};
+        const added = items.filter(item => !externalDisplays.has(item));
+        added.forEach(item => externalDisplays.add(item));
+        syncDisplays();
+        let detached = false;
+        return () => {
+          if (detached) return; detached = true;
+          added.forEach(item => externalDisplays.delete(item));
+          syncDisplays();
+        };
+      },
       setVideoEnabled(enabled: boolean) { if (!disposed) { videoEnabled = enabled; refreshFeeds(); binding.refresh(); } },
       setRouting(value: unknown) {
         if (disposed) return;

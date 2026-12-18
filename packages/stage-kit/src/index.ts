@@ -14,3 +14,4 @@ export * from './stageWorld';
 export * from './domain/decors/environmentDefinition';
 export * from './domain/decors/lightDefinition';
 export * from './infrastructure/babylon/environment/createConcertEnvironment';
+export type { DecorVideoItem } from './infrastructure/babylon/rendering/createDecorVideoOutputs';
